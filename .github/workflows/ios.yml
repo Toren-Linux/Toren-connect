@@ -1,0 +1,52 @@
+name: iOS
+
+on:
+  push:
+    branches: [main, dev]
+    paths: [ios/**, phone/**, pc/**, .github/workflows/ios.yml]
+  pull_request:
+    paths: [ios/**, phone/**, pc/**, .github/workflows/ios.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ios
+
+jobs:
+  simulator:
+    # unsigned: installing on a phone needs an Apple developer account
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal -t aarch64-apple-ios-sim -t aarch64-apple-ios && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: phone
+      - run: brew install xcodegen && xcodegen
+      - run: xcodebuild build -project TorenConnect.xcodeproj -scheme TorenConnect -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      # that it also builds for a real iPhone
+      - run: xcodebuild build -project TorenConnect.xcodeproj -scheme TorenConnect -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      # the app and the computer's service on the same Mac cannot share a port, so only look at it
+      - name: Pictures of the screens
+        run: |
+          mkdir -p shots
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b > /dev/null
+          xcrun simctl install "$id" build/Build/Products/Debug-iphonesimulator/TorenConnect.app
+          xcrun simctl launch "$id" io.github.toren-linux.connect
+          sleep 8
+          xcrun simctl io "$id" screenshot shots/1-welcome.png
+          xcrun simctl spawn "$id" launchctl list | grep toren-linux
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screens
+          path: ios/shots
