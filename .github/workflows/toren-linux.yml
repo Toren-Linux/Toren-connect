@@ -1,0 +1,61 @@
+name: Toren Linux build
+
+# Publishes the one binary Toren Linux installs, so an install or an update
+# downloads about a megabyte instead of building this repository.
+#
+# Assets of the rolling "toren-linux" release:
+#   toren-connect-x86_64.latest       "<commit> <sha256 of the .gz>", uploaded last
+#   toren-connect-<commit>-x86_64.gz  the binary for that commit
+# packaging/xbps/build-app.sh in Toren-Linux reads them.
+
+on:
+  push:
+    branches: [main]
+    paths: [pc/**, .github/workflows/toren-linux.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: toren-linux-build
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04 # an older glibc than any Toren install has
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: toren-linux
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Test and build
+        working-directory: pc
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          cargo test --release --locked
+          cargo build --release --locked
+          ./target/release/toren-connect --version
+
+      - name: Publish
+        run: |
+          commit=$(git rev-parse HEAD)
+          asset=toren-connect-$commit-x86_64.gz
+          gzip -9nc pc/target/release/toren-connect > "$asset"
+          echo "$commit $(sha256sum "$asset" | cut -d' ' -f1)" > toren-connect-x86_64.latest
+          gh release view "$TAG" >/dev/null 2>&1 ||
+            gh release create "$TAG" --prerelease --target "$commit" --title "Toren Linux build" \
+              --notes "The toren-connect binary Toren Linux downloads. Rebuilt after every change to pc/."
+          gh release upload "$TAG" "$asset" --clobber
+          gh release upload "$TAG" toren-connect-x86_64.latest --clobber
+          # Keep the three newest binaries: an update may be fetching the previous one.
+          gh release view "$TAG" --json assets \
+            --jq '[.assets[] | select(.name | endswith("-x86_64.gz"))] | sort_by(.createdAt) | reverse | .[3:][].name' |
+            while read -r old; do gh release delete-asset "$TAG" "$old" --yes; done

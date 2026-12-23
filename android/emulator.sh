@@ -30,11 +30,12 @@ tap() {
 	fail "no button \"$1\""
 }
 "$pc" daemon > pc.log 2>&1 &
-trap 'kill %1 2> /dev/null' EXIT
+# nothing may stay behind: the caller waits for everything that holds its output
+trap 'kill $(jobs -p) 2> /dev/null' EXIT
 # The computer calls the phone back, and it has the first port itself. So keep
 # that port busy in the emulator; the app takes the next, and that is forwarded.
 adb install -g "$apk"
-adb shell 'nohup toybox nc -l -p 1716 > /dev/null 2>&1 &' &
+adb shell toybox nc -l -p 1716 > /dev/null 2>&1 < /dev/null &
 sleep 1
 adb forward tcp:1717 tcp:1717
 # and the same for files, one port for each direction
