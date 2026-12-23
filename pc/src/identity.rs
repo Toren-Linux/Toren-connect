@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Write;
+use std::net::IpAddr;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
@@ -132,6 +133,9 @@ pub struct Paired {
     pub cert: Vec<u8>,
     /// Its Bluetooth address, once it was paired over Bluetooth too.
     pub bluetooth: Option<String>,
+    /// Its last address on a network, for networks that do not pass on
+    /// what is sent to everyone.
+    pub at: Option<IpAddr>,
     /// Where our own app finds the computer over Bluetooth.
     pub radio: Option<String>,
     /// What the person switched, by name.
@@ -163,9 +167,10 @@ impl Store {
                     }
                     let text = |k: &str| d[k].as_str().unwrap_or_default().replace(hidden, "");
                     let bluetooth = d["bluetooth"].as_str().map(String::from);
+                    let at = d["at"].as_str().and_then(|a| a.parse().ok());
                     let radio = d["radio"].as_str().map(String::from);
                     let switched = SWITCHES.iter().filter_map(|(k, _)| Some((k.to_string(), d[*k].as_bool()?))).collect();
-                    devices.insert(id.clone(), Paired { name: text("name"), kind: text("kind"), cert, bluetooth, radio, switched });
+                    devices.insert(id.clone(), Paired { name: text("name"), kind: text("kind"), cert, bluetooth, at, radio, switched });
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -179,7 +184,7 @@ impl Store {
             .devices
             .iter()
             .map(|(id, d)| {
-                let mut v = json!({ "name": d.name, "kind": d.kind, "cert": B64.encode(&d.cert), "bluetooth": d.bluetooth, "radio": d.radio });
+                let mut v = json!({ "name": d.name, "kind": d.kind, "cert": B64.encode(&d.cert), "bluetooth": d.bluetooth, "at": d.at, "radio": d.radio });
                 for (k, on) in &d.switched {
                     v[k] = (*on).into();
                 }
@@ -235,7 +240,7 @@ mod tests {
         assert!(from_pem("hello").is_err());
         let d = tempfile::tempdir().unwrap();
         let mut s = Store::load(d.path()).unwrap();
-        let p = Paired { name: "Phone".into(), kind: "phone".into(), cert: a.cert.clone(), bluetooth: Some("AA:BB".into()), radio: Some("CC".into()), switched: [("clipboard".to_string(), true)].into() };
+        let p = Paired { name: "Phone".into(), kind: "phone".into(), cert: a.cert.clone(), bluetooth: Some("AA:BB".into()), at: "10.0.0.2".parse().ok(), radio: Some("CC".into()), switched: [("clipboard".to_string(), true)].into() };
         assert!(p.allows("clipboard") && p.allows("notifications") && !p.allows("slides") && !p.allows("other"));
         s.devices.insert(a.id.clone(), p);
         s.save().unwrap();

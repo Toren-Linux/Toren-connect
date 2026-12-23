@@ -2,7 +2,7 @@
 
 Connects your phone to a Linux desktop. Made for [Toren Linux](https://github.com/mohitjoer/Toren-Linux); the service itself works on any Linux.
 
-It speaks the protocol of [KDE Connect](https://kdeconnect.kde.org), so the phone uses the KDE Connect app. It needs no KDE packages, no account and no cloud.
+It goes with the [Toren Connect app](../android), and also works with the KDE Connect app, because it speaks the same [protocol](https://kdeconnect.kde.org). It needs no KDE packages, no account and no cloud.
 
 **Early version.** Over Wi-Fi or Bluetooth it can:
 
@@ -11,31 +11,38 @@ It speaks the protocol of [KDE Connect](https://kdeconnect.kde.org), so the phon
 - send files, links and text each way
 - share the clipboard, if you turn that on
 - make the phone ring, to find it
+- let the phone control the music and the volume here, and the other way round
+- show who calls, mute the ringer, and pause the music during the call
+- answer messages from the notification, if the desktop has a field for that
+- turn the pages of a slideshow from the phone, if you turn that on (Hyprland only)
 
     toren-connect daemon                run the service
     toren-connect list [--json]         the devices, and the phone's battery
+    toren-connect qr                    connect the app by scanning a code
     toren-connect pair [DEVICE]         pair a device, or answer one that asks
     toren-connect unpair [DEVICE]       forget a device
     toren-connect send [--to DEVICE] FILE|LINK...
     toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
     toren-connect ring [DEVICE]         make the phone ring, to find it
     toren-connect ping [DEVICE]         test the connection
-    toren-connect allow notifications|clipboard on|off [DEVICE]
+    toren-connect allow notifications|clipboard|media|calls|slides on|off [DEVICE]
 
-Files from the phone go to your Downloads folder. The clipboard needs `wl-clipboard` and a Wayland desktop. Android lets an app read the clipboard only when you ask for it, so from phone to computer you tap "Send clipboard" in the app.
+Files from the phone go to your Downloads folder. The clipboard needs `wl-clipboard` and a Wayland desktop; the volume needs `pactl`. Android lets an app read the clipboard only when you ask for it, so from phone to computer you tap "Send clipboard" in the app.
 
 ## Connecting
 
 **Wi-Fi:** put both devices on the same network and open the app. The firewall must let in TCP and UDP ports 1714 to 1764; on Toren: `sudo toren firewall allow kdeconnect`.
 
-**Bluetooth:** pair the phone in the computer's Bluetooth settings, turn on Bluetooth in the app's settings (it is marked beta there), then run `toren-connect pair`.
+**Our app:** run `toren-connect qr` and scan the code with the phone's camera. It uses Wi-Fi when both are on the same network, and Bluetooth when they are not. The phone does not have to be paired in the Bluetooth settings.
+
+**Bluetooth with the KDE Connect app:** pair the phone in the computer's Bluetooth settings, turn on Bluetooth in the app's settings (it is marked beta there), then run `toren-connect pair`.
 
 ## Safety
 
 - A device that is not paired can only ask to pair. Both screens show the same code; compare it before you accept.
 - Over Wi-Fi everything is encrypted, and a paired device must prove it has the same key every time.
-- Over Bluetooth the KDE Connect protocol shows a key without proving it. So a device is trusted there only when it comes from the Bluetooth address it was paired from, over a bonded connection.
-- A paired phone can open web links here, but nothing else: it cannot type, click or run commands.
+- Our app proves its key over Bluetooth too. The KDE Connect app only shows one there. So that app is trusted only when it comes from the Bluetooth address it was paired from, over a bonded connection.
+- A paired phone can open web links and control music here. It cannot type, click or run commands. The only keys it can press are Page Down and Page Up, once you turn the slideshow remote on.
 - Clipboard sharing is off until you turn it on, and text that a password manager marks as secret is not sent.
 - The service runs as you, never as root. Its key is in `~/.local/share/toren-connect`, readable only by you.
 

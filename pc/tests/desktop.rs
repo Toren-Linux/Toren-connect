@@ -117,6 +117,8 @@ async fn talk() {
             _ => server.emit_signal(None::<&str>, path, "org.freedesktop.Notifications", name, &(body.0, body.2)).await,
         }
         .unwrap();
+        // it travels another way than what the phone says next
+        tokio::time::sleep(Duration::from_millis(200)).await;
     };
     let mut next = async || tokio::time::timeout(Duration::from_secs(5), hear.recv()).await.expect("nothing shown").unwrap();
 

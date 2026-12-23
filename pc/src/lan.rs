@@ -135,6 +135,7 @@ pub async fn announce(core: &Core) {
                 to.push((a.ip(), PORT).into());
             }
         }
+        to.extend(core.last_seen().into_iter().filter(|a| nearby(*a)).map(|a| SocketAddr::from((a, PORT))));
         to.sort();
         to.dedup();
     }
@@ -146,7 +147,7 @@ pub async fn announce(core: &Core) {
 
 /// Say it to a few addresses only: those in a scanned code.
 pub async fn call(core: &Core, addresses: &[Ipv4Addr]) {
-    let Some(lan) = core.lan.get() else { return };
+    let Some(lan) = core.lan.get().filter(|_| core.cfg.broadcast) else { return };
     let mut p = core.me.introduction();
     p.body.insert("tcpPort".into(), lan.port.into());
     for a in addresses.iter().filter(|a| nearby(IpAddr::V4(**a))) {

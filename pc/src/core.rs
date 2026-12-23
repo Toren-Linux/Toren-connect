@@ -179,6 +179,13 @@ impl Core {
         s.store.devices.keys().any(|id| s.here.get(id).is_none_or(|d| !d.links.iter().any(|l| l.route.name() == "wifi")))
     }
 
+    /// Where the paired devices that are not on Wi-Fi were last.
+    pub fn last_seen(&self) -> Vec<IpAddr> {
+        let s = self.state();
+        let missing = |id: &String| s.here.get(id).is_none_or(|d| !d.links.iter().any(|l| l.route.name() == "wifi"));
+        s.store.devices.iter().filter(|(id, _)| missing(id)).filter_map(|(_, p)| p.at).collect()
+    }
+
     pub fn on_bluetooth(&self, address: &str) -> bool {
         let s = self.state();
         s.here.values().flat_map(|d| &d.links).any(|l| matches!(&l.route, Route::Bluetooth { address: a, .. } if a == address))
@@ -245,6 +252,13 @@ impl Core {
             let link = s.next;
             if let Some(p) = s.store.devices.get_mut(&id) {
                 (p.name, p.kind) = (peer.name.clone(), peer.kind.clone());
+                // the key was compared above
+                if let Route::Wifi(ip) = &route
+                    && p.at != Some(*ip)
+                {
+                    p.at = Some(*ip);
+                    s.store.save()?;
+                }
             }
             let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, warned: false, signal: vec![], media: BTreeMap::new(), volume: vec![], note: None, asked: None });
             d.peer = peer.clone();
@@ -590,8 +604,9 @@ impl Core {
         let l = d.links.iter().find(|l| l.id == link).context("gone")?;
         let old = s.store.devices.get(id).and_then(|p| p.bluetooth.clone());
         let bluetooth = if let Route::Bluetooth { address, proven: false, .. } = &l.route { Some(address.clone()) } else { old };
+        let at = if let Route::Wifi(ip) = &l.route { Some(*ip) } else { None };
         let (radio, switched) = s.store.devices.get(id).map(|p| (p.radio.clone(), p.switched.clone())).unwrap_or_default();
-        let p = Paired { name: d.peer.name.clone(), kind: d.peer.kind.clone(), cert: d.cert.clone(), bluetooth, radio, switched };
+        let p = Paired { name: d.peer.name.clone(), kind: d.peer.kind.clone(), cert: d.cert.clone(), bluetooth, at, radio, switched };
         eprintln!("{} is paired", p.name);
         s.store.devices.insert(id.into(), p);
         s.store.save()
