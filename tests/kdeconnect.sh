@@ -43,7 +43,7 @@ theirs() { kde busctl --user call org.kde.kdeconnect "/modules/kdeconnect/device
 kde kdeconnect-cli --version || true
 found() { kde kdeconnect-cli --refresh; ours | grep -q '"name":"kdebox"'; }
 until_ok "they find each other" found
-seen() { id=$(kde kdeconnect-cli -a --id-only | head -1); [ -n "$id" ]; }
+seen() { id=$(kde kdeconnect-cli -l --id-only | head -1); [ -n "$id" ]; }
 until_ok "KDE Connect lists us" seen
 
 # we ask, KDE Connect says yes
