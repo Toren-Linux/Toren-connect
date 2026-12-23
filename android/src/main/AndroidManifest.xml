@@ -25,9 +25,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         android:name="android.hardware.location.gps"
         android:required="false" />
     <uses-feature
-        android:name="android.hardware.microphone"
-        android:required="false" />
-    <uses-feature
         android:name="android.hardware.camera.flash"
         android:required="false" />
     <uses-feature android:name="android.hardware.camera"
@@ -46,7 +43,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
@@ -62,13 +58,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.READ_LOGS" tools:ignore="ProtectedPermissions" />
+    <!-- only so that adb can allow reading the clipboard in the background -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.CAMERA" />
 
@@ -76,7 +71,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/kde_connect"
-        android:banner="@mipmap/ic_launcher_banner"
         android:supportsRtl="true"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -85,7 +79,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         android:name="org.kde.kdeconnect.KdeConnect"
         android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true"> <!-- requestLegacyExternalStorage is only used in Android 10: https://developer.android.com/training/data-storage/use-cases#opt-out-in-production-app -->
-
 
         <receiver
             android:name="com.android.mms.transaction.PushReceiver"
@@ -108,21 +101,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             android:foregroundServiceType="connectedDevice"
             android:icon="@drawable/icon"
             android:enabled="true" />
-
-        <service
-            android:name="org.kde.kdeconnect.plugins.remotekeyboardime.RemoteKeyboardService"
-            android:label="@string/remote_keyboard_service"
-            android:exported="true"
-            android:permission="android.permission.BIND_INPUT_METHOD">
-            <intent-filter>
-                <action android:name="android.view.InputMethod" />
-            </intent-filter>
-
-            <meta-data
-                android:name="android.view.im"
-                android:resource="@xml/remotekeyboardplugin_method" />
-        </service>
-
 
         <activity
             android:name="org.kde.kdeconnect.ui.MainActivity"
@@ -227,106 +205,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
-
-        <activity
-            android:name="org.kde.kdeconnect.plugins.runcommand.RunCommandActivity"
-            android:label="@string/pref_plugin_runcommand"
-            android:exported="false"
-            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.kde.kdeconnect.ui.MainActivity" />
-        </activity>
-        <activity
-            android:name="org.kde.kdeconnect.plugins.runcommand.RunCommandWidgetConfigActivity"
-            android:excludeFromRecents="true"
-            android:label="@string/pref_plugin_runcommand"
-            android:launchMode="singleTask"
-            android:noHistory="true"
-            android:screenOrientation="user"/>
-
-        <service
-            android:name="org.kde.kdeconnect.plugins.runcommand.CommandsRemoteViewsService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
-
-        <receiver
-            android:name="org.kde.kdeconnect.plugins.runcommand.RunCommandWidgetProvider"
-            android:label="@string/pref_plugin_runcommand"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="RUN_COMMAND_ACTION" />
-            </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/remotecommandplugin_widget" />
-        </receiver>
-
-        <activity android:name="org.kde.kdeconnect.plugins.runcommand.RunCommandUrlActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="runcommand"
-                    android:scheme="kdeconnect" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name="org.kde.kdeconnect.plugins.mousepad.BigscreenActivity"
-            android:configChanges="orientation|keyboardHidden|screenSize"
-            android:label="@string/pref_plugin_bigscreen"
-            android:exported="false"
-            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity"
-            android:windowSoftInputMode="stateHidden|adjustResize">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.kde.kdeconnect.ui.MainActivity" />
-        </activity>
-        <activity
-            android:name="org.kde.kdeconnect.plugins.mousepad.MousePadActivity"
-            android:label="@string/pref_plugin_mousepad"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.kde.kdeconnect.ui.MainActivity" />
-        </activity>
-        <activity
-            android:name="org.kde.kdeconnect.plugins.mousepad.ComposeSendActivity"
-            android:label="@string/compose_send_title"
-            android:exported="false"
-            android:parentActivityName="org.kde.kdeconnect.plugins.mousepad.MousePadActivity"
-            android:windowSoftInputMode="adjustResize">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.kde.kdeconnect.plugins.mousepad.MousePadActivity" />
-        </activity>
-        <!-- TODO: Remove? This is only used by https://github.com/andOTP/andOTP, which is unmaintained since 2021. Do people use forks or can we remove this? -->
-        <activity
-            android:name="org.kde.kdeconnect.plugins.mousepad.SendKeystrokesToHostActivity"
-            android:label="@string/pref_plugin_mousepad_send_keystrokes"
-            android:exported="true"
-            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.kde.kdeconnect.ui.MainActivity" />
-            <!-- Accept data with "text/x-keystrokes" to send the text to the connected host and emulate keystrokes -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <data android:mimeType="text/x-keystrokes"/>
-            </intent-filter>
-        </activity>
         <activity
             android:name="org.kde.kdeconnect.plugins.presenter.PresenterActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
@@ -395,31 +273,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
                 <action android:name="android.service.chooser.ChooserTargetService" />
             </intent-filter>
         </service>
-        <service
-            android:name="org.kde.kdeconnect.KdeConnectAccessibilityService"
-            android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            tools:ignore="AccessibilityPolicy">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/mouse_receiver_service" />
-        </service>
-
-
-        <activity
-            android:name="org.kde.kdeconnect.plugins.digitizer.DigitizerActivity"
-            android:configChanges="orientation|screenSize"
-            android:label="@string/pref_plugin_digitizer"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:parentActivityName="org.kde.kdeconnect.ui.MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="org.kde.kdeconnect.ui.MainActivity" />
-        </activity>
 
         <activity
             android:name="org.kde.kdeconnect.ui.TrustedNetworksActivity"
@@ -468,14 +321,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
             </intent-filter>
         </service>
 
-        <service android:name="org.kde.kdeconnect.plugins.runcommand.RunCommandControlsProviderService"
-            android:label="@string/kde_connect"
-            android:exported="true"
-            android:permission="android.permission.BIND_CONTROLS">
-            <intent-filter>
-                <action android:name="android.service.controls.ControlsProviderService" />
-            </intent-filter>
-        </service>
     </application>
 
 </manifest>

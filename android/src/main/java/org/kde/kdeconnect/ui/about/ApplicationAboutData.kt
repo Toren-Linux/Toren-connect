@@ -10,19 +10,18 @@ import org.kde.kdeconnect_tp.BuildConfig
 import org.kde.kdeconnect_tp.R
 
 /**
-* Add authors and credits here
+* This app is based on KDE Connect. These are the people who made that.
  */
 val applicationAboutData = AboutData(
         name = R.string.kde_connect,
         icon = R.drawable.icon,
         versionName = BuildConfig.VERSION_NAME,
-        bugURL = "https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&amp;component=android-application",
-        websiteURL = "https://kdeconnect.kde.org/",
-        sourceCodeURL = "https://invent.kde.org/network/kdeconnect-android/",
+        bugURL = "https://github.com/Toren-Linux/Toren-connect/issues",
+        websiteURL = "https://github.com/Toren-Linux/Toren-connect",
+        sourceCodeURL = "https://github.com/Toren-Linux/Toren-connect/tree/main/android",
         donateURL = "https://kde.org/community/donations/?app=kdeconnect-android&source=in-app",
         authorsFooterText = R.string.everyone_else,
         authors = listOf(
-            // Have you made some contributions and think your name should be here? Open a MR to add yourself to the list :)
             AboutPerson("Albert Vaca Cintora", R.string.maintainer_and_developer, "albertvaka+kde@gmail.com"),
             AboutPerson("Aleix Pol", R.string.developer, "aleixpol@kde.org"),
             AboutPerson("Inoki Shaw", R.string.apple_support, "veyx.shaw@gmail.com"),

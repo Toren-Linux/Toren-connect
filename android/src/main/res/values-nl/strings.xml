@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="kde_connect">KDE Connect</string>
+  <string name="kde_connect">Toren Connect</string>
   <string name="manifest_label_share">Naar apparaat verzenden</string>
   <string name="foreground_notification_no_devices">Niet verbonden met enig apparaat</string>
   <string name="foreground_notification_devices">Verbonden met: %s</string>
@@ -53,7 +53,7 @@
   <string name="open_input_settings">Toetsenbordinstellingen openen</string>
   <string name="no_permissions">U moet toestemming geven voor toegang tot meldingen</string>
   <string name="no_permission_mprisreceiver">Om in staat te zijn uw mediaspelers te besturen moet u toegan geven tot de meldingen</string>
-  <string name="no_permissions_remotekeyboard_ime">Om indrukken van toetsen te ontvangen moet u het KDE Connect Remote Keyboard activeren als een Android-invoermethode</string>
+  <string name="no_permissions_remotekeyboard_ime">Om indrukken van toetsen te ontvangen moet u het Toren Connect Remote Keyboard activeren als een Android-invoermethode</string>
   <string name="no_permissions_remotekeyboard_accessibility">Om indrukken van toetsen te ontvangen moet u toegangsrechten toekennen</string>
   <string name="send_ping">Ping verzenden</string>
   <string name="open_mpris_controls">Bediening van multimedia</string>
@@ -212,7 +212,7 @@
   </string-array>
   <string name="mpris_notifications_explanation">Het recht op meldingen is nodig om media op afstand te tonen in de meldingenschuiflade</string>
   <string name="mpris_notification_settings_title">Mediabesturingsmelding tonen</string>
-  <string name="mpris_notification_settings_summary">Staat besturing van uw mediaspelers toe zonder KDE Connect te openen</string>
+  <string name="mpris_notification_settings_summary">Staat besturing van uw mediaspelers toe zonder Toren Connect te openen</string>
   <string name="share_to">Delen met…</string>
   <string name="unreachable_device_dynamic_shortcut">%s (✕)</string>
   <string name="unreachable_device_url_share_text">URL\'s gedeeld met een niet bereikbaar apparaat zullen er afgeleverd worden wanneer deze bereikbaar wordt.\n\n</string>
@@ -253,7 +253,7 @@
   <string name="sftp_action_mode_menu_delete">Verwijderen</string>
   <string name="sftp_no_storage_locations_configured">Geen opslaglocaties geconfigureerd</string>
   <string name="sftp_saf_permission_explanation">Om toegang te hebben tot bestanden op afstand moet u opslaglocaties configureren</string>
-  <string name="sftp_manage_storage_permission_explanation">Om toegang tot bestanden op dit apparaat toe te staan moet u toestaan dat KDE Connect de opslag mag beheren.</string>
+  <string name="sftp_manage_storage_permission_explanation">Om toegang tot bestanden op dit apparaat toe te staan moet u toestaan dat Toren Connect de opslag mag beheren.</string>
   <string name="sftp_missing_permission_error">Toegangsrechten ontbreken: toegang tot bestandssysteem</string>
   <string name="sftp_could_not_determine_ip">Kon lokaal IP-adres niet bepalen</string>
   <string name="no_players_connected">Geen spelers gevonden</string>
@@ -273,8 +273,8 @@
   </string-array>
   <string name="block_notification_contents">Inhoud van meldingen blokkeren</string>
   <string name="block_notification_images">Afbeeldingen van meldingen blokkeren</string>
-  <string name="pairing_title">Apparaten van KDE Connect</string>
-  <string name="pairing_description">Andere apparaten met KDE Connect in uw zelfde netwerk zouden hier moeten verschijnen.</string>
+  <string name="pairing_title">Apparaten van Toren Connect</string>
+  <string name="pairing_description">Andere apparaten met Toren Connect in uw zelfde netwerk zouden hier moeten verschijnen.</string>
   <string name="device_rename_title">Apparaat hernoemen</string>
   <string name="device_rename_confirm">Hernoemen</string>
   <string name="refresh">Vernieuwen</string>
@@ -304,7 +304,7 @@
   <string name="telephony_permission_explanation">Om telefoonoproepen te zien op het bureaublad moet u toestemming geven tot telefoonoproeplogs en telefoonstatus</string>
   <string name="telephony_optional_permission_explanation">Om een naam van een contactpersoon te zien in plaats van een telefoonnummer moet u toegang geven tot de contacten in uw telefoon</string>
   <string name="contacts_permission_explanation">Om uw contactpersoennboek te delen met het bureaublad moet u contacten rechten geven</string>
-  <string name="contacts_per_device_confirmation">Uw telefooncontacten zullen gekopieerd worden naar dit apparaat, ze kunnen dus gebruikt worden door de toepassing KDE Connect SMS en andere toepassingen.</string>
+  <string name="contacts_per_device_confirmation">Uw telefooncontacten zullen gekopieerd worden naar dit apparaat, ze kunnen dus gebruikt worden door de toepassing Toren Connect SMS en andere toepassingen.</string>
   <string name="select_ringtone">Selecteer een ringtone</string>
   <string name="telephony_pref_blocked_title">Geblokkeerde nummers</string>
   <string name="telephony_pref_blocked_dialog_desc">Geen oproepen vanaf deze nummers tonen. Specificeer één nummer per regel</string>
@@ -355,7 +355,7 @@
   <string name="devices">Apparaten</string>
   <string name="settings_rename">Apparaatnaam</string>
   <string name="settings_dark_mode">Donker thema</string>
-  <string name="settings_export_logs">Logs van KDE Connect exporteren</string>
+  <string name="settings_export_logs">Logs van Toren Connect exporteren</string>
   <string name="settings_export_logs_text">Genereert een bestand met uitvoeringsinformatie die kan helpen problemen op te lossen.</string>
   <string name="settings_more_settings_title">Meer instellingen</string>
   <string name="settings_more_settings_text">Instellingen per apparaat kunnen gevonden worden onder \'Plug-in-instellingen\' vanuit een apparaat.</string>
@@ -370,7 +370,7 @@
   <string name="notification_channel_receivenotification">Meldingen van andere apparaten</string>
   <string name="findmyphone_preference_title_flashlight">Flitslamp laten flitsen</string>
   <string name="no_app_for_opening">Geen geschikte toepassing gevonden om dit bestand te openen</string>
-  <string name="remote_keyboard_service">KDE Connect Toetsenbord op afstand</string>
+  <string name="remote_keyboard_service">Toren Connect Toetsenbord op afstand</string>
   <string name="presenter_pointer">Aanwijzer</string>
   <string name="trusted_networks">Vertrouwde netwerken</string>
   <string name="trusted_networks_desc">Automatisch ontdekken beperken tot bekende netwerken</string>
@@ -378,8 +378,8 @@
   <string name="empty_trusted_networks_list_text">U hebt nog geen vertrouwd netwerk toegevoegd</string>
   <string name="allow_all_networks_text">Allen toestaan</string>
   <string name="location_permission_needed_title">Toestemming vereist</string>
-  <string name="bluetooth_permission_needed_desc">KDE Connect heeft rechten nodig om te verbinden met apparaten dichtbij om apparaten te laten paren met Bluetooth beschikbaar in KDE Connect.</string>
-  <string name="location_permission_needed_desc">KDE Connect heeft de permissie achtergrondlocatie nodig om het WiFi-netwerk te weten waarmee u bent verbonden zelfs wanneer de toepassing in de achtergrond is. Dit vanwege dat de naam van de WiFi-netwerken om u heen gebruikt zouden kunnen worden om uw locatie te vinden, zelfs wanneer dit niet is wat KDE Connect doet.</string>
+  <string name="bluetooth_permission_needed_desc">Toren Connect heeft rechten nodig om te verbinden met apparaten dichtbij om apparaten te laten paren met Bluetooth beschikbaar in Toren Connect.</string>
+  <string name="location_permission_needed_desc">Toren Connect heeft de permissie achtergrondlocatie nodig om het WiFi-netwerk te weten waarmee u bent verbonden zelfs wanneer de toepassing in de achtergrond is. Dit vanwege dat de naam van de WiFi-netwerken om u heen gebruikt zouden kunnen worden om uw locatie te vinden, zelfs wanneer dit niet is wat Toren Connect doet.</string>
   <string name="mpris_open_url">Hier doorgaan met afspelen</string>
   <string name="cant_open_url">Kan URL niet openen om door te gaan met afspelen</string>
   <string name="bigscreen_home">Home</string>

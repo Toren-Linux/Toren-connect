@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="kde_connect">KDE Connect</string>
+  <string name="kde_connect">Toren Connect</string>
   <string name="manifest_label_share">Kirim ke Peranti</string>
   <string name="foreground_notification_no_devices">Belum terhubung ke peranti apa pun</string>
   <string name="foreground_notification_devices">Terhubung ke: %s</string>
@@ -167,7 +167,7 @@
   </string-array>
   <string name="mpris_notifications_explanation">Izin notifkasi diperlukan untuk menampilkan media jarak jauh dalam bilah notifikasi</string>
   <string name="mpris_notification_settings_title">Tampilkan notifikasi kendali media</string>
-  <string name="mpris_notification_settings_summary">Memungkinkan pengendalian pemutar media Anda tanpa membuka KDE Connect</string>
+  <string name="mpris_notification_settings_summary">Memungkinkan pengendalian pemutar media Anda tanpa membuka Toren Connect</string>
   <string name="share_to">Bagikan ke…</string>
   <string name="protocol_version_newer">Perangkat ini menggunakan sebuah versi protokol baru</string>
   <string name="plugin_settings_with_name">Pengaturan %s</string>
@@ -210,8 +210,8 @@
     <item>Bottom left</item>
     <item>Bottom right</item>
   </string-array>
-  <string name="pairing_title">Peranti KDE Connect</string>
-  <string name="pairing_description">Perangkat lain yang menjalankan KDE Connect dalam jaringan Anda yang sama seharusnya muncul di sini.</string>
+  <string name="pairing_title">Peranti Toren Connect</string>
+  <string name="pairing_description">Perangkat lain yang menjalankan Toren Connect dalam jaringan Anda yang sama seharusnya muncul di sini.</string>
   <string name="device_rename_title">Ubah nama peranti</string>
   <string name="device_rename_confirm">Ubah Nama</string>
   <string name="refresh">Segarkan</string>
@@ -245,7 +245,7 @@
   <string name="presenter_lock_tip">Anda dapat mengunci peranti Anda dan gunakanlah tombol volume untuk menuju ke salindia sebelumnya/selanjutnya</string>
   <string name="add_command">Tambahkan sebuah perintah</string>
   <string name="addcommand_explanation">Tidak ada perintah yang diregister</string>
-  <string name="addcommand_explanation2">Anda dapat menambahkan perintah baru dalam System Settings KDE Connect</string>
+  <string name="addcommand_explanation2">Anda dapat menambahkan perintah baru dalam System Settings Toren Connect</string>
   <string name="add_command_description">Anda dapat menambahkan perintah pada desktop</string>
   <string name="pref_plugin_mprisreceiver">Kendali Pemutar Media</string>
   <string name="pref_plugin_mprisreceiver_desc">Kendalikan pemutar media ponsel Anda dari peranti lainnya</string>
@@ -281,7 +281,7 @@
   <string name="block_images">Blokir citra-citra dalam notifikasi</string>
   <string name="notification_channel_receivenotification">Notifikasi dari peranti lainnya</string>
   <string name="no_app_for_opening">Tidak menemukan aplikasi yang dapat membuka berkas ini</string>
-  <string name="remote_keyboard_service">Keyboard Remote KDE Connect</string>
+  <string name="remote_keyboard_service">Keyboard Remote Toren Connect</string>
   <string name="presenter_pointer">Penunjuk</string>
   <string name="trusted_networks">Jaringan terpercaya</string>
   <string name="trusted_networks_desc">Membatasi autodiscovery untuk mengetahui jaringan</string>

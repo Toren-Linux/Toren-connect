@@ -1,37 +1,24 @@
-# KDE Connect - Android app
+# Toren Connect for Android
 
-KDE Connect is a multi-platform app that allows your devices to communicate (eg: your phone and your computer).
+Connects your phone to a Linux desktop over Wi-Fi or Bluetooth. It works with the service in [`pc/`](../pc), and with KDE Connect.
 
-## (Some) Features
-- **Shared clipboard**: copy and paste between your phone and your computer (or any other device).
-- **Notification sync**: Read and reply to your Android notifications from the desktop.
-- **Share files and URLs** instantly from one device to another.
-- **Multimedia remote control**: Use your phone as a remote for Linux media players.
-- **Virtual touchpad**: Use your phone screen as your computer's touchpad and keyboard.
+## Based on KDE Connect
 
-All this without wires, over the already existing Wi-Fi network, and using TLS encryption.
+This app is [KDE Connect for Android](https://invent.kde.org/network/kdeconnect-android) with changes. The hard work is by its developers; their names are in the source files and on the About page. It is not made or supported by KDE, so please report problems [here](https://github.com/Toren-Linux/Toren-connect/issues), not to them.
 
-## About this app
+What is different:
 
-This is a native Android port of the KDE Connect Qt app. You will find a more complete readme about KDE Connect [here](https://invent.kde.org/network/kdeconnect-kde/).
+- its own name, icon and app ID, so both can be installed side by side
+- taken out: browsing the phone's files, the touchpad, keyboard and drawing tablet, controlling the phone with the computer's mouse or keyboard, running commands, and contacts. The app no longer asks for access to all files, contacts, the microphone or the accessibility service
 
-## How to install this app
+The package names in the source are still KDE's, to make it easy to take over their fixes.
 
-You can install this app from the [Play Store](https://play.google.com/store/apps/details?id=org.kde.kdeconnect_tp) as well as [F-Droid](https://f-droid.org/repository/browse/?fdid=org.kde.kdeconnect_tp). Note you will also need to install the [desktop app](https://invent.kde.org/network/kdeconnect-kde) for it to work.
+## Building
 
-## Contributing
+    ./gradlew assembleDebug
 
-A lot of useful information, including how to get started working on KDE Connect and how to connect with the current developers, is on our [KDE Community Wiki page](https://community.kde.org/KDEConnect)
-
-For bug reporting, please use [KDE's Bugzilla](https://bugs.kde.org). Please do not use the issue tracker in GitLab since we want to keep everything in one place.
-
-To contribute patches, use [KDE Connect's Gitlab](https://invent.kde.org/network/kdeconnect-android/).
-On Gitlab (as well as on our [old Phabricator](https://phabricator.kde.org/tag/kde_connect/)) you can find a task list with stuff to do and links to other relevant resources.
-It is a good idea to also subscribe to the [KDE Connect mailing list](https://mail.kde.org/mailman/listinfo/kdeconnect).
-
-Please know that all translations for all KDE apps are handled by the [localization team](https://l10n.kde.org/). If you would like to submit a translation, that should be done by working with the proper team for that language.
+GitHub builds a test version for every change; see [Actions](https://github.com/Toren-Linux/Toren-connect/actions/workflows/android.yml).
 
 ## License
-[GNU GPL v2](https://www.gnu.org/licenses/gpl-2.0.html) and [GNU GPL v3](https://www.gnu.org/licenses/gpl-3.0.html)
 
-If you are reading this from GitHub, you should know that this is just a mirror of the [KDE Project repo](https://invent.kde.org/network/kdeconnect-android/).
+GPL-2.0-only, GPL-3.0-only, or later versions approved by KDE e.V.; see [`LICENSES`](LICENSES). This differs from the service, which is MIT.

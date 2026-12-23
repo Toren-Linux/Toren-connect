@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-  <string name="kde_connect">KDE Connect</string>
+  <string name="kde_connect">Toren Connect</string>
   <string name="manifest_label_share">Enviar para o Dispositivo</string>
   <string name="foreground_notification_no_devices">Não está ligado a nenhum dispositivo</string>
   <string name="foreground_notification_devices">Ligado a: %s</string>
@@ -176,7 +176,7 @@
     <item>2 minutos</item>
   </string-array>
   <string name="mpris_notification_settings_title">Mostrar a notificação do controlo multimédia</string>
-  <string name="mpris_notification_settings_summary">Permite controlar os seus leitores multimédia sem abrir o KDE Connect</string>
+  <string name="mpris_notification_settings_summary">Permite controlar os seus leitores multimédia sem abrir o Toren Connect</string>
   <string name="protocol_version_newer">Este dispositivo usa uma versão mais recente do protocolo</string>
   <string name="plugin_settings_with_name">Configuração do %s</string>
   <string name="invalid_device_name">Nome do dispositivo inválido</string>
@@ -210,7 +210,7 @@
   <string name="sftp_action_mode_menu_delete">Apagar</string>
   <string name="sftp_no_storage_locations_configured">Não estão configurados locais de armazenamento</string>
   <string name="sftp_saf_permission_explanation">Para aceder a ficheiros remotos, tem de configurar os locais de armazenamento</string>
-  <string name="sftp_manage_storage_permission_explanation">Para permitir o acesso remoto aos ficheiros neste dispositivo, precisa de autorizar o KDE Connect a gerir o armazenamento.</string>
+  <string name="sftp_manage_storage_permission_explanation">Para permitir o acesso remoto aos ficheiros neste dispositivo, precisa de autorizar o Toren Connect a gerir o armazenamento.</string>
   <string name="no_players_connected">Não foram encontrados leitores</string>
   <string name="send_files">Enviar os ficheiros</string>
   <string-array name="digitizer_preference_entries_draw_button_side">
@@ -221,8 +221,8 @@
   </string-array>
   <string name="block_notification_contents">Bloquear os conteúdos das notificações</string>
   <string name="block_notification_images">Bloquear as imagens das notificações</string>
-  <string name="pairing_title">Dispositivos do KDE Connect</string>
-  <string name="pairing_description">Os outros dispositivos a executar o KDE Connect na mesma rede que você deverão aparecer aqui.</string>
+  <string name="pairing_title">Dispositivos do Toren Connect</string>
+  <string name="pairing_description">Os outros dispositivos a executar o Toren Connect na mesma rede que você deverão aparecer aqui.</string>
   <string name="device_rename_title">Mudar o nome do dispositivo</string>
   <string name="device_rename_confirm">Mudar o Nome</string>
   <string name="refresh">Actualizar</string>
@@ -258,7 +258,7 @@
   <string name="presenter_lock_tip">Poderá bloquear o seu dispositivo para usar as teclas de volume como botões para o \'slide\' anterior/seguinte</string>
   <string name="add_command">Adicionar um comando</string>
   <string name="addcommand_explanation">Não existem comandos registados</string>
-  <string name="addcommand_explanation2">Poderá adicionar comandos novos na Configuração do Sistema KDE Connect</string>
+  <string name="addcommand_explanation2">Poderá adicionar comandos novos na Configuração do Sistema Toren Connect</string>
   <string name="add_command_description">Poderá adicionar comandos no ambiente de trabalho</string>
   <string name="pref_plugin_mprisreceiver">Controlo de Leitores Multimédia</string>
   <string name="pref_plugin_mprisreceiver_desc">Controle os leitores multimédia dos seus telemóveis a partir de outro dispositivo</string>
@@ -295,7 +295,7 @@
   <string name="block_images">Bloquear as imagens das notificações</string>
   <string name="notification_channel_receivenotification">Notificações dos outros dispositivos</string>
   <string name="no_app_for_opening">Não existe nenhuma aplicação adequada para abrir este ficheiro</string>
-  <string name="remote_keyboard_service">Teclado Remoto do KDE Connect</string>
+  <string name="remote_keyboard_service">Teclado Remoto do Toren Connect</string>
   <string name="presenter_pointer">Cursor</string>
   <string name="trusted_networks">Redes fidedignas</string>
   <string name="trusted_networks_desc">Restringir a descoberta automática às redes desconhecidas</string>
@@ -303,7 +303,7 @@
   <string name="empty_trusted_networks_list_text">Ainda não adicionou nenhuma rede fidedigna</string>
   <string name="allow_all_networks_text">Permitir tudo</string>
   <string name="location_permission_needed_title">É necessária a permissão</string>
-  <string name="location_permission_needed_desc">O KDE Connect precisa de permissões de localização em segundo plano para saber a rede WiFi a que se encontra ligado, mesmo quando a aplicação está em segundo plano. Isto acontece porque os nomes das redes WiFi à sua volta podem ser usados para descobrir a sua localização, mesmo quando isto não é o que o KDE Connect faz.</string>
+  <string name="location_permission_needed_desc">O Toren Connect precisa de permissões de localização em segundo plano para saber a rede WiFi a que se encontra ligado, mesmo quando a aplicação está em segundo plano. Isto acontece porque os nomes das redes WiFi à sua volta podem ser usados para descobrir a sua localização, mesmo quando isto não é o que o Toren Connect faz.</string>
   <string name="mpris_open_url">Continuar a tocar aqui</string>
   <string name="cant_open_url">Não é possível abrir o URL para continuar a tocar</string>
   <string name="bigscreen_home">Início</string>

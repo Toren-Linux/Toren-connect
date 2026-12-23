@@ -25,16 +25,12 @@ androidMaterial = "1.14.0"
 composeMaterialIcons = "1.7.8"
 composeMaterial3 = "1.4.0"
 media = "1.8.0"
-minaCore = "2.2.10"
 mockk = "1.14.13"
 preferenceKtx = "1.2.1"
-reactiveStreams = "1.0.4"
 recyclerview = "1.4.0"
 robolectric = "4.18.1"
-rxjava = "2.2.21"
 slf4j = "2.0.20"
 slf4j-handroid = "2.0.20"
-sshdCore = "2.20.1"
 swiperefreshlayout = "1.2.0"
 uiToolingPreview = "1.12.1"
 univocityParsers = "2.9.1"
@@ -74,15 +70,8 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 logger = { module = "com.klinkerapps:logger", version.ref = "logger" }
 google-android-material = { module = "com.google.android.material:material", version.ref = "androidMaterial" }
-apache-mina-core = { module = "org.apache.mina:mina-core", version.ref = "minaCore" }
-apache-sshd-core = { module = "org.apache.sshd:sshd-core", version.ref = "sshdCore" }
-apache-sshd-sftp = { module = "org.apache.sshd:sshd-sftp", version.ref = "sshdCore" }
-apache-sshd-scp = { module = "org.apache.sshd:sshd-scp", version.ref = "sshdCore" }
-apache-sshd-mina = { module = "org.apache.sshd:sshd-mina", version.ref = "sshdCore" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
-reactive-streams = { module = "org.reactivestreams:reactive-streams", version.ref = "reactiveStreams" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
-rxjava = { module = "io.reactivex.rxjava2:rxjava", version.ref = "rxjava" }
 univocity-parsers = { module = "com.univocity:univocity-parsers", version.ref = "univocityParsers" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }

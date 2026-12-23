@@ -13,7 +13,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         All translations for all KDE apps are handled by the [localization team](https://l10n.kde.org).
         We really appreciate your translations, but make sure to submit them by working with the proper team!
   -->
-    <string name="kde_connect">KDE Connect</string>
+    <string name="kde_connect">Toren Connect</string>
     <string name="manifest_label_share">Send to Device</string>
     <string name="foreground_notification_no_devices">Not connected to any device</string>
     <string name="foreground_notification_devices">Connected to: %s</string>
@@ -67,7 +67,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="open_input_settings">Open keyboard settings</string>
     <string name="no_permissions">You need to grant permission to access notifications</string>
     <string name="no_permission_mprisreceiver">To be able to control your media players you need to grant access to the notifications</string>
-    <string name="no_permissions_remotekeyboard_ime">To receive keypresses you need to activate the KDE Connect Remote Keyboard as an Android input method</string>
+    <string name="no_permissions_remotekeyboard_ime">To receive keypresses you need to activate the Toren Connect Remote Keyboard as an Android input method</string>
     <string name="no_permissions_remotekeyboard_accessibility">To receive keypresses you need to grant Accessibility permissions</string>
     <string name="send_ping">Send ping</string>
     <string name="open_mpris_controls">Multimedia control</string>
@@ -292,7 +292,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     </string-array>
     <string name="mpris_notifications_explanation">The notifications permission is needed to show remote media in the notifications drawer</string>
     <string name="mpris_notification_settings_title">Show media control notification</string>
-    <string name="mpris_notification_settings_summary">Allow controlling your media players without opening KDE Connect</string>
+    <string name="mpris_notification_settings_summary">Allow controlling your media players without opening Toren Connect</string>
     <string name="mpris_notification_key" translatable="false">mpris_notification_enabled</string>
     <string name="share_to">Share to…</string>
     <string name="unreachable_device_dynamic_shortcut">%s (✕)</string>
@@ -338,7 +338,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="sftp_action_mode_menu_delete">Delete</string>
     <string name="sftp_no_storage_locations_configured">No storage locations configured</string>
     <string name="sftp_saf_permission_explanation">To access files remotely you have to configure storage locations</string>
-    <string name="sftp_manage_storage_permission_explanation">To allow remote access to files on this device you need to allow KDE Connect to manage the storage.</string>
+    <string name="sftp_manage_storage_permission_explanation">To allow remote access to files on this device you need to allow Toren Connect to manage the storage.</string>
     <string name="sftp_missing_permission_error">Permissions missing: filesystem access</string>
     <string name="sftp_could_not_determine_ip">Could not determine local IP address</string>
     <string name="no_players_connected">No players found</string>
@@ -370,8 +370,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="block_notification_contents">Block notification contents</string>
     <string name="block_notification_images">Block notification images</string>
 
-    <string name="pairing_title">KDE Connect Devices</string>
-    <string name="pairing_description">Other devices running KDE Connect in your same network should appear here.</string>
+    <string name="pairing_title">Toren Connect Devices</string>
+    <string name="pairing_description">Other devices running Toren Connect in your same network should appear here.</string>
     <string name="device_rename_title">Rename device</string>
     <string name="device_rename_confirm">Rename</string>
     <string name="refresh">Refresh</string>
@@ -403,7 +403,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="telephony_permission_explanation">To see phone calls on the desktop you need to give permission to phone call logs and phone state</string>
     <string name="telephony_optional_permission_explanation">To see a contact name instead of a phone number you need to give access to the phone\'s contacts</string>
     <string name="contacts_permission_explanation">To share your contacts book with the desktop, you need to give contacts permission</string>
-    <string name="contacts_per_device_confirmation">Your phone contacts will be copied over to this device, so they can be used by the KDE Connect SMS app and other apps.</string>
+    <string name="contacts_per_device_confirmation">Your phone contacts will be copied over to this device, so they can be used by the Toren Connect SMS app and other apps.</string>
 
     <string name="select_ringtone">Select a ringtone</string>
     <string name="telephony_pref_blocked_title">Blocked numbers</string>
@@ -422,7 +422,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
     <string name="add_command">Add a command</string>
     <string name="addcommand_explanation">There are no commands registered</string>
-    <string name="addcommand_explanation2">You can add new commands in the KDE Connect System Settings</string>
+    <string name="addcommand_explanation2">You can add new commands in the Toren Connect System Settings</string>
     <string name="add_command_description">You can add commands on the desktop</string>
     <string name="pref_plugin_mprisreceiver">Media Player Control</string>
     <string name="pref_plugin_mprisreceiver_desc">Control your phone\'s media players from another device</string>
@@ -465,7 +465,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
     <string name="settings_rename">Device name</string>
     <string name="settings_dark_mode">Dark theme</string>
-    <string name="settings_export_logs">Export KDE Connect logs</string>
+    <string name="settings_export_logs">Export Toren Connect logs</string>
     <string name="settings_export_logs_text">Generate a file with execution information that can help troubleshoot issues.</string>
 
     <string name="settings_more_settings_title">More settings</string>
@@ -486,7 +486,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="findmyphone_preference_title_flashlight">Flash flashlight</string>
 
     <string name="no_app_for_opening">No suitable app found to open this file</string>
-    <string name="remote_keyboard_service">KDE Connect Remote Keyboard</string>
+    <string name="remote_keyboard_service">Toren Connect Remote Keyboard</string>
     <string name="presenter_pointer">Pointer</string>
 
     <string name="trusted_networks">Trusted networks</string>
@@ -496,8 +496,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="allow_all_networks_text">Allow all</string>
 
     <string name="location_permission_needed_title">Permission required</string>
-    <string name="bluetooth_permission_needed_desc">KDE Connect needs permission to connect to nearby devices to make devices paired using Bluetooth available in KDE Connect.</string>
-    <string name="location_permission_needed_desc">KDE Connect needs the background location permission to know the WiFi network you are connected to even when the app is in the background. This is because the name of the WiFi networks around you could be used to find your location, even when this is not what KDE Connect does.</string>
+    <string name="bluetooth_permission_needed_desc">Toren Connect needs permission to connect to nearby devices to make devices paired using Bluetooth available in Toren Connect.</string>
+    <string name="location_permission_needed_desc">Toren Connect needs the background location permission to know the WiFi network you are connected to even when the app is in the background. This is because the name of the WiFi networks around you could be used to find your location, even when this is not what Toren Connect does.</string>
     <string name="mpris_open_url">Continue playing here</string>
     <string name="cant_open_url">Can\'t open URL to continue playing</string>
 

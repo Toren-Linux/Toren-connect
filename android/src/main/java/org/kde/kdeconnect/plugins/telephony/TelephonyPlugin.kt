@@ -18,7 +18,6 @@ import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import org.kde.kdeconnect.NetworkPacket
-import org.kde.kdeconnect.helpers.ContactsHelper
 import org.kde.kdeconnect.plugins.Plugin
 import org.kde.kdeconnect.plugins.PluginFactory.LoadablePlugin
 import org.kde.kdeconnect.ui.PluginSettingsFragment
@@ -66,24 +65,7 @@ class TelephonyPlugin : Plugin() {
 
         val np = NetworkPacket(PACKET_TYPE_TELEPHONY)
 
-        val permissionCheck = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
-
-        if (permissionCheck == PackageManager.PERMISSION_GRANTED && phoneNumber != null) {
-            val result = ContactsHelper.phoneNumberLookup(context, phoneNumber)
-
-            val name = result.name
-            if (name != null) {
-                np["contactName"] = name
-            }
-
-            val photoId = result.photoId
-            if (photoId != null) {
-                val base64photo = ContactsHelper.photoId64Encoded(context, photoId)
-                if (!base64photo.isNullOrEmpty()) {
-                    np["phoneThumbnail"] = base64photo
-                }
-            }
-        } else if (phoneNumber != null) {
+        if (phoneNumber != null) {
             np["contactName"] = phoneNumber
         }
 
@@ -186,8 +168,6 @@ class TelephonyPlugin : Plugin() {
     override val outgoingPacketTypes: Array<String> = arrayOf(PACKET_TYPE_TELEPHONY)
 
     override val requiredPermissions: Array<String> = arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG)
-
-    override val optionalPermissions: Array<String> = arrayOf(Manifest.permission.READ_CONTACTS)
 
     override val hasSettings: Boolean = true
 

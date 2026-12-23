@@ -41,7 +41,6 @@ import org.kde.kdeconnect.plugins.clipboard.ClipboardPlugin
 import org.kde.kdeconnect.plugins.mpris.MprisPlugin
 import org.kde.kdeconnect.plugins.ping.PingPlugin
 import org.kde.kdeconnect.plugins.presenter.PresenterPlugin
-import org.kde.kdeconnect.plugins.runcommand.RunCommandPlugin
 import org.kde.kdeconnect.ui.compose.KdeTheme
 import org.kde.kdeconnect.ui.compose.components.KdeThemePreviews
 import org.kde.kdeconnect_tp.R
@@ -205,12 +204,11 @@ private fun PluginsWithoutPermissions(
 private fun PluginsScreenPreview() {
     KdeTheme(context = LocalContext.current) {
         val mprisPlugin = MprisPlugin().also { it.setContext(LocalContext.current, null) }
-        val runCommandPlugin = RunCommandPlugin().also { it.setContext(LocalContext.current, null) }
         val presenterPlugin = PresenterPlugin().also { it.setContext(LocalContext.current, null) }
         val pingPlugin = PingPlugin().also { it.setContext(LocalContext.current, null) }
         val clipboardPlugin = ClipboardPlugin().also { it.setContext(LocalContext.current, null) }
 
-        val pluginsWithButtons = listOf(pingPlugin, mprisPlugin, presenterPlugin, runCommandPlugin)
+        val pluginsWithButtons = listOf(pingPlugin, mprisPlugin, presenterPlugin)
         val pluginsWithoutPermissions = listOf(clipboardPlugin, presenterPlugin)
         val pluginsWithoutOptionalPermissions = listOf(mprisPlugin, presenterPlugin)
 
