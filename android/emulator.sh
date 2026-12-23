@@ -46,6 +46,8 @@ told() {
 trap 'kill $(jobs -p) $bus 2> /dev/null' EXIT
 # The computer calls the phone back, and it has the first port itself. So keep
 # that port busy in the emulator; the app takes the next, and that is forwarded.
+# the slow emulator's own apps may hang; their question must not cover ours
+adb shell settings put global hide_error_dialogs 1
 adb install -g "$apk"
 adb shell toybox nc -l -p 1716 > /dev/null 2>&1 < /dev/null &
 sleep 1
@@ -112,4 +114,5 @@ adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 for _ in $(seq 20); do is '.connected | length > 0' && break; sleep 1; done
 is '.connected | length > 0' || fail "not connected again"
 adb logcat -d | grep -A30 'FATAL EXCEPTION' && fail "the app crashed"
+adb logcat -d | grep "ANR in $app" && fail "the app hung"
 echo "all good"
