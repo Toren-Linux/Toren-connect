@@ -1,0 +1,1100 @@
+# SPDX-FileCopyrightText: 2026 Shinjo Park <peremen@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 00:12+0200\n"
+"PO-Revision-Date: 2026-10-03 23:38+0200\n"
+"Last-Translator: Shinjo Park <kde@peremen.name>\n"
+"Language-Team: Korean <kde-kr@kde.org>\n"
+"Language: ko\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Lokalize 25.12.3\n"
+
+#. Bundle display name
+#. Bundle name
+msgctxt ""
+msgid "KDE Connect"
+msgstr "KDE Connect"
+
+#. Bundle name
+#, fuzzy
+#| msgid "**KDE Connect** for iOS"
+msgid "KDE Connect Share Extension"
+msgstr "iOS용 **KDE Connect**"
+
+#, fuzzy
+msgid "KDE Connect can't access its shared storage."
+msgstr "KDE Connect can't access its shared storage."
+
+#, fuzzy
+msgid "None of the shared items could be read."
+msgstr "None of the shared items could be read."
+
+#, fuzzy
+msgid "Open KDE Connect to choose the device to send the files to."
+msgstr "Open KDE Connect to choose the device to send the files to."
+
+#, fuzzy
+msgid "Preparing files…"
+msgstr "Preparing Media…"
+
+#. Privacy - Local Network Usage Description
+msgid "Discover and connect to other devices using KDE Connect."
+msgstr "KDE Connect를 사용하여 다른 장치를 탐색하고 연결합니다."
+
+#. Privacy - Photo Library Additions Usage Description
+msgid "Save received images to your Photo Library instead of the Files app."
+msgstr "받은 그림을 파일 앱 대신 포토 라이브러리에 추가합니다."
+
+msgid "%@ and %lld other files"
+msgstr "%@ 및 다른 파일 %lld개"
+
+msgid "**KDE Connect** for iOS"
+msgstr "iOS용 **KDE Connect**"
+
+msgid "+"
+msgstr "+"
+
+msgid "-"
+msgstr "-"
+
+msgid "?"
+msgstr "?"
+
+msgid "About"
+msgstr "정보"
+
+msgid "Actions"
+msgstr "동작"
+
+msgid ""
+"Add the local IP addresses of other devices here if they're having trouble "
+"appearing in the automatic discovery."
+msgstr ""
+"자동 발견에서 장치가 나타나지 않으면 다른 장치의 로컬 IP 주소를 추가할 수 있"
+"습니다."
+
+msgid "Advanced"
+msgstr "고급"
+
+msgid "Advanced Settings"
+msgstr "고급 설정"
+
+msgid "All Messages"
+msgstr "모든 메시지"
+
+msgid "Also written by %@"
+msgstr "이외에도 %@이(가) 작성함"
+
+#. Please use 朱智语 in languages with these characters.
+msgid "Apollo Zhu"
+msgstr "Apollo Zhu"
+
+msgid "App Icon"
+msgstr "앱 아이콘"
+
+msgid "App Icon:"
+msgstr "앱 아이콘:"
+
+msgid "App Theme:"
+msgstr "앱 테마:"
+
+msgid "Application"
+msgstr "앱"
+
+#, fuzzy
+msgid ""
+"As an open source project, we believe it is important to be transparent "
+"about our current and future plans to bring KDE Connect iOS into line with "
+"all other platforms."
+msgstr ""
+"As an open source project, we believe it is important to be transparent "
+"about our current and future plans to bring KDE Connect iOS into line with "
+"all other platforms."
+
+msgid ""
+"Authorize Photos access using the Settings app to save received photos and "
+"videos to your photo library"
+msgstr ""
+"사진 라이브러리 받은 사진과 동영상을 저장하려면 설정 앱에서 사진 접근을 허용"
+"해야 합니다"
+
+msgid "Available themes"
+msgstr "사용 가능한 테마"
+
+msgid "Background Activity"
+msgstr "백그라운드 활동"
+
+msgid "Battery Level"
+msgstr "배터리 잔량"
+
+msgid "Battery Plugin Disabled"
+msgstr "배터리 플러그인 비활성화됨"
+
+msgid "Battery Status"
+msgstr "배터리 상태"
+
+msgid "Can't find your devices here?"
+msgstr "장치를 찾을 수 없나요?"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Category: %@"
+msgstr "분류: %@"
+
+#, fuzzy
+msgid "Change System Volume"
+msgstr "Change System Volume"
+
+msgid "Check out the merge requests"
+msgstr "병합 요청 확인하기"
+
+msgid "Choose App Icon"
+msgstr "앱 아이콘 선택"
+
+#, fuzzy
+msgid "Chores"
+msgstr "Chores"
+
+msgid "Classic"
+msgstr "고전"
+
+msgid "Clear Cache"
+msgstr "캐시 지우기"
+
+msgid "Clipboard Sync"
+msgstr "클립보드 동기화"
+
+msgid "Clipboard: Push & Receive Text"
+msgstr "클립보드: 텍스트 보내고 받기"
+
+msgid "Configure Devices By IP"
+msgstr "IP로 장치 설정"
+
+msgid "Configure Devices by IP:"
+msgstr "IP로 장치 설정:"
+
+msgid "Connect"
+msgstr "연결"
+
+msgid "Connected Devices"
+msgstr "연결된 장치"
+
+msgid "Connectivity Report"
+msgstr "연결 상태 보고"
+
+msgid "Contacts"
+msgstr "연락처"
+
+msgid "Contribute to KDE Connect"
+msgstr "KDE Connect에 기여하기"
+
+msgid "Contributors"
+msgstr "기여자"
+
+#, fuzzy
+msgid "Control Multimedia Players"
+msgstr "Control Multimedia Players"
+
+#, fuzzy
+msgid "Copy path to the folder containing received files"
+msgstr "Copy path to the folder containing received files"
+
+#, fuzzy
+msgid "Currently maintained by %@"
+msgstr "Currently maintained by %@"
+
+#, fuzzy
+msgid "Currently, the app must stay in the foreground to work properly"
+msgstr "Currently, the app must stay in the foreground to work properly"
+
+#, fuzzy
+msgid "Cursor Sensitivity"
+msgstr "Cursor Sensitivity"
+
+#, fuzzy
+msgid "DANGEROUS OPTIONS"
+msgstr "DANGEROUS OPTIONS"
+
+msgid "Dark"
+msgstr "어두움"
+
+msgid "Debug"
+msgstr "디버그"
+
+#, fuzzy
+msgid "Debugging device discovery"
+msgstr "Debugging device discovery"
+
+msgid "Default"
+msgstr "기본값"
+
+#, fuzzy
+msgid ""
+"Delete all saved settings and devices. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Delete all saved settings and devices. Requires the app to be fully "
+"restarted."
+
+#, fuzzy
+msgid "Delete host certificate"
+msgstr "Delete host certificate"
+
+#, fuzzy
+msgid ""
+"Delete the host's certificate and re-generate it upon restart. Requires the "
+"app to be fully restarted. NOTE: this will make the device unable to connect "
+"with previously connected devices. You must unpair this device from the "
+"other remote devices and pair them again."
+msgstr ""
+"Delete the host's certificate and re-generate it upon restart. Requires the "
+"app to be fully restarted. NOTE: this will make the device unable to connect "
+"with previously connected devices. You must unpair this device from the "
+"other remote devices and pair them again."
+
+msgid "Developer"
+msgstr "개발자"
+
+msgid "Device"
+msgstr "장치"
+
+#, fuzzy
+msgid "Device Discovery"
+msgstr "Device Discovery"
+
+#, fuzzy
+msgid "Device IP"
+msgstr "Device IP"
+
+msgid "Device Name"
+msgstr "장치 이름"
+
+msgid "Device Name:"
+msgstr "장치 이름:"
+
+#, fuzzy
+msgid "Device Offline"
+msgstr "Device Offline"
+
+msgid "Device Status"
+msgstr "장치 상태"
+
+msgid "Device name"
+msgstr "장치 이름"
+
+msgid "Devices"
+msgstr "장치"
+
+#, fuzzy
+msgid "Direct Handshake Devices"
+msgstr "Direct Handshake Devices"
+
+#, fuzzy
+msgid "Disable UDP Broadcast"
+msgstr "Disable UDP Broadcast"
+
+#, fuzzy
+msgid "Discovered Devices"
+msgstr "Discovered Devices"
+
+#, fuzzy
+msgid "Do Not Pair"
+msgstr "Do Not Pair"
+
+msgid "Donate"
+msgstr "기부하기"
+
+msgid "Done"
+msgstr "완료"
+
+#, fuzzy
+msgid "Double tap to activate debugging device discovery"
+msgstr "Double tap to activate debugging device discovery"
+
+#, fuzzy
+msgid "Enable/Disable Plugins"
+msgstr "Enable/Disable Plugins"
+
+msgid "Encryption Info"
+msgstr "암호화 정보"
+
+#, fuzzy
+msgid "Erase saved devices cache"
+msgstr "Erase saved devices cache"
+
+msgid "Error"
+msgstr "오류"
+
+#, fuzzy
+msgid "Error Occured"
+msgstr "Error Occured"
+
+#, fuzzy
+msgid "Errors and Faults"
+msgstr "Errors and Faults"
+
+msgid "Exit Presentation"
+msgstr "프레젠테이션 끝내기"
+
+#, fuzzy
+msgid "Experimental functionalities"
+msgstr "Experimental functionalities"
+
+#, fuzzy
+msgid "Failed to Change Icon"
+msgstr "Failed to Change Icon"
+
+#, fuzzy
+msgid "Failed to receive %lld files"
+msgstr "Failed to receive %lld files"
+
+#, fuzzy
+msgid "Failed to receive from %@"
+msgstr "Failed to receive from %@"
+
+#, fuzzy
+msgid "Failed to send %lld files"
+msgstr "Failed to send %lld files"
+
+#, fuzzy
+msgid "Failed to send to %@"
+msgstr "Failed to send to %@"
+
+#, fuzzy
+msgid "Fault"
+msgstr "Fault"
+
+msgid "Features"
+msgstr "기능"
+
+msgid "File Transfers"
+msgstr "파일 전송"
+
+msgid "Files"
+msgstr "파일"
+
+#, fuzzy
+msgid "Find My Phone Mode"
+msgstr "Find My Phone Mode"
+
+#, fuzzy
+msgid "Find My Phone initiated from a remote device"
+msgstr "Find My Phone initiated from a remote device"
+
+msgid "Forget all"
+msgstr "모두 잊기"
+
+#, fuzzy
+msgid "From %@"
+msgstr "From %@"
+
+msgid "General"
+msgstr "일반"
+
+#, fuzzy
+msgid "Go FullScreen"
+msgstr "Go FullScreen"
+
+#, fuzzy
+msgid "Haptics Style"
+msgstr "Haptics Style"
+
+#. Hard haptic feedback level
+msgid "Heavy"
+msgstr "두꺼움"
+
+msgid "Help"
+msgstr "도움말"
+
+msgid "Hide Haptics Style Selector"
+msgstr "햅틱 스타일 선택기 숨기기"
+
+msgid "Hide Sensitivity Slider"
+msgstr "민감도 슬라이더 숨기기"
+
+#, fuzzy
+msgid "I FOUND IT!"
+msgstr "I FOUND IT!"
+
+#, fuzzy
+msgid ""
+"If KDE Connect is having trouble discovering other devices, you can try a "
+"combination of the following solutions:\n"
+"\n"
+"1. \"Refresh Discovery\" through the %@ menu or pull to refresh the Devices "
+"list, on this and the other devices.\n"
+"\n"
+"2. Make sure the other devices are also running KDE Connect and are "
+"connected to the same network as this device.\n"
+"\n"
+"3. Manually add the other devices through the \"Configure Devices By IP\" "
+"option in the %@ menu, and then \"Refresh Discovery.\"\n"
+"\n"
+"4. Check other solutions on the User Manual, such as configuring the "
+"firewalls of the other devices:\n"
+msgstr ""
+"If KDE Connect is having trouble discovering other devices, you can try a "
+"combination of the following solutions:\n"
+"\n"
+"1. \"Refresh Discovery\" through the %@ menu or pull to refresh the Devices "
+"list, on this and the other devices.\n"
+"\n"
+"2. Make sure the other devices are also running KDE Connect and are "
+"connected to the same network as this device.\n"
+"\n"
+"3. Manually add the other devices through the \"Configure Devices By IP\" "
+"option in the %@ menu, and then \"Refresh Discovery.\"\n"
+"\n"
+"4. Check other solutions on the User Manual, such as configuring the "
+"firewalls of the other devices:\n"
+
+#, fuzzy
+msgid ""
+"If a remembered device is already online but not shown here, try Refresh "
+"Discovery."
+msgstr ""
+"If a remembered device is already online but not shown here, try Refresh "
+"Discovery."
+
+#, fuzzy
+msgid ""
+"If there are phantom devices or something just doesn't behave correctly, "
+"erasing all saved devices data might fix it. Requires the app to be fully "
+"restarted."
+msgstr ""
+"If there are phantom devices or something just doesn't behave correctly, "
+"erasing all saved devices data might fix it. Requires the app to be fully "
+"restarted."
+
+msgid "In progress"
+msgstr "진행 중"
+
+msgid "Incoming Pairing Request"
+msgstr "들어오는 페어링 요청"
+
+msgid "Info"
+msgstr "정보"
+
+msgid "Information"
+msgstr "정보"
+
+#, fuzzy
+msgid "Initiate Pairing?"
+msgstr "Initiate Pairing?"
+
+msgid "Invalid"
+msgstr "잘못됨"
+
+msgid "License"
+msgstr "라이선스"
+
+#. Light haptic feedback level
+msgid "Light"
+msgstr "밝음"
+
+msgid "Logs"
+msgstr "로그"
+
+msgid "Logs for %@"
+msgstr "%@의 로그"
+
+#, fuzzy
+msgid "Manage received files in the Files app"
+msgstr "Manage received files in the Files app"
+
+#, fuzzy
+msgid "Maybe with Apple Notification Center Service (ACNS)"
+msgstr "Maybe with Apple Notification Center Service (ACNS)"
+
+#. Medium haptic feedback level
+msgid "Medium"
+msgstr "중간"
+
+#, fuzzy
+msgid ""
+"Move a finger on the screen to move the mouse cursor. Tap with one finger "
+"for left click. Tap with two fingers for right click. Use a long press to "
+"activate drag'n drop. Or use the menu on the top right to directly send "
+"clicks.\n"
+"\n"
+"Drag with one finger from the “Scroll Wheel” above to scroll both vertically "
+"and horizontally. Tap on the “Scroll Wheel” for middle click."
+msgstr ""
+"Move a finger on the screen to move the mouse cursor. Tap with one finger "
+"for left click. Tap with two fingers for right click. Use a long press to "
+"activate drag'n drop. Or use the menu on the top right to directly send "
+"clicks.\n"
+"\n"
+"Drag with one finger from the “Scroll Wheel” above to scroll both vertically "
+"and horizontally. Tap on the “Scroll Wheel” for middle click."
+
+#, fuzzy
+msgid ""
+"Multi-platform app that allows your devices to communicate (e.g., your phone "
+"and your computer)"
+msgstr ""
+"Multi-platform app that allows your devices to communicate (e.g., your phone "
+"and your computer)"
+
+#, fuzzy
+msgid "Network Packet Composer"
+msgstr "Network Packet Composer"
+
+#, fuzzy
+msgid "Nice"
+msgstr "Nice"
+
+#, fuzzy
+msgid "No additional devices are discovered on this network."
+msgstr "No additional devices are discovered on this network."
+
+#, fuzzy
+msgid "No battery detected in device"
+msgstr "No battery detected in device"
+
+#, fuzzy
+msgid "No currently connected devices."
+msgstr "No currently connected devices."
+
+#, fuzzy
+msgid "No device discovered in the current network."
+msgstr "No device discovered in the current network."
+
+#, fuzzy
+msgid "No matching logs yet"
+msgstr "No matching logs yet"
+
+#, fuzzy
+msgid "No, Stay Paired"
+msgstr "No, Stay Paired"
+
+msgid "Not yet implemented"
+msgstr "구현되지 않음"
+
+msgid "Notice"
+msgstr "공지"
+
+#, fuzzy
+msgid "Notifications sync"
+msgstr "Out-App Notification:"
+
+msgid "OK"
+msgstr "확인"
+
+#, fuzzy
+msgid "On-Click Haptic Style"
+msgstr "On-Click Haptic Style"
+
+#, fuzzy
+msgid ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+msgstr ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+
+#. Unknown haptic feedback level
+msgid "Other"
+msgstr "기타"
+
+#, fuzzy
+msgid "Out-App Notification:"
+msgstr "Out-App Notification:"
+
+msgid "Packet Body"
+msgstr "패킷 본문"
+
+msgid "Packet Tag"
+msgstr "패킷 태그"
+
+msgid "Packet Type"
+msgstr "패킷 형식"
+
+msgid "Pair"
+msgstr "페어링"
+
+msgid ""
+"Pair request from '%@'\n"
+"Verification key: %@"
+msgstr ""
+"'%@'에서의 페어링 요청\n"
+"확인 키: %@"
+
+#, fuzzy
+msgid "Pairing Complete"
+msgstr "Pairing Complete"
+
+#, fuzzy
+msgid "Pairing Rejected"
+msgstr "Pairing Rejected"
+
+#, fuzzy
+msgid "Pairing Timed Out"
+msgstr "Pairing Timed Out"
+
+#, fuzzy
+msgid "Pairing with '%@' failed"
+msgstr "Pairing with '%@' failed"
+
+#, fuzzy
+msgid "Pairing with '%@' succeeded"
+msgstr "Pairing with '%@' succeeded"
+
+msgid "Peer"
+msgstr "피어"
+
+msgid "Ping"
+msgstr "핑"
+
+#, fuzzy
+msgid "Ping received from a connected device."
+msgstr "Ping received from a connected device."
+
+msgid "Ping!"
+msgstr "핑!"
+
+msgid "Playground"
+msgstr "놀이터"
+
+msgid "Plugin Settings"
+msgstr "플러그인 설정"
+
+#, fuzzy
+msgid "Plugins If Reachable"
+msgstr "Plugins If Reachable"
+
+msgid "Pointer Sensitivity"
+msgstr "포인터 감도"
+
+#, fuzzy
+msgid "Preparing Media…"
+msgstr "Preparing Media…"
+
+#, fuzzy
+msgid "Presentation remote"
+msgstr "Presenter: Control Remote"
+
+msgid "Preview: "
+msgstr "미리 보기: "
+
+#, fuzzy
+msgid "Previously connected devices will appear here."
+msgstr "Previously connected devices will appear here."
+
+#, fuzzy
+msgid "Push Local Clipboard"
+msgstr "Push Local Clipboard"
+
+msgid "Reason: %@"
+msgstr "이유: %@"
+
+#, fuzzy
+msgid ""
+"Received photos and videos will be saved to the Files app because you can't "
+"grant us access to your photo library."
+msgstr ""
+"Received photos and videos will be saved to the Files app because you can't "
+"grant us access to your photo library."
+
+msgid "Receiving"
+msgstr "수신"
+
+#, fuzzy
+msgid "Receiving file %lld of %lld"
+msgstr "Receiving file %lld of %lld"
+
+#, fuzzy
+msgid "Refresh Discovery"
+msgstr "Refresh Discovery"
+
+msgid "Remembered Devices"
+msgstr "기억하는 장치"
+
+#, fuzzy
+msgid "Remote Browse Files"
+msgstr "Remote Browse Files"
+
+msgid "Remote Input"
+msgstr "원격 입력"
+
+#, fuzzy
+msgid "Remote Mouse and Keyboard Control"
+msgstr "Remote Mouse and Keyboard Control"
+
+msgid "Report Bug"
+msgstr "버그 보고"
+
+#, fuzzy
+msgid "Request to pair with '%@'"
+msgstr "Request to pair with '%@'"
+
+#, fuzzy
+msgid "Restart Discovery"
+msgstr "Restart Discovery"
+
+#. Rigid haptic feedback level
+#, fuzzy
+msgid "Rigid"
+msgstr "Rigid"
+
+msgid "Ring Device"
+msgstr "장치 울리기"
+
+#, fuzzy
+msgid "Ring/Find My Phone"
+msgstr "Ring/Find My Phone"
+
+msgid "Rounded Rectangle"
+msgstr "둥근 사각형"
+
+msgid "Run Command"
+msgstr "명령 실행"
+
+#, fuzzy
+msgid ""
+"SHA256 fingerprint of your device certificate is:\n"
+"%@\n"
+"\n"
+"SHA256 fingerprint of remote device certificate is: \n"
+"%@"
+msgstr ""
+"SHA256 fingerprint of your device certificate is:\n"
+"%@\n"
+"\n"
+"SHA256 fingerprint of remote device certificate is: \n"
+"%@"
+
+#, fuzzy
+msgid "Save photos to the photo library"
+msgstr "Save photos to the photo library"
+
+#, fuzzy
+msgid "Save videos to the photo library"
+msgstr "Save videos to the photo library"
+
+#, fuzzy
+msgid "Select a device from the Devices list to start."
+msgstr "Select a device from the Devices list to start."
+
+msgid "Send"
+msgstr "보내기"
+
+#, fuzzy
+msgid "Send %lld file(s) to"
+msgstr "Failed to send %lld files"
+
+#, fuzzy
+msgid "Send Double Left Click"
+msgstr "Send Double Left Click"
+
+msgid "Send Files"
+msgstr "파일 보내기"
+
+#, fuzzy
+msgid "Send Left Hold"
+msgstr "Send Left Hold"
+
+msgid "Send Middle Click"
+msgstr "가운데 단추 클릭 신호 보내기"
+
+#, fuzzy
+msgid "Send Photos and Videos"
+msgstr "Send Photos and Videos"
+
+msgid "Send Ping"
+msgstr "핑 보내기"
+
+msgid "Send Right Click"
+msgstr "오른쪽 단추 클릭 신호 보내기"
+
+#, fuzzy
+msgid "Send Single Left Click"
+msgstr "Send Single Left Click"
+
+msgid "Sending"
+msgstr "발신"
+
+#, fuzzy
+msgid "Sending file %lld of %lld"
+msgstr "Sending file %lld of %lld"
+
+msgid "Settings"
+msgstr "설정"
+
+#, fuzzy
+msgid "Share"
+msgstr "Share"
+
+#, fuzzy
+msgid "Share/File Transfer"
+msgstr "Share/File Transfer"
+
+#, fuzzy
+msgid "Share: Receive File, Text, and URL"
+msgstr "Share: Receive File, Text, and URL"
+
+#, fuzzy
+msgid "Share: Send File"
+msgstr "Share: Send File"
+
+#, fuzzy
+msgid "Share: Send Text & URL"
+msgstr "Share: Send Text & URL"
+
+#, fuzzy
+msgid "Show Haptics Style Selector"
+msgstr "Show Haptics Style Selector"
+
+#, fuzzy
+msgid "Show Received Files in Finder"
+msgstr "Show Received Files in Finder"
+
+#, fuzzy
+msgid "Show Sensitivity Slider"
+msgstr "Show Sensitivity Slider"
+
+msgid "Slideshow Remote"
+msgstr "슬라이드 쇼 리모콘"
+
+#. Soft haptic feedback level
+msgid "Soft"
+msgstr "부드러움"
+
+msgid "Source Code"
+msgstr "소스 코드"
+
+msgid "Status"
+msgstr "상태"
+
+#, fuzzy
+msgid "Supported"
+msgstr "Supported"
+
+msgid "System Default"
+msgstr "시스템 기본값"
+
+#, fuzzy
+msgid "Tap to start pairing"
+msgstr "Tap to start pairing"
+
+#, fuzzy
+msgid "Telephony: SMS/Call Sync"
+msgstr "Telephony: SMS/Call Sync"
+
+#, fuzzy
+msgid "The name of the device as recognized by KDE Connect"
+msgstr "The name of the device as recognized by KDE Connect"
+
+#, fuzzy
+msgid ""
+"The options above are irreversible and require a complete app restart to "
+"take effect."
+msgstr ""
+"The options above are irreversible and require a complete app restart to "
+"take effect."
+
+#, fuzzy
+msgid "There are no commands registered"
+msgstr "There are no commands registered"
+
+#, fuzzy
+msgid ""
+"These should be handled automatically, but you may manually perform some in "
+"case if they are not."
+msgstr ""
+"These should be handled automatically, but you may manually perform some in "
+"case if they are not."
+
+#, fuzzy
+msgid "These should work with little to no issues"
+msgstr "These should work with little to no issues"
+
+msgid "Third-Party Libraries"
+msgstr "제3자 라이브러리"
+
+#, fuzzy
+msgid "This is likely not possible to implement on iOS"
+msgstr "This is likely not possible to implement on iOS"
+
+#, fuzzy
+msgid "Through the system share sheet"
+msgstr "Through the system share sheet"
+
+#, fuzzy
+msgid "To %@"
+msgstr "To %@"
+
+#, fuzzy
+msgid ""
+"To connect to remembered devices, make sure they are connected to the same "
+"network as this device."
+msgstr ""
+"To connect to remembered devices, make sure they are connected to the same "
+"network as this device."
+
+msgid "Toggle Keyboard"
+msgstr "키보드 전환"
+
+msgid "Troubleshooting"
+msgstr "문제 해결"
+
+msgid "Unpair"
+msgstr "페어링 해제"
+
+msgid "Unpair With Device?"
+msgstr "장치와 페어링을 해제하시겠습니까?"
+
+msgid "Unpair with %@?"
+msgstr "%@와(과) 페어링을 해제하시겠습니까?"
+
+msgid "Valid"
+msgstr "유효함"
+
+msgid "Verification key: %@"
+msgstr "확인 키: %@"
+
+msgid "Version: %@ (%@)"
+msgstr "버전: %@ (%@)"
+
+#, fuzzy
+msgid "Waiting for %lld other files to start transferring"
+msgstr "Waiting for %lld other files to start transferring"
+
+#, fuzzy
+msgid "Waiting for a device to connect…"
+msgstr "Waiting for a device to connect…"
+
+msgid "Waiting for logs..."
+msgstr "로그 대기 중..."
+
+msgid "Waiting to send"
+msgstr "전송 대기 중"
+
+msgid "Website"
+msgstr "웹사이트"
+
+msgid "Wiki & User Manual"
+msgstr "위키와 사용자 설명서"
+
+msgid "Yes, Unpair"
+msgstr "예, 페어링을 해제합니다"
+
+#, fuzzy
+msgid "You can add new commands in the KDE Connect System Settings"
+msgstr "You can add new commands in the KDE Connect System Settings"
+
+#, fuzzy
+msgid ""
+"You can enable or disable Plugins individually. Some Plugins have their own "
+"specific settings that can be found in their respective Views."
+msgstr ""
+"You can enable or disable Plugins individually. Some Plugins have their own "
+"specific settings that can be found in their respective Views."
+
+#. Filename to use for an unnamed file
+msgid "untitled"
+msgstr "제목 없음"
+
+msgid "© KDE Community & contributors"
+msgstr "© KDE Community & contributors"
+
+#~ msgid "%@ for iOS"
+#~ msgstr "iOS용 %@"
+
+#, fuzzy
+#~ msgid "Debug mode"
+#~ msgstr "Debug mode"
+
+#, fuzzy
+#~ msgid "Double tap to activate debug mode"
+#~ msgstr "Double tap to activate debug mode"
+
+#~ msgid "Unknown Theme"
+#~ msgstr "알 수 없는 테마"
+
+#~ msgid "Clipboard: Sync"
+#~ msgstr "클립보드: 동기화"
+
+#, fuzzy
+#~ msgid "Discovery & Pairing"
+#~ msgstr "Discovery & Pairing"
+
+#~ msgid "Find My Device"
+#~ msgstr "내 장치 찾기"
+
+#, fuzzy
+#~ msgid "Integration with Siri Shortcuts"
+#~ msgstr "Integration with Siri Shortcuts"
+
+#, fuzzy
+#~ msgid "Integration with the system share sheet is in development"
+#~ msgstr "Integration with the system share sheet is in development"
+
+#, fuzzy
+#~ msgid "Internationalization & Localization"
+#~ msgstr "Internationalization & Localization"
+
+#~ msgid "Keyboard: Control Remote"
+#~ msgstr "키보드: 원격 제어"
+
+#~ msgid "Lock Screen: Control Remote"
+#~ msgstr "잠금 화면: 원격 제어"
+
+#~ msgid "MPRIS: Control Remote Media & Respond"
+#~ msgstr "MPRIS: 원격 미디어 제어 및 응답"
+
+#, fuzzy
+#~ msgid "May not work with KDE Connect for Windows"
+#~ msgstr "May not work with KDE Connect for Windows"
+
+#, fuzzy
+#~ msgid "Maybe through URL Scheme and integration with Siri Shortcuts"
+#~ msgstr "Maybe through URL Scheme and integration with Siri Shortcuts"
+
+#, fuzzy
+#~ msgid "Mouse: Control Remote"
+#~ msgstr "Mouse: Control Remote"
+
+#, fuzzy
+#~ msgid "Notification: Receive from Others"
+#~ msgstr "Notification: Receive from Others"
+
+#, fuzzy
+#~ msgid "Notification: Retrieve by Others"
+#~ msgstr "Notification: Retrieve by Others"
+
+#~ msgid "Plasma Bigscreen"
+#~ msgstr "Plasma 큰 화면"
+
+#, fuzzy
+#~ msgid "Run Command: Request"
+#~ msgstr "Run Command: Request"
+
+#, fuzzy
+#~ msgid "Run Command: Respond"
+#~ msgstr "Run Command: Respond"
+
+#, fuzzy
+#~ msgid "SFTP: Access Remote & Initiate File Server"
+#~ msgstr "SFTP: Access Remote & Initiate File Server"
+
+#, fuzzy
+#~ msgid "Screensaver: Inhibit Remote"
+#~ msgstr "Screensaver: Inhibit Remote"
+
+#, fuzzy
+#~ msgid "System Volume: Control Remote & Respond"
+#~ msgstr "System Volume: Control Remote & Respond"
+
+#, fuzzy
+#~ msgid "Take Photo: Respond"
+#~ msgstr "Take Photo: Respond"
+
+#~ msgid "Trusted Networks"
+#~ msgstr "신뢰할 수 있는 네트워크"

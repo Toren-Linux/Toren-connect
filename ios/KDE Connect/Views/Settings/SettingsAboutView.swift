@@ -1,0 +1,138 @@
+//
+//  SettingsAboutView.swift
+//  KDE Connect
+//
+//  Created by Ruixuan Tu on 2022-01-16.
+//
+
+#if !os(macOS)
+
+import UIKit
+import SwiftUI
+
+struct SettingsAboutView: View {
+    @Environment(\.openURL) var openURL
+    @EnvironmentObject private var kdeConnectSettings: KdeConnectSettings
+
+    // swiftlint:disable force_cast force_unwrapping
+    // These values missing as written is a serious programmer error
+    let version: String = Bundle.main.infoDictionary!["CFBundleShortVersionString"] as! String
+    let build: String = Bundle.main.infoDictionary!["CFBundleVersion"] as! String
+    // swiftlint:enable force_cast force_unwrapping
+
+    struct Library: Decodable, Identifiable {
+        let id: String
+        let name: String
+        let repo: String
+        let license: String
+        let licenseURL: String
+    }
+
+    let libraries: [Library] = {
+        let assetPath = Bundle.main.path(forResource: "libs", ofType: "json")
+        // The asset file is static and should be in the correct location.
+        // swiftlint:disable:next force_try force_unwrapping
+        let asset = try! Data(contentsOf: URL(fileURLWithPath: assetPath!), options: .mappedIfSafe)
+        let decoder = JSONDecoder()
+        // The JSON file is static and should be in the correct format.
+        // swiftlint:disable:next force_try
+        let libraries = try! decoder.decode([Library].self, from: asset)
+        return libraries
+    }()
+
+    var body: some View {
+        List {
+            Section {
+                VStack {
+                    HStack {
+                        Image(.kdeConnectLogo)
+                            .resizable()
+                            .frame(width: 60, height: 60)
+                            .accessibilityHidden(true)
+                        Spacer(minLength: 8.0)
+                        VStack(alignment: .leading) {
+                            Text("**KDE Connect** for iOS")
+                            Text("Version: \(version) (\(build))")
+                            Text("© KDE Community & contributors")
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                        Spacer(minLength: 0.0)
+                    }
+                    Text("Multi-platform app that allows your devices to communicate (e.g., your phone and your computer)")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Section(header: Text("Actions")) {
+                // tried LazyHGrid but not flexible enough, enlarged text would break the layout
+                Link(destination: URL(string: "https://bugs.kde.org/enter_bug.cgi?product=kdeconnect&component=ios-application")!) {
+                    Label("Report Bug", systemImage: "ladybug")
+                }
+                Link(destination: URL(string: "https://kde.org/community/donations")!) {
+                    Label("Donate", systemImage: "dollarsign.square")
+                }
+                Link(destination: URL(string: "https://invent.kde.org/network/kdeconnect-ios")!) {
+                    Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                Link(destination: URL(string: "https://invent.kde.org/network/kdeconnect-ios/-/blob/master/License.md")!) {
+                    Label("License", systemImage: "doc.plaintext")
+                }
+                Link(destination: URL(string: "https://userbase.kde.org/KDEConnect")!) {
+                    Label("Wiki & User Manual", systemImage: "books.vertical")
+                }
+                Link(destination: URL(string: "https://kdeconnect.kde.org")!) {
+                    Label("Website", systemImage: "globe")
+                }
+            }
+            .foregroundColor(.primary)
+
+            Section(header: Text("Contributors")) {
+                // Markdown is static text and should always succeed in conversion.
+                // swiftlint:disable force_try
+                Text("Currently maintained by \(try! AttributedString(markdown: getContributorListText(for: .maintainers)))")
+                Text("Also written by \(try! AttributedString(markdown: getContributorListText(for: .authors)))")
+                // swiftlint:enable force_try
+            }
+
+            Section(header: Text("Third-Party Libraries")) {
+                ForEach(libraries) { library in
+                    // for maintainer of libs.json: please keep the order by by "ID", i.e., project name
+                    HStack {
+                        Button(library.name) {
+                            openURL(URL(string: library.repo)!)
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundColor(.primary)
+                        Spacer()
+                        Button(library.license) {
+                            openURL(URL(string: library.licenseURL)!)
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundColor(.secondary)
+                    }
+                }
+            }
+        }
+        .navigationTitle("About")
+    }
+
+    let kdeInvent = "https://invent.kde.org/"
+    
+    func getContributorListText(for category: Contributors) -> String {
+        let contributors = category.identities
+        let list = contributors.map {
+            "[\($0.name)](\(kdeInvent + $0.kde))"
+        }
+        return ListFormatter.localizedString(byJoining: list)
+    }
+
+}
+
+struct SettingsAboutView_Previews: PreviewProvider {
+    static var previews: some View {
+        SettingsAboutView()
+            .environmentObject(KdeConnectSettings.shared)
+    }
+}
+
+#endif

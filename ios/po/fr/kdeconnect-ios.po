@@ -1,0 +1,1045 @@
+# SPDX-FileCopyrightText: 2026 Xavier Besnard <xavier.besnard@kde.org>
+msgid ""
+msgstr ""
+"Project-Id-Version: kdeconnect-ios._static_\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 00:12+0200\n"
+"PO-Revision-Date: 2026-11-26 18:25+0100\n"
+"Last-Translator: Xavier Besnard <xavier.besnard@kde.org>\n"
+"Language-Team: fr\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Generator: Lokalize 26.08.3\n"
+
+#. Bundle display name
+#. Bundle name
+msgctxt ""
+msgid "KDE Connect"
+msgstr "KDEConnect"
+
+#. Bundle name
+#, fuzzy
+#| msgid "**KDE Connect** for iOS"
+msgid "KDE Connect Share Extension"
+msgstr "**KDEConnect** pour iOS"
+
+#, fuzzy
+msgid "KDE Connect can't access its shared storage."
+msgstr "KDE Connect can't access its shared storage."
+
+#, fuzzy
+msgid "None of the shared items could be read."
+msgstr "None of the shared items could be read."
+
+#, fuzzy
+msgid "Open KDE Connect to choose the device to send the files to."
+msgstr "Open KDE Connect to choose the device to send the files to."
+
+#, fuzzy
+#| msgid "Preparing Media…"
+msgid "Preparing files…"
+msgstr "Préparation du média…"
+
+#. Privacy - Local Network Usage Description
+msgid "Discover and connect to other devices using KDE Connect."
+msgstr ""
+"Recherchez et connectez-vous à d'autres périphériques à l'aide de KDEConnect."
+
+#. Privacy - Photo Library Additions Usage Description
+msgid "Save received images to your Photo Library instead of the Files app."
+msgstr ""
+"Enregistrez les images reçues dans votre photothèque au lieu de "
+"l'application « Fichiers »."
+
+msgid "%@ and %lld other files"
+msgstr "%@ et %lld autres fichiers"
+
+msgid "**KDE Connect** for iOS"
+msgstr "**KDEConnect** pour iOS"
+
+msgid "+"
+msgstr "+"
+
+msgid "-"
+msgstr "-"
+
+msgid "?"
+msgstr " ?"
+
+msgid "About"
+msgstr "À propos"
+
+msgid "Actions"
+msgstr "Actions"
+
+msgid ""
+"Add the local IP addresses of other devices here if they're having trouble "
+"appearing in the automatic discovery."
+msgstr ""
+"Ajoutez ici les adresses IP locales des autres périphériques s'ils "
+"rencontrent des difficultés à apparaître dans la recherche automatique."
+
+msgid "Advanced"
+msgstr "Avancé"
+
+msgid "Advanced Settings"
+msgstr "Configuration avancée"
+
+msgid "All Messages"
+msgstr "Tous les messages"
+
+msgid "Also written by %@"
+msgstr "Également écrit par %@"
+
+#. Please use 朱智语 in languages with these characters.
+msgid "Apollo Zhu"
+msgstr "Apollo Zhu"
+
+msgid "App Icon"
+msgstr "Icône d'application"
+
+msgid "App Icon:"
+msgstr "Icône de l'application :"
+
+msgid "App Theme:"
+msgstr "Thème de l'application :"
+
+msgid "Application"
+msgstr "Application"
+
+msgid ""
+"As an open source project, we believe it is important to be transparent "
+"about our current and future plans to bring KDE Connect iOS into line with "
+"all other platforms."
+msgstr ""
+"En tant que projet « Open source », notre équipe estime qu'il est important "
+"d'être transparent sur nos projets courants et futurs visant à aligner "
+"KDEConnect iOS sur toutes les autres plates-formes."
+
+msgid ""
+"Authorize Photos access using the Settings app to save received photos and "
+"videos to your photo library"
+msgstr ""
+"Autorisez l'accès à l'application « Photos » en utilisant l'application "
+"« Configuration » pour enregistrer les photos et vidéos reçues dans votre "
+"photothèque."
+
+msgid "Available themes"
+msgstr "Thèmes disponibles"
+
+msgid "Background Activity"
+msgstr "Activité en arrière-plan"
+
+msgid "Battery Level"
+msgstr "Niveau de batterie"
+
+msgid "Battery Plugin Disabled"
+msgstr "Module externe de batterie désactivé"
+
+msgid "Battery Status"
+msgstr "État de la batterie"
+
+msgid "Can't find your devices here?"
+msgstr "Vous ne trouvez pas vos périphériques ici ?"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Category: %@"
+msgstr "Catégorie : %@"
+
+msgid "Change System Volume"
+msgstr "Modifier le volume du système"
+
+msgid "Check out the merge requests"
+msgstr "Consultez les demandes de fusion"
+
+msgid "Choose App Icon"
+msgstr "Sélectionner l'icône de l'application"
+
+msgid "Chores"
+msgstr "Tâches fastidieuses"
+
+msgid "Classic"
+msgstr "Classique"
+
+msgid "Clear Cache"
+msgstr "Vider le cache"
+
+msgid "Clipboard Sync"
+msgstr "Synchronisation du presse-papier"
+
+msgid "Clipboard: Push & Receive Text"
+msgstr "Presse-papier : envoyer et recevoir du texte"
+
+msgid "Configure Devices By IP"
+msgstr "Configurer les périphériques par leurs adresses IP"
+
+msgid "Configure Devices by IP:"
+msgstr "Configurer les périphériques par leur adresse IP :"
+
+msgid "Connect"
+msgstr "Se connecter"
+
+msgid "Connected Devices"
+msgstr "Périphériques connectés"
+
+msgid "Connectivity Report"
+msgstr "Rapport sur la connectivité"
+
+msgid "Contacts"
+msgstr "Contacts"
+
+msgid "Contribute to KDE Connect"
+msgstr "Contribuer à KDEConnect"
+
+msgid "Contributors"
+msgstr "Contributeurs"
+
+msgid "Control Multimedia Players"
+msgstr "Contrôle des lecteurs multimédia"
+
+msgid "Copy path to the folder containing received files"
+msgstr "Copier l'emplacement du dossier contenant les fichiers reçus"
+
+msgid "Currently maintained by %@"
+msgstr "Actuellement maintenu par %@"
+
+msgid "Currently, the app must stay in the foreground to work properly"
+msgstr ""
+"Actuellement, l'application doit s'exécuter au premier plan pour fonctionner "
+"correctement."
+
+msgid "Cursor Sensitivity"
+msgstr "Sensibilité du pointeur"
+
+msgid "DANGEROUS OPTIONS"
+msgstr "OPTIONS DANGEREUSES"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Debug"
+msgstr "Déboguer"
+
+msgid "Debugging device discovery"
+msgstr "Débogage de la recherche de périphériques"
+
+msgid "Default"
+msgstr "Par défaut"
+
+msgid ""
+"Delete all saved settings and devices. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Supprimez tous les paramètres et périphériques enregistrés. Ceci nécessite "
+"le redémarrage complet de l'application."
+
+msgid "Delete host certificate"
+msgstr "Supprimer le certificat de l'hôte"
+
+msgid ""
+"Delete the host's certificate and re-generate it upon restart. Requires the "
+"app to be fully restarted. NOTE: this will make the device unable to connect "
+"with previously connected devices. You must unpair this device from the "
+"other remote devices and pair them again."
+msgstr ""
+"Supprimez le certificat de l'hôte et régénérez-le au redémarrage. Ceci "
+"nécessite le redémarrage complet de l'application. REMARQUE : cela empêchera "
+"le périphérique de se connecter aux périphériques précédemment connectés. "
+"Vous devez dissocier ce périphérique des autres périphériques distants et "
+"les associer à nouveau."
+
+msgid "Developer"
+msgstr "Développeur"
+
+msgid "Device"
+msgstr "Périphérique"
+
+msgid "Device Discovery"
+msgstr "Découverte de périphériques"
+
+msgid "Device IP"
+msgstr "Adresse IP du périphérique"
+
+msgid "Device Name"
+msgstr "Nom du périphérique"
+
+msgid "Device Name:"
+msgstr "Nom du périphérique :"
+
+msgid "Device Offline"
+msgstr "Périphérique déconnecté"
+
+msgid "Device Status"
+msgstr "État du périphérique"
+
+msgid "Device name"
+msgstr "Nom du périphérique"
+
+msgid "Devices"
+msgstr "Périphériques"
+
+msgid "Direct Handshake Devices"
+msgstr "Périphériques avec protocole de transfert direct"
+
+msgid "Disable UDP Broadcast"
+msgstr "Désactiver la diffusion UDP"
+
+msgid "Discovered Devices"
+msgstr "Périphériques trouvés"
+
+msgid "Do Not Pair"
+msgstr "Ne pas associer"
+
+msgid "Donate"
+msgstr "Faire un don"
+
+msgid "Done"
+msgstr "Terminé"
+
+msgid "Double tap to activate debugging device discovery"
+msgstr ""
+"Tapotez deux fois pour activer le débogage de la recherche de périphériques"
+
+msgid "Enable/Disable Plugins"
+msgstr "Activer / désactiver les modules externes"
+
+msgid "Encryption Info"
+msgstr "Informations de chiffrement"
+
+msgid "Erase saved devices cache"
+msgstr "Effacer le cache des périphériques enregistrés"
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "Error Occured"
+msgstr "Une erreur est survenue."
+
+msgid "Errors and Faults"
+msgstr "Erreurs et défauts"
+
+msgid "Exit Presentation"
+msgstr "Sortir de la présentation"
+
+msgid "Experimental functionalities"
+msgstr "Fonctionnalités expérimentales"
+
+msgid "Failed to Change Icon"
+msgstr "Échec de la modification de l'icône"
+
+msgid "Failed to receive %lld files"
+msgstr "Échec de la réception de %lld fichiers"
+
+msgid "Failed to receive from %@"
+msgstr "Échec de la réception provenant de %@"
+
+msgid "Failed to send %lld files"
+msgstr "Échec de l'envoi de %lld fichiers"
+
+msgid "Failed to send to %@"
+msgstr "Échec de l'envoi à %@"
+
+msgid "Fault"
+msgstr "Faute"
+
+msgid "Features"
+msgstr "Fonctionnalités"
+
+msgid "File Transfers"
+msgstr "Transferts de fichiers"
+
+msgid "Files"
+msgstr "Fichiers"
+
+msgid "Find My Phone Mode"
+msgstr "Mode « Localiser mon téléphone »"
+
+msgid "Find My Phone initiated from a remote device"
+msgstr ""
+"Localisation de mon téléphone démarrée à partir d'un périphérique distant"
+
+msgid "Forget all"
+msgstr "Tout oublier"
+
+msgid "From %@"
+msgstr "A partir de %@"
+
+msgid "General"
+msgstr "Général"
+
+msgid "Go FullScreen"
+msgstr "Basculer en plein écran"
+
+msgid "Haptics Style"
+msgstr "Style haptique"
+
+#. Hard haptic feedback level
+msgid "Heavy"
+msgstr "Fort"
+
+msgid "Help"
+msgstr "Aide"
+
+msgid "Hide Haptics Style Selector"
+msgstr "Masquer le sélecteur de style haptique"
+
+msgid "Hide Sensitivity Slider"
+msgstr "Masquer le curseur de sensibilité"
+
+msgid "I FOUND IT!"
+msgstr "JE L'AI TROUVÉ !"
+
+msgid ""
+"If KDE Connect is having trouble discovering other devices, you can try a "
+"combination of the following solutions:\n"
+"\n"
+"1. \"Refresh Discovery\" through the %@ menu or pull to refresh the Devices "
+"list, on this and the other devices.\n"
+"\n"
+"2. Make sure the other devices are also running KDE Connect and are "
+"connected to the same network as this device.\n"
+"\n"
+"3. Manually add the other devices through the \"Configure Devices By IP\" "
+"option in the %@ menu, and then \"Refresh Discovery.\"\n"
+"\n"
+"4. Check other solutions on the User Manual, such as configuring the "
+"firewalls of the other devices:\n"
+msgstr ""
+"Si KDEConnect rencontre des difficultés à découvrir d'autres périphériques, "
+"vous pouvez essayer une combinaison des solutions suivantes :\n"
+"\n"
+"1. « Actualiser la recherche » grâce ai menu %@ ou lancer une actualisation "
+"de la liste des périphériques, sur ce périphérique et sur les autres.\n"
+"\n"
+"2. Assurez-vous que les autres périphériques utilisent également KDEConnect "
+"et sont connectés au même réseau que ce périphérique.\n"
+"\n"
+"3. Ajoutez manuellement les autres périphériques grâce l'option « Configurer "
+"les périphériques par adresse IP » dans le menu %@ puis « Actualiser la "
+"recherche ».\n"
+"4. Vérifiez les autres solutions dans le manuel d'utilisation, telles que la "
+"configuration des pare-feu des autres périphériques :\n"
+
+msgid ""
+"If a remembered device is already online but not shown here, try Refresh "
+"Discovery."
+msgstr ""
+"Si un périphérique mémorisé est déjà en ligne mais n'est pas affiché ici, "
+"veuillez essayer de relancer « Actualiser la recherche »."
+
+msgid ""
+"If there are phantom devices or something just doesn't behave correctly, "
+"erasing all saved devices data might fix it. Requires the app to be fully "
+"restarted."
+msgstr ""
+"S'il y a des périphériques fantômes ou si quelque chose ne se comporte tout "
+"simplement pas correctement, l'effacement de toutes les données enregistrées "
+"sur les périphérique peut résoudre le problème. Ceci nécessite le "
+"redémarrage complet de l'application."
+
+msgid "In progress"
+msgstr "En cours"
+
+msgid "Incoming Pairing Request"
+msgstr "Demande d'association entrante"
+
+msgid "Info"
+msgstr "Informations"
+
+msgid "Information"
+msgstr "Informations"
+
+msgid "Initiate Pairing?"
+msgstr "Lancer l'association ?"
+
+msgid "Invalid"
+msgstr "Non valable"
+
+msgid "License"
+msgstr "Licence"
+
+#. Light haptic feedback level
+msgid "Light"
+msgstr "Léger"
+
+msgid "Logs"
+msgstr "Journaux"
+
+msgid "Logs for %@"
+msgstr "Journaux pour %@"
+
+msgid "Manage received files in the Files app"
+msgstr "Gérer les fichiers reçus dans l'application « Fichiers »"
+
+msgid "Maybe with Apple Notification Center Service (ACNS)"
+msgstr ""
+"Peut-être avec le service du centre de notifications de Apple (ACNS, Apple "
+"Notification Center Service)"
+
+#. Medium haptic feedback level
+msgid "Medium"
+msgstr "Moyen"
+
+msgid ""
+"Move a finger on the screen to move the mouse cursor. Tap with one finger "
+"for left click. Tap with two fingers for right click. Use a long press to "
+"activate drag'n drop. Or use the menu on the top right to directly send "
+"clicks.\n"
+"\n"
+"Drag with one finger from the “Scroll Wheel” above to scroll both vertically "
+"and horizontally. Tap on the “Scroll Wheel” for middle click."
+msgstr ""
+"Déplacez un doigt sur l'écran pour déplacer le pointeur de souris. Tapotez "
+"avec un doigt pour réaliser un clic gauche. Tapotez avec deux doigts pour "
+"réaliser un clic droit. Veuillez utilisez une longue pression pour activer "
+"le glisser-déposer. Ou vous pouvez utiliser le menu en haut à droite pour "
+"envoyer directement des clics.\n"
+"\n"
+"Faites un glisser avec un doigt à partir de la « molette de défilement » ci-"
+"dessus pour effectuer un défilement verticale et horizontal. Tapotez la "
+"« molette de défilement » pour effectuer le clic central."
+
+msgid ""
+"Multi-platform app that allows your devices to communicate (e.g., your phone "
+"and your computer)"
+msgstr ""
+"Application multi-plate-forme permettant à vos périphériques de communiquer "
+"entre eux (Par exemple, votre téléphone et votre ordinateur)"
+
+msgid "Network Packet Composer"
+msgstr "Composeur de paquets réseau"
+
+msgid "Nice"
+msgstr "Joli"
+
+msgid "No additional devices are discovered on this network."
+msgstr "Aucun périphérique supplémentaire n'a été découvert sur ce réseau."
+
+msgid "No battery detected in device"
+msgstr "Aucune batterie n'a été détectée dans le périphérique."
+
+msgid "No currently connected devices."
+msgstr "Aucun périphérique actuellement connecté."
+
+msgid "No device discovered in the current network."
+msgstr "Aucun périphérique n'a été découvert sur le réseau courant."
+
+msgid "No matching logs yet"
+msgstr "Aucun journal correspondant pour l'instant"
+
+msgid "No, Stay Paired"
+msgstr "Non. Maintenir l'association"
+
+msgid "Not yet implemented"
+msgstr "Pas encore implémenté"
+
+msgid "Notice"
+msgstr "Remarque"
+
+msgid "Notifications sync"
+msgstr "Synchronisation des notifications"
+
+msgid "OK"
+msgstr "Ok"
+
+msgid "On-Click Haptic Style"
+msgstr "Style haptique du clic"
+
+#, fuzzy
+msgid ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+msgstr ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+
+#. Unknown haptic feedback level
+msgid "Other"
+msgstr "Autre"
+
+msgid "Out-App Notification:"
+msgstr "Notification hors application :"
+
+msgid "Packet Body"
+msgstr "Corps du paquet"
+
+msgid "Packet Tag"
+msgstr "Étiquette de paquet"
+
+msgid "Packet Type"
+msgstr "Type de paquet"
+
+msgid "Pair"
+msgstr "Associer"
+
+msgid ""
+"Pair request from '%@'\n"
+"Verification key: %@"
+msgstr ""
+"Demande d'association de « %@ »\n"
+"Clé de vérification : %@"
+
+msgid "Pairing Complete"
+msgstr "Association terminée"
+
+msgid "Pairing Rejected"
+msgstr "Association rejetée"
+
+msgid "Pairing Timed Out"
+msgstr "Le délai d'association a expiré."
+
+msgid "Pairing with '%@' failed"
+msgstr "L'association avec « %@ » a échoué."
+
+msgid "Pairing with '%@' succeeded"
+msgstr "L'association avec « %@ » a réussi."
+
+msgid "Peer"
+msgstr "Pair"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "Ping received from a connected device."
+msgstr "Ping reçu d'un périphérique connecté."
+
+msgid "Ping!"
+msgstr "Ping !"
+
+msgid "Playground"
+msgstr "Terrain de jeu"
+
+msgid "Plugin Settings"
+msgstr "Configuration des modules externes"
+
+msgid "Plugins If Reachable"
+msgstr "Modules externes si joignables"
+
+msgid "Pointer Sensitivity"
+msgstr "Sensibilité du pointeur"
+
+msgid "Preparing Media…"
+msgstr "Préparation du média…"
+
+msgid "Presentation remote"
+msgstr "Télécommande de présentation"
+
+msgid "Preview: "
+msgstr "Aperçu :"
+
+msgid "Previously connected devices will appear here."
+msgstr "Les périphériques précédemment connectés apparaîtront ici."
+
+msgid "Push Local Clipboard"
+msgstr "Envoyer le presse-papier local"
+
+msgid "Reason: %@"
+msgstr "Raison : %@"
+
+msgid ""
+"Received photos and videos will be saved to the Files app because you can't "
+"grant us access to your photo library."
+msgstr ""
+"Les photos et vidéos reçues seront enregistrées dans l'application "
+"« Fichiers ». En effet, vous ne pouvez pas nous accorder l'accès à votre "
+"photothèque."
+
+msgid "Receiving"
+msgstr "Réception en cours"
+
+msgid "Receiving file %lld of %lld"
+msgstr "Réception du fichier %lld provenant de %lld"
+
+msgid "Refresh Discovery"
+msgstr "Actualiser la recherche"
+
+msgid "Remembered Devices"
+msgstr "Périphériques mémorisés"
+
+msgid "Remote Browse Files"
+msgstr "Naviguer dans les fichiers à distance"
+
+msgid "Remote Input"
+msgstr "Saisie à distance"
+
+msgid "Remote Mouse and Keyboard Control"
+msgstr "Contrôle à distance de la souris et du clavier"
+
+msgid "Report Bug"
+msgstr "Signaler un bogue"
+
+msgid "Request to pair with '%@'"
+msgstr "Demande d'association avec « %@ »"
+
+msgid "Restart Discovery"
+msgstr "Redémarrer la recherche"
+
+#. Rigid haptic feedback level
+msgid "Rigid"
+msgstr "Rigoureux"
+
+msgid "Ring Device"
+msgstr "Faire sonner le périphérique"
+
+msgid "Ring/Find My Phone"
+msgstr "Sonner / Localiser mon téléphone"
+
+msgid "Rounded Rectangle"
+msgstr "Rectangle arrondi"
+
+msgid "Run Command"
+msgstr "Exécuter la commande"
+
+msgid ""
+"SHA256 fingerprint of your device certificate is:\n"
+"%@\n"
+"\n"
+"SHA256 fingerprint of remote device certificate is: \n"
+"%@"
+msgstr ""
+"L'empreinte « SHA256 » du certificat de votre périphérique est :\n"
+"%@\n"
+"\n"
+"L'empreinte digitale « SHA256 » du certificat du périphérique distant est la "
+"suivante : \n"
+"%@"
+
+msgid "Save photos to the photo library"
+msgstr "Enregistrer des photos dans la photothèque"
+
+msgid "Save videos to the photo library"
+msgstr "Enregistrer des vidéos dans la photothèque"
+
+msgid "Select a device from the Devices list to start."
+msgstr ""
+"Sélectionnez un périphérique dans la liste « Périphériques » pour démarrer."
+
+msgid "Send"
+msgstr "Envoyer"
+
+#, fuzzy
+#| msgid "Failed to send %lld files"
+msgid "Send %lld file(s) to"
+msgstr "Échec de l'envoi de %lld fichiers"
+
+msgid "Send Double Left Click"
+msgstr "Envoyer un double clic gauche"
+
+msgid "Send Files"
+msgstr "Envoyer des fichiers"
+
+msgid "Send Left Hold"
+msgstr "Envoyer un maintien à gauche"
+
+msgid "Send Middle Click"
+msgstr "Envoyer un clic central"
+
+msgid "Send Photos and Videos"
+msgstr "Envoyer des photos et des vidéos"
+
+msgid "Send Ping"
+msgstr "Envoyer un ping"
+
+msgid "Send Right Click"
+msgstr "Envoyer un clic droit"
+
+msgid "Send Single Left Click"
+msgstr "Envoyer un unique clic gauche"
+
+msgid "Sending"
+msgstr "Envoi en cours"
+
+msgid "Sending file %lld of %lld"
+msgstr "Envoi du fichier %lld vers %lld"
+
+msgid "Settings"
+msgstr "Configuration"
+
+#, fuzzy
+msgid "Share"
+msgstr "Share"
+
+msgid "Share/File Transfer"
+msgstr "Partage / Transfert de fichiers"
+
+msgid "Share: Receive File, Text, and URL"
+msgstr "Partager : recevoir un fichier, un texte et une URL"
+
+msgid "Share: Send File"
+msgstr "Partage : envoyer le fichier"
+
+msgid "Share: Send Text & URL"
+msgstr "Partager : envoyer du texte et une URL"
+
+msgid "Show Haptics Style Selector"
+msgstr "Afficher le sélecteur de style haptique"
+
+msgid "Show Received Files in Finder"
+msgstr "Afficher les fichiers reçus dans le Finder"
+
+msgid "Show Sensitivity Slider"
+msgstr "Afficher le curseur de sensibilité"
+
+msgid "Slideshow Remote"
+msgstr "Diaporama à distance"
+
+#. Soft haptic feedback level
+msgid "Soft"
+msgstr "Doux"
+
+msgid "Source Code"
+msgstr "Code source"
+
+msgid "Status"
+msgstr "État"
+
+msgid "Supported"
+msgstr "Pris en charge"
+
+msgid "System Default"
+msgstr "Système par défaut"
+
+msgid "Tap to start pairing"
+msgstr "Tapotez pour commencer l'association"
+
+msgid "Telephony: SMS/Call Sync"
+msgstr "Téléphonie : synchronisation SMS / appels"
+
+msgid "The name of the device as recognized by KDE Connect"
+msgstr "Le nom du périphérique tel que reconnu par KDEConnect"
+
+msgid ""
+"The options above are irreversible and require a complete app restart to "
+"take effect."
+msgstr ""
+"Les options ci-dessus sont irréversibles et nécessitent un redémarrage "
+"complet de l'application pour être prises en compte."
+
+#, fuzzy
+msgid "There are no commands registered"
+msgstr "There are no commands registered"
+
+msgid ""
+"These should be handled automatically, but you may manually perform some in "
+"case if they are not."
+msgstr ""
+"Ceux-ci doivent être gérés automatiquement. Mais, vous pouvez effectuer une "
+"gestion manuelle si ce n'est pas le cas."
+
+msgid "These should work with little to no issues"
+msgstr "Ceux-ci devraient fonctionner avec peu "
+
+msgid "Third-Party Libraries"
+msgstr "Bibliothèques tierces"
+
+msgid "This is likely not possible to implement on iOS"
+msgstr "Ceci est probablement impossible à mettre en œuvre sur iOS."
+
+msgid "Through the system share sheet"
+msgstr "Grâce à la feuille de partage du système"
+
+msgid "To %@"
+msgstr "Vers %@"
+
+msgid ""
+"To connect to remembered devices, make sure they are connected to the same "
+"network as this device."
+msgstr ""
+"Pour vous connecter aux périphériques mémorisés, veuillez vous assurer "
+"qu'ils sont connectés au même réseau que votre périphérique."
+
+msgid "Toggle Keyboard"
+msgstr "Basculer le clavier"
+
+msgid "Troubleshooting"
+msgstr "Dépannage"
+
+msgid "Unpair"
+msgstr "Dissocier"
+
+msgid "Unpair With Device?"
+msgstr "Dissocier l'appareil ?"
+
+msgid "Unpair with %@?"
+msgstr "Dissocier %@ ?"
+
+msgid "Valid"
+msgstr "Valable"
+
+msgid "Verification key: %@"
+msgstr "Clé de vérification : %@"
+
+msgid "Version: %@ (%@)"
+msgstr "Version : %@ (%@)"
+
+msgid "Waiting for %lld other files to start transferring"
+msgstr "En attente de %lld autres fichiers pour démarrer le transfert."
+
+#, fuzzy
+msgid "Waiting for a device to connect…"
+msgstr "Waiting for a device to connect…"
+
+msgid "Waiting for logs..."
+msgstr "En attente des journaux..."
+
+msgid "Waiting to send"
+msgstr "En attente d'envoi"
+
+msgid "Website"
+msgstr "Site Internet"
+
+msgid "Wiki & User Manual"
+msgstr "Wiki et manuel d'utilisation"
+
+msgid "Yes, Unpair"
+msgstr "Oui. Dissocier"
+
+#, fuzzy
+msgid "You can add new commands in the KDE Connect System Settings"
+msgstr "You can add new commands in the KDE Connect System Settings"
+
+msgid ""
+"You can enable or disable Plugins individually. Some Plugins have their own "
+"specific settings that can be found in their respective Views."
+msgstr ""
+"Vous pouvez activer ou désactiver les modules externes de façon "
+"individuelle. Certains possèdent leurs propres paramètres spécifiques "
+"pouvant être trouvés dans leurs vues respectives."
+
+#. Filename to use for an unnamed file
+msgid "untitled"
+msgstr "sans titre"
+
+msgid "© KDE Community & contributors"
+msgstr "© Communauté de KDE et personnes contributrices"
+
+#~ msgid "%@ for iOS"
+#~ msgstr "%@ pour iOS"
+
+#~ msgid "Debug mode"
+#~ msgstr "Mode de débogage"
+
+#~ msgid "Double tap to activate debug mode"
+#~ msgstr "Tapotez deux fois l'activation du mode de débogage"
+
+#~ msgid "Unknown Theme"
+#~ msgstr "Thème inconnu"
+
+#, fuzzy
+#~| msgid "Clipboard: Sync"
+#~ msgid "Clipboard: Sync"
+#~ msgstr "Presse-papier : synchroniser"
+
+#, fuzzy
+#~| msgid "Discovery & Pairing"
+#~ msgid "Discovery & Pairing"
+#~ msgstr "Recherche & Association"
+
+#, fuzzy
+#~| msgid "Find My Device"
+#~ msgid "Find My Device"
+#~ msgstr "Localiser mon périphérique"
+
+#, fuzzy
+#~| msgid "Integration with Siri Shortcuts"
+#~ msgid "Integration with Siri Shortcuts"
+#~ msgstr "Intégration avec les raccourcis de Siri"
+
+#, fuzzy
+#~| msgid "Integration with the system share sheet is in development"
+#~ msgid "Integration with the system share sheet is in development"
+#~ msgstr ""
+#~ "L'intégration avec la feuille de partage du système est en cours de "
+#~ "développement."
+
+#, fuzzy
+#~| msgid "Internationalization & Localization"
+#~ msgid "Internationalization & Localization"
+#~ msgstr "Internationalisation et localisation"
+
+#, fuzzy
+#~| msgid "Keyboard: Control Remote"
+#~ msgid "Keyboard: Control Remote"
+#~ msgstr "Clavier : contrôle à distance"
+
+#, fuzzy
+#~| msgid "Lock Screen: Control Remote"
+#~ msgid "Lock Screen: Control Remote"
+#~ msgstr "Écran de verrouillage : contrôle à distance"
+
+#, fuzzy
+#~| msgid "MPRIS: Control Remote Media & Respond"
+#~ msgid "MPRIS: Control Remote Media & Respond"
+#~ msgstr "MPRIS : contrôle de média à distance et réponse"
+
+#, fuzzy
+#~| msgid "May not work with KDE Connect for Windows"
+#~ msgid "May not work with KDE Connect for Windows"
+#~ msgstr "Peut ne pas fonctionner avec KDEConnect pour Windows"
+
+#, fuzzy
+#~| msgid "Maybe through URL Scheme and integration with Siri Shortcuts"
+#~ msgid "Maybe through URL Scheme and integration with Siri Shortcuts"
+#~ msgstr ""
+#~ "Peut-être grâce au schéma d'URL et à l'intégration avec des raccourcis de "
+#~ "Siri"
+
+#, fuzzy
+#~| msgid "Mouse: Control Remote"
+#~ msgid "Mouse: Control Remote"
+#~ msgstr "Souris : contrôle à distance"
+
+#, fuzzy
+#~| msgid "Notification: Receive from Others"
+#~ msgid "Notification: Receive from Others"
+#~ msgstr "Notification : réception des autres"
+
+#, fuzzy
+#~| msgid "Notification: Retrieve by Others"
+#~ msgid "Notification: Retrieve by Others"
+#~ msgstr "Notification : extraction par d'autres"
+
+#, fuzzy
+#~| msgid "Plasma Bigscreen"
+#~ msgid "Plasma Bigscreen"
+#~ msgstr "Plasma Bigscreen"
+
+#, fuzzy
+#~| msgid "Run Command: Request"
+#~ msgid "Run Command: Request"
+#~ msgstr "Exécuter la commande : demande"
+
+#, fuzzy
+#~| msgid "Run Command: Respond"
+#~ msgid "Run Command: Respond"
+#~ msgstr "Exécuter la commande : réponse"
+
+#, fuzzy
+#~| msgid "SFTP: Access Remote & Initiate File Server"
+#~ msgid "SFTP: Access Remote & Initiate File Server"
+#~ msgstr "SFTP : accéder à distance et démarrer un serveur de fichiers"
+
+#, fuzzy
+#~| msgid "Screensaver: Inhibit Remote"
+#~ msgid "Screensaver: Inhibit Remote"
+#~ msgstr "Économiseur d'écran : inhibition de la télécommande"
+
+#, fuzzy
+#~| msgid "System Volume: Control Remote & Respond"
+#~ msgid "System Volume: Control Remote & Respond"
+#~ msgstr "Volume du système : contrôle à distance et réponse"
+
+#, fuzzy
+#~| msgid "Take Photo: Respond"
+#~ msgid "Take Photo: Respond"
+#~ msgstr "Prendre une photo : réponse"
+
+#, fuzzy
+#~| msgid "Trusted Networks"
+#~ msgid "Trusted Networks"
+#~ msgstr "Réseaux de confiance"

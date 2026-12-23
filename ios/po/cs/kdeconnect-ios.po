@@ -1,0 +1,894 @@
+# SPDX-FileCopyrightText: 2026 Libor Filípek <libor.filipek@gmail.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 00:12+0200\n"
+"PO-Revision-Date: 2026-12-04 01:36+0100\n"
+"Last-Translator: Libor Filípek <libor.filipek@gmail.com>\n"
+"Language-Team: Czech <kde-i18n-doc@kde.org>\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+"X-Generator: Lokalize 26.08.3\n"
+
+#. Bundle display name
+#. Bundle name
+msgctxt ""
+msgid "KDE Connect"
+msgstr "KDE Connect"
+
+#. Bundle name
+msgid "KDE Connect Share Extension"
+msgstr "Rozšíření KDE Connect pro sdílení"
+
+msgid "KDE Connect can't access its shared storage."
+msgstr "KDE Connect nemá přístup ke svému sdílenému úložišti."
+
+msgid "None of the shared items could be read."
+msgstr "Žádná ze sdílených položek nemohla být načtena."
+
+msgid "Open KDE Connect to choose the device to send the files to."
+msgstr ""
+"Otevřete aplikaci KDE Connect a vyberte zařízení, na které chcete soubory "
+"odeslat."
+
+msgid "Preparing files…"
+msgstr "Příprava souborů…"
+
+#. Privacy - Local Network Usage Description
+msgid "Discover and connect to other devices using KDE Connect."
+msgstr ""
+"Objevujte další zařízení a připojujte se k nim pomocí aplikace KDE Connect."
+
+#. Privacy - Photo Library Additions Usage Description
+msgid "Save received images to your Photo Library instead of the Files app."
+msgstr ""
+"Ukládejte přijaté obrázky do knihovny fotografií namísto do aplikace Soubory."
+
+msgid "%@ and %lld other files"
+msgstr "%@ a %lld další soubory"
+
+msgid "**KDE Connect** for iOS"
+msgstr "**KDE Connect** pro iOS"
+
+msgid "+"
+msgstr "+"
+
+msgid "-"
+msgstr "-"
+
+msgid "?"
+msgstr "?"
+
+msgid "About"
+msgstr "O aplikaci"
+
+msgid "Actions"
+msgstr "Činnosti"
+
+msgid ""
+"Add the local IP addresses of other devices here if they're having trouble "
+"appearing in the automatic discovery."
+msgstr ""
+"Zde zadejte lokální IP adresy ostatních zařízení, pokud se při automatickém "
+"vyhledávání nezobrazují."
+
+msgid "Advanced"
+msgstr "Rozšířené"
+
+msgid "Advanced Settings"
+msgstr "Rozšířená nastavení"
+
+msgid "All Messages"
+msgstr "Všechny zprávy"
+
+msgid "Also written by %@"
+msgstr "Autorem je také %@"
+
+#. Please use 朱智语 in languages with these characters.
+msgid "Apollo Zhu"
+msgstr "Apollo Zhu"
+
+msgid "App Icon"
+msgstr "Ikona aplikace"
+
+msgid "App Icon:"
+msgstr "Ikona aplikace:"
+
+msgid "App Theme:"
+msgstr "Motiv aplikace:"
+
+msgid "Application"
+msgstr "Aplikace"
+
+msgid ""
+"As an open source project, we believe it is important to be transparent "
+"about our current and future plans to bring KDE Connect iOS into line with "
+"all other platforms."
+msgstr ""
+"Jako open-source projekt považujeme za důležité otevřeně informovat o našich "
+"současných i budoucích plánech, jejichž cílem je sjednotit aplikaci KDE "
+"Connect pro iOS se všemi ostatními platformami."
+
+msgid ""
+"Authorize Photos access using the Settings app to save received photos and "
+"videos to your photo library"
+msgstr ""
+"Povolte aplikaci Fotky přístup prostřednictvím Nastavení, aby mohla ukládat "
+"přijaté fotografie a videa do vaší knihovny fotografií"
+
+msgid "Available themes"
+msgstr "Dostupné motivy"
+
+msgid "Background Activity"
+msgstr "Aktivita na pozadí"
+
+msgid "Battery Level"
+msgstr "Úroveň nabití baterie"
+
+msgid "Battery Plugin Disabled"
+msgstr "Modul pro baterii je deaktivován"
+
+msgid "Battery Status"
+msgstr "Stav baterie"
+
+msgid "Can't find your devices here?"
+msgstr "Nenašli jste zde svá zařízení?"
+
+msgid "Cancel"
+msgstr "Zrušit"
+
+msgid "Category: %@"
+msgstr "Kategorie: %@"
+
+msgid "Change System Volume"
+msgstr "Změnit hlasitost systému"
+
+msgid "Check out the merge requests"
+msgstr "Podívejte se na žádosti o sloučení"
+
+msgid "Choose App Icon"
+msgstr "Vyberte ikonu aplikace"
+
+msgid "Chores"
+msgstr "Chores"
+
+msgid "Classic"
+msgstr "Classic"
+
+msgid "Clear Cache"
+msgstr "Vyčistit mezipaměť"
+
+msgid "Clipboard Sync"
+msgstr "Synchronizace schránky"
+
+msgid "Clipboard: Push & Receive Text"
+msgstr "Schránka: Odesílání a přijímání textu"
+
+msgid "Configure Devices By IP"
+msgstr "Nastavit zařízení podle IP adresy"
+
+msgid "Configure Devices by IP:"
+msgstr "Nastavit zařízení podle IP adresy:"
+
+msgid "Connect"
+msgstr "Připojit"
+
+msgid "Connected Devices"
+msgstr "Připojená zařízení"
+
+msgid "Connectivity Report"
+msgstr "Hlášení připojení"
+
+msgid "Contacts"
+msgstr "Kontakty"
+
+msgid "Contribute to KDE Connect"
+msgstr "Přispějte do KDE Connect"
+
+msgid "Contributors"
+msgstr "Přispěvatelé"
+
+msgid "Control Multimedia Players"
+msgstr "Ovládání multimediálních přehrávačů"
+
+msgid "Copy path to the folder containing received files"
+msgstr "Zkopírovat cestu ke složce obsahující přijaté soubory"
+
+msgid "Currently maintained by %@"
+msgstr "Aktuálně vývoj spravuje %@"
+
+msgid "Currently, the app must stay in the foreground to work properly"
+msgstr "V současné době musí aplikace zůstat v popředí, aby fungovala správně"
+
+msgid "Cursor Sensitivity"
+msgstr "Citlivost kurzoru"
+
+msgid "DANGEROUS OPTIONS"
+msgstr "NEBEZPEČNÉ MOŽNOSTI"
+
+msgid "Dark"
+msgstr "Tmavé"
+
+msgid "Debug"
+msgstr "Ladění"
+
+msgid "Debugging device discovery"
+msgstr "Ladění vyhledávání zařízení"
+
+msgid "Default"
+msgstr "Výchozí"
+
+msgid ""
+"Delete all saved settings and devices. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Odstranit všechna uložená nastavení a zařízení. Vyžaduje úplné restartování "
+"aplikace."
+
+msgid "Delete host certificate"
+msgstr "Smazat certifikát hostitele"
+
+msgid ""
+"Delete the host's certificate and re-generate it upon restart. Requires the "
+"app to be fully restarted. NOTE: this will make the device unable to connect "
+"with previously connected devices. You must unpair this device from the "
+"other remote devices and pair them again."
+msgstr ""
+"Smazat certifikát hostitele a po restartu jej znovu vygenerovat. Vyžaduje "
+"úplný restart aplikace. POZNÁMKA: V důsledku toho se zařízení nebude moci "
+"připojit k zařízením, ke kterým bylo dříve připojeno. U tohoto zařízení "
+"musíte zrušit spárování s ostatními vzdálenými zařízeními a znovu je "
+"spárovat."
+
+msgid "Developer"
+msgstr "Vývojář"
+
+msgid "Device"
+msgstr "Zařízení"
+
+msgid "Device Discovery"
+msgstr "Vyhledávání zařízení"
+
+msgid "Device IP"
+msgstr "IP adresa zařízení"
+
+msgid "Device Name"
+msgstr "Název zařízení"
+
+msgid "Device Name:"
+msgstr "Název zařízení:"
+
+msgid "Device Offline"
+msgstr "Zařízení je offline"
+
+msgid "Device Status"
+msgstr "Stav zařízení"
+
+msgid "Device name"
+msgstr "Název zařízení"
+
+msgid "Devices"
+msgstr "Zařízení"
+
+msgid "Direct Handshake Devices"
+msgstr "Zařízení s přímým připojením"
+
+msgid "Disable UDP Broadcast"
+msgstr "Zakázat UDP broadcast"
+
+msgid "Discovered Devices"
+msgstr "Nalezená zařízení"
+
+msgid "Do Not Pair"
+msgstr "Nespárovat"
+
+msgid "Donate"
+msgstr "Přispět"
+
+msgid "Done"
+msgstr "Hotovo"
+
+msgid "Double tap to activate debugging device discovery"
+msgstr "Dvojitým klepnutím aktivujte ladění vyhledávání zařízení"
+
+msgid "Enable/Disable Plugins"
+msgstr "Povolit/zakázat moduly"
+
+msgid "Encryption Info"
+msgstr "Informace o šifrování"
+
+msgid "Erase saved devices cache"
+msgstr "Vymazat mezipaměť uložených zařízení"
+
+msgid "Error"
+msgstr "Chyba"
+
+msgid "Error Occured"
+msgstr "Došlo k chybě"
+
+msgid "Errors and Faults"
+msgstr "Chyby a výpadky"
+
+msgid "Exit Presentation"
+msgstr "Ukončit prezentaci"
+
+msgid "Experimental functionalities"
+msgstr "Experimentální funkce"
+
+msgid "Failed to Change Icon"
+msgstr "Změna ikony se nezdařila"
+
+msgid "Failed to receive %lld files"
+msgstr "Nepodařilo se přijmout %lld souborů"
+
+msgid "Failed to receive from %@"
+msgstr "Nepodařilo se přijmout od %@"
+
+msgid "Failed to send %lld files"
+msgstr "Nepodařilo se odeslat %lld souborů"
+
+msgid "Failed to send to %@"
+msgstr "Nepodařilo se odeslat do %@"
+
+msgid "Fault"
+msgstr "Chyba"
+
+msgid "Features"
+msgstr "Vlastnosti"
+
+msgid "File Transfers"
+msgstr "Přenosy souborů"
+
+msgid "Files"
+msgstr "Soubory"
+
+msgid "Find My Phone Mode"
+msgstr "Režim Najít můj telefon"
+
+msgid "Find My Phone initiated from a remote device"
+msgstr "Funkce Najít můj telefon spuštěná ze vzdáleného zařízení"
+
+msgid "Forget all"
+msgstr "Zapomenout vše"
+
+msgid "From %@"
+msgstr "Od %@"
+
+msgid "General"
+msgstr "Obecné"
+
+msgid "Go FullScreen"
+msgstr "Na celou obrazovku"
+
+msgid "Haptics Style"
+msgstr "Haptický styl"
+
+#. Hard haptic feedback level
+msgid "Heavy"
+msgstr "Těžký"
+
+msgid "Help"
+msgstr "Nápověda"
+
+msgid "Hide Haptics Style Selector"
+msgstr "Skrýt výběr haptických stylů"
+
+msgid "Hide Sensitivity Slider"
+msgstr "Skrýt posuvník citlivosti"
+
+msgid "I FOUND IT!"
+msgstr "NAŠEL JSEM TO!"
+
+msgid ""
+"If KDE Connect is having trouble discovering other devices, you can try a "
+"combination of the following solutions:\n"
+"\n"
+"1. \"Refresh Discovery\" through the %@ menu or pull to refresh the Devices "
+"list, on this and the other devices.\n"
+"\n"
+"2. Make sure the other devices are also running KDE Connect and are "
+"connected to the same network as this device.\n"
+"\n"
+"3. Manually add the other devices through the \"Configure Devices By IP\" "
+"option in the %@ menu, and then \"Refresh Discovery.\"\n"
+"\n"
+"4. Check other solutions on the User Manual, such as configuring the "
+"firewalls of the other devices:\n"
+msgstr ""
+"Pokud má KDE Connect potíže s vyhledáváním dalších zařízení, můžete "
+"vyzkoušet kombinaci následujících řešení:\n"
+"\n"
+"1. \"Obnovte vyhledávání\" prostřednictvím nabídky %@ nebo potažením dolů k "
+"obnovení seznamu zařízení, a to jak na tomto, tak na ostatních zařízeních.\n"
+"\n"
+"2. Ujistěte se, že na ostatních zařízeních také běží aplikace KDE Connect a "
+"že jsou připojena ke stejné síti jako toto zařízení.\n"
+"\n"
+"3. Ručně přidejte ostatní zařízení pomocí možnosti \"Nastavit zařízení podle "
+"IP adresy\" v nabídce %@ a poté \"Obnovte vyhledávání\".\n"
+"\n"
+"4. Podívejte se na další řešení v uživatelské příručce, například "
+"konfiguraci brán firewall na ostatních zařízeních:\n"
+
+msgid ""
+"If a remembered device is already online but not shown here, try Refresh "
+"Discovery."
+msgstr ""
+"Pokud je zapamatované zařízení již připojeno k síti, ale zde se nezobrazuje, "
+"zkuste Obnovit vyhledávání."
+
+msgid ""
+"If there are phantom devices or something just doesn't behave correctly, "
+"erasing all saved devices data might fix it. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Pokud se objeví fiktivní zařízení nebo se něco nechová správně, může problém "
+"vyřešit vymazání všech uložených údajů o zařízeních. Je nutné aplikaci zcela "
+"restartovat."
+
+msgid "In progress"
+msgstr "Probíhá"
+
+msgid "Incoming Pairing Request"
+msgstr "Příchozí požadavek na spárování"
+
+msgid "Info"
+msgstr "Informace"
+
+msgid "Information"
+msgstr "Informace"
+
+msgid "Initiate Pairing?"
+msgstr "Chcete zahájit párování?"
+
+msgid "Invalid"
+msgstr "Neplatný"
+
+msgid "License"
+msgstr "Licence"
+
+#. Light haptic feedback level
+msgid "Light"
+msgstr "Světlý"
+
+msgid "Logs"
+msgstr "Záznamy"
+
+msgid "Logs for %@"
+msgstr "Záznamy pro %@"
+
+msgid "Manage received files in the Files app"
+msgstr "Správa přijatých souborů v aplikaci Soubory"
+
+msgid "Maybe with Apple Notification Center Service (ACNS)"
+msgstr "Možná pomocí služby Apple Notification Center Service (ACNS)"
+
+#. Medium haptic feedback level
+msgid "Medium"
+msgstr "Střední"
+
+msgid ""
+"Move a finger on the screen to move the mouse cursor. Tap with one finger "
+"for left click. Tap with two fingers for right click. Use a long press to "
+"activate drag'n drop. Or use the menu on the top right to directly send "
+"clicks.\n"
+"\n"
+"Drag with one finger from the “Scroll Wheel” above to scroll both vertically "
+"and horizontally. Tap on the “Scroll Wheel” for middle click."
+msgstr ""
+"Pohybem prstu po obrazovce můžete pohybovat kurzorem myši. Klepnutím jedním "
+"prstem provedete levé kliknutí. Klepnutím dvěma prsty provedete pravé "
+"kliknutí. Dlouhým stisknutím aktivujete funkci přetahování. Nebo můžete "
+"použít nabídku v pravém horním rohu k přímému odeslání kliknutí.\n"
+"\n"
+"Přetažením jedním prstem z \"rolovacího kolečka\" nahoře můžete posouvat "
+"obsah jak svisle, tak vodorovně. Klepnutím na \"rolovací kolečko\" provedete "
+"kliknutí středním tlačítkem."
+
+msgid ""
+"Multi-platform app that allows your devices to communicate (e.g., your phone "
+"and your computer)"
+msgstr ""
+"Multiplatformní aplikace, která umožňuje komunikaci mezi vašimi zařízeními "
+"(např. mezi telefonem a počítačem)"
+
+msgid "Network Packet Composer"
+msgstr "Nástroj pro tvorbu síťových paketů"
+
+msgid "Nice"
+msgstr "Nice"
+
+msgid "No additional devices are discovered on this network."
+msgstr "V této síti nebyla nalezena žádná další zařízení."
+
+msgid "No battery detected in device"
+msgstr "V zařízení nebyla zjištěna žádná baterie"
+
+msgid "No currently connected devices."
+msgstr "V současné době nejsou připojena žádná zařízení."
+
+msgid "No device discovered in the current network."
+msgstr "V aktuální síti nebylo nalezeno žádné zařízení."
+
+msgid "No matching logs yet"
+msgstr "Zatím nebyly nalezeny žádné odpovídající záznamy"
+
+msgid "No, Stay Paired"
+msgstr "Ne, zůstat spárováni"
+
+msgid "Not yet implemented"
+msgstr "Není implementováno"
+
+msgid "Notice"
+msgstr "Upozornění"
+
+msgid "Notifications sync"
+msgstr "Synchronizace upozornění"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "On-Click Haptic Style"
+msgstr "Haptický styl při kliknutí"
+
+msgid ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+msgstr ""
+"Zobrazují se pouze připojená zařízení, u nichž je aktivován modul pro "
+"sdílení. Pokud nějaké zařízení chybí, rozbalte nabídku nebo klepněte na "
+"možnost \"Obnovit vyhledávání\"."
+
+#. Unknown haptic feedback level
+msgid "Other"
+msgstr "Jiné"
+
+msgid "Out-App Notification:"
+msgstr "Upozornění mimo aplikaci:"
+
+msgid "Packet Body"
+msgstr "Tělo paketu"
+
+msgid "Packet Tag"
+msgstr "Značka paketu"
+
+msgid "Packet Type"
+msgstr "Typ paketu"
+
+msgid "Pair"
+msgstr "Spárovat"
+
+msgid ""
+"Pair request from '%@'\n"
+"Verification key: %@"
+msgstr ""
+"Požadavek na spárování od '%@'\n"
+"Ověřovací klíč: %@"
+
+msgid "Pairing Complete"
+msgstr "Párování dokončeno"
+
+msgid "Pairing Rejected"
+msgstr "Párování odmítnuto"
+
+msgid "Pairing Timed Out"
+msgstr "Vypršela časová lhůta pro párování"
+
+msgid "Pairing with '%@' failed"
+msgstr "Párování s '%@' selhalo"
+
+msgid "Pairing with '%@' succeeded"
+msgstr "Párování s '%@' proběhlo úspěšně"
+
+msgid "Peer"
+msgstr "Protějšek"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "Ping received from a connected device."
+msgstr "Přijatý ping z připojeného zařízení."
+
+msgid "Ping!"
+msgstr "Ping!"
+
+msgid "Playground"
+msgstr "Hřiště"
+
+msgid "Plugin Settings"
+msgstr "Nastavení modulů"
+
+msgid "Plugins If Reachable"
+msgstr "Moduly, pokud jsou dostupné"
+
+msgid "Pointer Sensitivity"
+msgstr "Citlivost ukazatele"
+
+msgid "Preparing Media…"
+msgstr "Připravují se média…"
+
+msgid "Presentation remote"
+msgstr "Ovladač prezentace"
+
+msgid "Preview: "
+msgstr "Náhled: "
+
+msgid "Previously connected devices will appear here."
+msgstr "Zde se zobrazí zařízení, ke kterým jste se již dříve připojili."
+
+msgid "Push Local Clipboard"
+msgstr "Odeslat obsah místní schránky"
+
+msgid "Reason: %@"
+msgstr "Důvod: %@"
+
+msgid ""
+"Received photos and videos will be saved to the Files app because you can't "
+"grant us access to your photo library."
+msgstr ""
+"Přijaté fotografie a videa se uloží do aplikace Soubory, protože nám "
+"nemůžete udělit přístup k vaší knihovně fotografií."
+
+msgid "Receiving"
+msgstr "Přijímání"
+
+msgid "Receiving file %lld of %lld"
+msgstr "Příjem souboru %lld z %lld"
+
+msgid "Refresh Discovery"
+msgstr "Obnovit vyhledávání"
+
+msgid "Remembered Devices"
+msgstr "Zapamatovaná zařízení"
+
+msgid "Remote Browse Files"
+msgstr "Procházení vzdálených souborů"
+
+msgid "Remote Input"
+msgstr "Vzdálený vstup"
+
+msgid "Remote Mouse and Keyboard Control"
+msgstr "Vzdálené ovládání myši a klávesnice"
+
+msgid "Report Bug"
+msgstr "Nahlásit chybu"
+
+msgid "Request to pair with '%@'"
+msgstr "Požadavek na spárování s '%@'"
+
+msgid "Restart Discovery"
+msgstr "Restartovat vyhledávání"
+
+#. Rigid haptic feedback level
+msgid "Rigid"
+msgstr "Rigid"
+
+msgid "Ring Device"
+msgstr "Prozvonit zařízení"
+
+msgid "Ring/Find My Phone"
+msgstr "Prozvonit/Najít můj telefon"
+
+msgid "Rounded Rectangle"
+msgstr "Zaoblený pravoúhelník"
+
+msgid "Run Command"
+msgstr "Spustit příkaz"
+
+msgid ""
+"SHA256 fingerprint of your device certificate is:\n"
+"%@\n"
+"\n"
+"SHA256 fingerprint of remote device certificate is: \n"
+"%@"
+msgstr ""
+"Otisk SHA256 certifikátu vašeho zařízení je:\n"
+"%@\n"
+"\n"
+"Otisk SHA256 certifikátu vzdáleného zařízení je: \n"
+"%@"
+
+msgid "Save photos to the photo library"
+msgstr "Uložit fotografie do fotogalerie"
+
+msgid "Save videos to the photo library"
+msgstr "Uložit videa do fotogalerie"
+
+msgid "Select a device from the Devices list to start."
+msgstr "Nejprve vyberte zařízení ze seznamu."
+
+msgid "Send"
+msgstr "Odeslat"
+
+msgid "Send %lld file(s) to"
+msgstr "Odeslat %lld soubor(ů) do"
+
+msgid "Send Double Left Click"
+msgstr "Odeslat dvojité kliknutí levým tlačítkem"
+
+msgid "Send Files"
+msgstr "Odeslat soubory"
+
+msgid "Send Left Hold"
+msgstr "Odeslat podržení levého tlačítka"
+
+msgid "Send Middle Click"
+msgstr "Poslat kliknutí prostředním tlačítkem"
+
+msgid "Send Photos and Videos"
+msgstr "Odeslat fotografie a videa"
+
+msgid "Send Ping"
+msgstr "Poslat ping"
+
+msgid "Send Right Click"
+msgstr "Poslat kliknutí pravým tlačítkem"
+
+msgid "Send Single Left Click"
+msgstr "Odeslat jedno kliknutí levým tlačítkem"
+
+msgid "Sending"
+msgstr "Odesílání"
+
+msgid "Sending file %lld of %lld"
+msgstr "Odesílání souboru %lld z %lld"
+
+msgid "Settings"
+msgstr "Nastavení"
+
+msgid "Share"
+msgstr "Sdílet"
+
+msgid "Share/File Transfer"
+msgstr "Sdílení/Přenos souboru"
+
+msgid "Share: Receive File, Text, and URL"
+msgstr "Sdílení: Přijmout soubor, text a URL"
+
+msgid "Share: Send File"
+msgstr "Sdílení: Odeslat soubor"
+
+msgid "Share: Send Text & URL"
+msgstr "Sdílení: Odeslat text a URL"
+
+msgid "Show Haptics Style Selector"
+msgstr "Zobrazit výběr haptických stylů"
+
+msgid "Show Received Files in Finder"
+msgstr "Zobrazit přijaté soubory ve Finderu"
+
+msgid "Show Sensitivity Slider"
+msgstr "Zobrazit posuvník citlivosti"
+
+msgid "Slideshow Remote"
+msgstr "Dálkové ovládání prezentace"
+
+#. Soft haptic feedback level
+msgid "Soft"
+msgstr "Jemně"
+
+msgid "Source Code"
+msgstr "Zdrojový kód"
+
+msgid "Status"
+msgstr "Stav"
+
+msgid "Supported"
+msgstr "Podporováno"
+
+msgid "System Default"
+msgstr "Výchozí systémový"
+
+msgid "Tap to start pairing"
+msgstr "Klepnutím spustíte párování"
+
+msgid "Telephony: SMS/Call Sync"
+msgstr "Telefon: Synchronizace SMS a hovorů"
+
+msgid "The name of the device as recognized by KDE Connect"
+msgstr "Název zařízení, jak jej rozpoznává aplikace KDE Connect"
+
+msgid ""
+"The options above are irreversible and require a complete app restart to "
+"take effect."
+msgstr ""
+"Výše uvedené možnosti nelze vrátit zpět a k jejich uplatnění je nutné "
+"aplikaci zcela restartovat."
+
+msgid "There are no commands registered"
+msgstr "Nejsou registrovány žádné příkazy"
+
+msgid ""
+"These should be handled automatically, but you may manually perform some in "
+"case if they are not."
+msgstr ""
+"Tyto úkony by měly být provedeny automaticky, ale v případě, že se tak "
+"nestane, můžete některé z nich provést ručně."
+
+msgid "These should work with little to no issues"
+msgstr "To by mělo fungovat bez větších problémů, případně zcela bez problémů"
+
+msgid "Third-Party Libraries"
+msgstr "Knihovny třetích stran"
+
+msgid "This is likely not possible to implement on iOS"
+msgstr "To se na iOS pravděpodobně nedá realizovat"
+
+msgid "Through the system share sheet"
+msgstr "Prostřednictvím nabídky sdílení v systému"
+
+msgid "To %@"
+msgstr "Pro %@"
+
+msgid ""
+"To connect to remembered devices, make sure they are connected to the same "
+"network as this device."
+msgstr ""
+"Chcete-li se připojit k uloženým zařízením, ujistěte se, že jsou připojena "
+"ke stejné síti jako toto zařízení."
+
+msgid "Toggle Keyboard"
+msgstr "Přepnout klávesnici"
+
+msgid "Troubleshooting"
+msgstr "Řešení problémů"
+
+msgid "Unpair"
+msgstr "Zrušit párování"
+
+msgid "Unpair With Device?"
+msgstr "Zrušit spárování se zařízením?"
+
+msgid "Unpair with %@?"
+msgstr "Zrušit spárování s %@?"
+
+msgid "Valid"
+msgstr "Platný"
+
+msgid "Verification key: %@"
+msgstr "Ověřovací klíč: %@"
+
+msgid "Version: %@ (%@)"
+msgstr "Verze: %@ (%@)"
+
+msgid "Waiting for %lld other files to start transferring"
+msgstr "Čeká se na zahájení přenosu %lld dalších souborů"
+
+msgid "Waiting for a device to connect…"
+msgstr "Čeká se na připojení zařízení…"
+
+msgid "Waiting for logs..."
+msgstr "Čeká se na záznamy..."
+
+msgid "Waiting to send"
+msgstr "Čeká se na odeslání"
+
+msgid "Website"
+msgstr "Webová stránka"
+
+msgid "Wiki & User Manual"
+msgstr "Wiki a uživatelská příručka"
+
+msgid "Yes, Unpair"
+msgstr "Ano, zrušit párování"
+
+msgid "You can add new commands in the KDE Connect System Settings"
+msgstr "Nové příkazy můžete přidat v nastavení systému KDE Connect"
+
+msgid ""
+"You can enable or disable Plugins individually. Some Plugins have their own "
+"specific settings that can be found in their respective Views."
+msgstr ""
+"Moduly můžete zapínat nebo vypínat jednotlivě. Některé moduly mají svá "
+"vlastní specifická nastavení, která najdete v příslušných zobrazeních."
+
+#. Filename to use for an unnamed file
+msgid "untitled"
+msgstr "nepojmenovaný"
+
+msgid "© KDE Community & contributors"
+msgstr "© Komunita KDE a přispěvatelé"

@@ -1,0 +1,971 @@
+# SPDX-FileCopyrightText: 2026 Emir SARI <emir_sari@icloud.com>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 00:12+0200\n"
+"PO-Revision-Date: 2026-12-01 17:10+0300\n"
+"Last-Translator: Emir SARI <emir_sari@icloud.com>\n"
+"Language-Team: Turkish <kde-l10n-tr@kde.org>\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Generator: Lokalize 26.08.2\n"
+
+#. Bundle display name
+#. Bundle name
+msgctxt ""
+msgid "KDE Connect"
+msgstr "KDE Connect"
+
+#. Bundle name
+msgid "KDE Connect Share Extension"
+msgstr "KDE Connect Paylaşım Uzantısı"
+
+msgid "KDE Connect can't access its shared storage."
+msgstr "KDE Connect, kendi paylaşılan depolamasına erişemiyor."
+
+msgid "None of the shared items could be read."
+msgstr "Paylaşılan ögelerin hiçbiri okunamadı."
+
+msgid "Open KDE Connect to choose the device to send the files to."
+msgstr ""
+"Dosyaların gönderileceği aygıtları seçmek için KDE Connect uygulamasını açın."
+
+msgid "Preparing files…"
+msgstr "Dosyalar hazırlanıyor…"
+
+#. Privacy - Local Network Usage Description
+msgid "Discover and connect to other devices using KDE Connect."
+msgstr "KDE Connect’i kullanarak başka aygıtları keşfedin ve onlara bağlanın."
+
+#. Privacy - Photo Library Additions Usage Description
+msgid "Save received images to your Photo Library instead of the Files app."
+msgstr ""
+"Alınan görselleri, Dosyalar uygulaması yerine Fotoğraf Arşivi’ne kaydedin."
+
+msgid "%@ and %lld other files"
+msgstr "%@ ve %lld başka dosya"
+
+msgid "**KDE Connect** for iOS"
+msgstr "iOS için **KDE Connect**"
+
+msgid "+"
+msgstr "+"
+
+msgid "-"
+msgstr "−"
+
+msgid "?"
+msgstr "?"
+
+msgid "About"
+msgstr "Hakkında"
+
+msgid "Actions"
+msgstr "Eylemler"
+
+msgid ""
+"Add the local IP addresses of other devices here if they're having trouble "
+"appearing in the automatic discovery."
+msgstr ""
+"Otomatik keşifte aygıtları bulmada sorun yaşıyorsanız diğer aygıtların IP "
+"adreslerini buraya ekleyin."
+
+msgid "Advanced"
+msgstr "Gelişmiş"
+
+msgid "Advanced Settings"
+msgstr "Gelişmiş Ayarlar"
+
+msgid "All Messages"
+msgstr "Tüm İletiler"
+
+msgid "Also written by %@"
+msgstr "Ayrıca, %@ tarafından yazıldı"
+
+#. Please use 朱智语 in languages with these characters.
+msgid "Apollo Zhu"
+msgstr "Apollo Zhu"
+
+msgid "App Icon"
+msgstr "Uygulama Simgesi"
+
+msgid "App Icon:"
+msgstr "Uygulama simgesi:"
+
+msgid "App Theme:"
+msgstr "Uygulama teması:"
+
+msgid "Application"
+msgstr "Uygulama"
+
+msgid ""
+"As an open source project, we believe it is important to be transparent "
+"about our current and future plans to bring KDE Connect iOS into line with "
+"all other platforms."
+msgstr ""
+"Açık kaynaklı bir proje olarak, iOS için KDE Connect’i diğer platformlar ile "
+"aynı düzeye getirmek için olan şu anki ve gelecek planlarımızı aktarma "
+"konusunda elimizden geldiğince saydam olmamız gerektiğini düşünüyoruz."
+
+msgid ""
+"Authorize Photos access using the Settings app to save received photos and "
+"videos to your photo library"
+msgstr ""
+"Alınan fotoğrafları ve videoları Fotoğraf Arşivi’ne kaydedebilmek için "
+"Ayarlar uygulamasından Fotoğraflar erişimine izin verin."
+
+msgid "Available themes"
+msgstr "Kullanılabilir Temalar"
+
+msgid "Background Activity"
+msgstr "Arka Plan Etkinliği"
+
+msgid "Battery Level"
+msgstr "Pil Düzeyi"
+
+msgid "Battery Plugin Disabled"
+msgstr "Pil Eklentisi Devre Dışı"
+
+msgid "Battery Status"
+msgstr "Pil Durumu"
+
+msgid "Can't find your devices here?"
+msgstr "Aygıtınızı burada bulamıyor musunuz?"
+
+msgid "Cancel"
+msgstr "Vazgeç"
+
+msgid "Category: %@"
+msgstr "Kategori: %@"
+
+msgid "Change System Volume"
+msgstr "Sistem Ses Düzeyini Değiştir"
+
+msgid "Check out the merge requests"
+msgstr "Diğer birleştirme isteklerine bakın"
+
+msgid "Choose App Icon"
+msgstr "Uygulama Simgesi Seç"
+
+msgid "Chores"
+msgstr "Ödevler"
+
+msgid "Classic"
+msgstr "Klasik"
+
+msgid "Clear Cache"
+msgstr "Ön Belleği Temizle"
+
+msgid "Clipboard Sync"
+msgstr "Pano Eşzamanlaması"
+
+msgid "Clipboard: Push & Receive Text"
+msgstr "Pano: İt ve Metin Al"
+
+msgid "Configure Devices By IP"
+msgstr "IP ile Aygıt Yapılandır"
+
+msgid "Configure Devices by IP:"
+msgstr "IP ile aygıt yapılandır:"
+
+msgid "Connect"
+msgstr "Bağlan"
+
+msgid "Connected Devices"
+msgstr "Bağlı Aygıtlar"
+
+msgid "Connectivity Report"
+msgstr "Bağlantı Raporu"
+
+msgid "Contacts"
+msgstr "Kişiler"
+
+msgid "Contribute to KDE Connect"
+msgstr "KDE Connect’e Katkıda Bulun"
+
+msgid "Contributors"
+msgstr "Katkıcılar"
+
+msgid "Control Multimedia Players"
+msgstr "Çoklu Ortam Oynatıcılarını Denetle"
+
+msgid "Copy path to the folder containing received files"
+msgstr "Alınan dosyaları içeren klasöre olan yolu kopyalayın."
+
+msgid "Currently maintained by %@"
+msgstr "Şu anda %@ tarafından bakılıyor"
+
+msgid "Currently, the app must stay in the foreground to work properly"
+msgstr ""
+"Şu anda, uygulamanın düzgünce çalışması için ön planda kalması elzemdir."
+
+msgid "Cursor Sensitivity"
+msgstr "İmleç Hassaslığı"
+
+msgid "DANGEROUS OPTIONS"
+msgstr "TEHLİKELİ SEÇENEKLER"
+
+msgid "Dark"
+msgstr "Koyu"
+
+msgid "Debug"
+msgstr "Hata Ayıkla"
+
+msgid "Debugging device discovery"
+msgstr "Hata ayıklama aygıtı keşfi"
+
+msgid "Default"
+msgstr "Saptanmış"
+
+msgid ""
+"Delete all saved settings and devices. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Tüm kayıtlı ayarları ve aygıtları silin. Uygulamanın sıfırdan yeniden "
+"başlatılmasını gerektirir."
+
+msgid "Delete host certificate"
+msgstr "Makine Sertifikasını Sil"
+
+msgid ""
+"Delete the host's certificate and re-generate it upon restart. Requires the "
+"app to be fully restarted. NOTE: this will make the device unable to connect "
+"with previously connected devices. You must unpair this device from the "
+"other remote devices and pair them again."
+msgstr ""
+"Makinenin sertifikasını silin ve uygulama yeniden başlatılınca yeniden "
+"üretin. Uygulamanın tümüyle kapatılıp yeniden açılmasını gerektirir. Not: "
+"Bu, aygıtı, önceden bağlanılmış aygıtlara olan bağlantısını kesecektir. "
+"Aygıtın diğer aygıtlarla olan eşleşmesini kaldırıp yeniden eşleştirmelisiniz."
+
+msgid "Developer"
+msgstr "Geliştirici"
+
+msgid "Device"
+msgstr "Aygıt"
+
+msgid "Device Discovery"
+msgstr "Aygıt Keşfi"
+
+msgid "Device IP"
+msgstr "Aygıt IP’si"
+
+msgid "Device Name"
+msgstr "Aygıt Adı"
+
+msgid "Device Name:"
+msgstr "Aygıt adı:"
+
+msgid "Device Offline"
+msgstr "Aygıt Çevrim Dışı"
+
+msgid "Device Status"
+msgstr "Aygıt Durumu"
+
+msgid "Device name"
+msgstr "Aygıt Adı"
+
+msgid "Devices"
+msgstr "Aygıtlar"
+
+msgid "Direct Handshake Devices"
+msgstr "Doğrudan El Sıkışılan Aygıtlar"
+
+msgid "Disable UDP Broadcast"
+msgstr "UDP Yayınını Devre Dışı Bırak"
+
+msgid "Discovered Devices"
+msgstr "Keşfedilmiş Aygıtlar"
+
+msgid "Do Not Pair"
+msgstr "Eşleştirme"
+
+msgid "Donate"
+msgstr "Bağış Yap"
+
+msgid "Done"
+msgstr "Bitti"
+
+msgid "Double tap to activate debugging device discovery"
+msgstr "Aygıt keşfinde hata ayıklamak için iki kez dokunun."
+
+msgid "Enable/Disable Plugins"
+msgstr "Eklentileri Etkinleştir/Devre Dışı Bırak"
+
+msgid "Encryption Info"
+msgstr "Şifreleme Bilgisi"
+
+msgid "Erase saved devices cache"
+msgstr "Kayıtlı aygıtların ön belleğini temizleyin."
+
+msgid "Error"
+msgstr "Hata"
+
+msgid "Error Occured"
+msgstr "Hata Oluştu"
+
+msgid "Errors and Faults"
+msgstr "Hatalar ve Başarısızlıklar"
+
+msgid "Exit Presentation"
+msgstr "Sunudan Çık"
+
+msgid "Experimental functionalities"
+msgstr "Deneysel İşlevsellikler"
+
+msgid "Failed to Change Icon"
+msgstr "Simge Değiştirilemedi"
+
+msgid "Failed to receive %lld files"
+msgstr "%lld dosya alınamadı"
+
+msgid "Failed to receive from %@"
+msgstr "%@ konumundan alınamadı"
+
+msgid "Failed to send %lld files"
+msgstr "%lld dosya gönderilemedi"
+
+msgid "Failed to send to %@"
+msgstr "%@ konumuna gönderilemedi"
+
+msgid "Fault"
+msgstr "Başarısızlık"
+
+msgid "Features"
+msgstr "Özellikler"
+
+msgid "File Transfers"
+msgstr "Dosya Aktarımları"
+
+msgid "Files"
+msgstr "Dosyalar"
+
+msgid "Find My Phone Mode"
+msgstr "Telefonu Bul"
+
+msgid "Find My Phone initiated from a remote device"
+msgstr "Uzak bir aygıttan Telefonu Bul başlatıldı."
+
+msgid "Forget all"
+msgstr "Tümünü Unut"
+
+msgid "From %@"
+msgstr "%@ konumundan"
+
+msgid "General"
+msgstr "Genel"
+
+msgid "Go FullScreen"
+msgstr "Tam Ekrana Gir"
+
+msgid "Haptics Style"
+msgstr "Dokunuşlar Tarzı"
+
+#. Hard haptic feedback level
+msgid "Heavy"
+msgstr "Ağır"
+
+msgid "Help"
+msgstr "Yardım"
+
+msgid "Hide Haptics Style Selector"
+msgstr "Dokunuşlar Tarzı Seçicisini Gizle"
+
+msgid "Hide Sensitivity Slider"
+msgstr "Hassaslık Sürgüsünü Gizle"
+
+msgid "I FOUND IT!"
+msgstr "BULDUM!"
+
+msgid ""
+"If KDE Connect is having trouble discovering other devices, you can try a "
+"combination of the following solutions:\n"
+"\n"
+"1. \"Refresh Discovery\" through the %@ menu or pull to refresh the Devices "
+"list, on this and the other devices.\n"
+"\n"
+"2. Make sure the other devices are also running KDE Connect and are "
+"connected to the same network as this device.\n"
+"\n"
+"3. Manually add the other devices through the \"Configure Devices By IP\" "
+"option in the %@ menu, and then \"Refresh Discovery.\"\n"
+"\n"
+"4. Check other solutions on the User Manual, such as configuring the "
+"firewalls of the other devices:\n"
+msgstr ""
+"KDE Connect diğer aygıtları algılamakta sorun yaşıyorsa aşağıdaki çözüm "
+"yöntemlerini birlikte deneyebilirsiniz:\n"
+"\n"
+"1. Hem bu aygıtta hem de diğer aygıtlarda %@ menüsü üzerinden “Algılamayı "
+"Yenile” seçeneğini kullanın veya Aygıtlar listesini yenilemek için aşağı "
+"doğru çekin.\n"
+"\n"
+"2. Diğer aygıtlarda da KDE Connect’in çalıştığından ve bu aygıtla aynı ağa "
+"bağlı olduklarından emin olun.\n"
+"\n"
+"3. %@ menüsündeki “Aygıtları IP ile Yapılandır\" seçeneği aracılığıyla diğer "
+"aygıtları elle ekleyin ve ardından “Algılamayı Yenile” işlemini yapın.\n"
+"\n"
+"4. Diğer aygıtların güvenlik duvarlarını yapılandırmak gibi, Kullanım "
+"Kılavuzu’ndaki diğer çözüm yollarını inceleyin:\n"
+
+msgid ""
+"If a remembered device is already online but not shown here, try Refresh "
+"Discovery."
+msgstr ""
+"Anımsanan bir aygıt hâlihazırda çevrim içi olduğu halde burada görünmüyorsa "
+"“Algılamayı Yenile” işlemini deneyin."
+
+msgid ""
+"If there are phantom devices or something just doesn't behave correctly, "
+"erasing all saved devices data might fix it. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Hayalet aygıtlar varsa veya bir şeyler düzgün çalışmıyorsa kayıtlı tüm aygıt "
+"verilerini silmek sorunu çözebilir. Bu işlem, uygulamanın tamamen yeniden "
+"başlatılmasını gerektirir."
+
+msgid "In progress"
+msgstr "Sürüyor"
+
+msgid "Incoming Pairing Request"
+msgstr "Gelen Eşleştirme İsteği"
+
+msgid "Info"
+msgstr "Bilgi"
+
+msgid "Information"
+msgstr "Bilgi"
+
+msgid "Initiate Pairing?"
+msgstr "Eşleştirmeyi Başlat?"
+
+msgid "Invalid"
+msgstr "Geçersiz"
+
+msgid "License"
+msgstr "Lisans"
+
+#. Light haptic feedback level
+msgid "Light"
+msgstr "Açık"
+
+msgid "Logs"
+msgstr "Günlükler"
+
+msgid "Logs for %@"
+msgstr "%@ günlükleri"
+
+msgid "Manage received files in the Files app"
+msgstr "Alınan dosyaları yönetmek için Dosyalar uygulamasını kullanın."
+
+msgid "Maybe with Apple Notification Center Service (ACNS)"
+msgstr "Belki Apple Bildirim Merkezi Servisi ile (ACNS)"
+
+#. Medium haptic feedback level
+msgid "Medium"
+msgstr "Orta"
+
+msgid ""
+"Move a finger on the screen to move the mouse cursor. Tap with one finger "
+"for left click. Tap with two fingers for right click. Use a long press to "
+"activate drag'n drop. Or use the menu on the top right to directly send "
+"clicks.\n"
+"\n"
+"Drag with one finger from the “Scroll Wheel” above to scroll both vertically "
+"and horizontally. Tap on the “Scroll Wheel” for middle click."
+msgstr ""
+"Fare imlecini hareket ettirmek için ekranda bir parmağınızı hareket ettirin. "
+"Sol tık için bir parmağınızla dokunun. Sağ tık için iki parmağınızla "
+"dokunun. Sürükle–bırak’ı etkinleştirmek için uzunca basın. Doğrudan tıklar "
+"göndermek için sağ üst köşedeki menüyü kullanın.\n"
+"\n"
+"Hem yatay hem de dikey olarak sarmak için yukarıdaki “Sarma Tekerleği”nden "
+"bir parmağınızla sürükleyin. Orta tık için “Sarma Tekerleği”ne dokunun."
+
+msgid ""
+"Multi-platform app that allows your devices to communicate (e.g., your phone "
+"and your computer)"
+msgstr ""
+"Aygıtların birbirleriyle iletişim kurmasını sağlayan, çok platformlu bir "
+"uygulama (örneğin, bilgisayarınız ve telefonunuz)"
+
+msgid "Network Packet Composer"
+msgstr "Ağı Paketi Oluşturucusu"
+
+msgid "Nice"
+msgstr "Güzel"
+
+msgid "No additional devices are discovered on this network."
+msgstr "Bu ağda başka ek aygıt bulunamadı."
+
+msgid "No battery detected in device"
+msgstr "Aygıtta pil algılanmadı."
+
+msgid "No currently connected devices."
+msgstr "Şu anda bağlı hiçbir aygıt yok."
+
+msgid "No device discovered in the current network."
+msgstr "Şu anda bağlı bulunulan ağda keşfedilen aygıt yok."
+
+msgid "No matching logs yet"
+msgstr "Eşleşen bir günlük yok"
+
+msgid "No, Stay Paired"
+msgstr "Hayır; Eşli Kal"
+
+msgid "Not yet implemented"
+msgstr "Henüz gerçeklenmedi"
+
+msgid "Notice"
+msgstr "Bildiri"
+
+msgid "Notifications sync"
+msgstr "Bildirim Eşzamanlama"
+
+msgid "OK"
+msgstr "Tamam"
+
+msgid "On-Click Haptic Style"
+msgstr "Tıklama Dokunuş Stili"
+
+msgid ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+msgstr ""
+"Yalnızca Paylaşım uzantısının etkin olduğu bağlı aygıtlar gösterilir. Bir "
+"aygıt eksikse yukarıdan aşağı çekin veya “Keşfi Yenile” düğmesine basın."
+
+#. Unknown haptic feedback level
+msgid "Other"
+msgstr "Diğer"
+
+msgid "Out-App Notification:"
+msgstr "Uygulama dışı bildirim:"
+
+msgid "Packet Body"
+msgstr "Paket Gövdesi"
+
+msgid "Packet Tag"
+msgstr "Paket Künyesi"
+
+msgid "Packet Type"
+msgstr "Paket Türü"
+
+msgid "Pair"
+msgstr "Eşleştir"
+
+msgid ""
+"Pair request from '%@'\n"
+"Verification key: %@"
+msgstr ""
+"“%@” aygıtından eşleşme isteği\n"
+"Doğrulama anahtarı: %@"
+
+msgid "Pairing Complete"
+msgstr "Eşleştirme Tamamlandı"
+
+msgid "Pairing Rejected"
+msgstr "Eşleştirme Reddedildi"
+
+msgid "Pairing Timed Out"
+msgstr "Eşleştirme Zaman Aşımına Uğradı"
+
+msgid "Pairing with '%@' failed"
+msgstr "“%@” ile eşleştirme başarısız"
+
+msgid "Pairing with '%@' succeeded"
+msgstr "“%@” ile eşleşme başarılı"
+
+msgid "Peer"
+msgstr "Eş"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "Ping received from a connected device."
+msgstr "Bağlı bir aygıttan bir ping alındı."
+
+msgid "Ping!"
+msgstr "Ping!"
+
+msgid "Playground"
+msgstr "Oyun Alanı"
+
+msgid "Plugin Settings"
+msgstr "Eklenti Ayarları"
+
+msgid "Plugins If Reachable"
+msgstr "Erişilebilirse Eklentiler"
+
+msgid "Pointer Sensitivity"
+msgstr "İşaretçi Hassaslığı"
+
+msgid "Preparing Media…"
+msgstr "Ortam Hazırlanıyor…"
+
+msgid "Presentation remote"
+msgstr "Sunu Uzaktan Kumandası"
+
+msgid "Preview: "
+msgstr "Ön izle: "
+
+msgid "Previously connected devices will appear here."
+msgstr "Daha önceden bağlanılan aygıtlar burada görünür."
+
+msgid "Push Local Clipboard"
+msgstr "Yerel Panoyu İt"
+
+msgid "Reason: %@"
+msgstr "Gerekçe: %@"
+
+msgid ""
+"Received photos and videos will be saved to the Files app because you can't "
+"grant us access to your photo library."
+msgstr ""
+"Alınan fotoğraflar ve videolar Dosyalar uygulamasına kaydedilecek; çünkü "
+"fotoğraf arşivinize erişim izni veremiyorsunuz."
+
+msgid "Receiving"
+msgstr "Alınıyor"
+
+msgid "Receiving file %lld of %lld"
+msgstr "%lld / %lld dosya alındı"
+
+msgid "Refresh Discovery"
+msgstr "Algılamayı Yenile"
+
+msgid "Remembered Devices"
+msgstr "Anımsanan Aygıtlar"
+
+msgid "Remote Browse Files"
+msgstr "Uzak Dosyalara Göz At"
+
+msgid "Remote Input"
+msgstr "Uzaktan Giriş"
+
+msgid "Remote Mouse and Keyboard Control"
+msgstr "Uzak Fare ve Klavye Denetimi"
+
+msgid "Report Bug"
+msgstr "Hata Bildir"
+
+msgid "Request to pair with '%@'"
+msgstr "“%@” ile eşleşme isteği"
+
+msgid "Restart Discovery"
+msgstr "Keşfi Yeniden Başlat"
+
+#. Rigid haptic feedback level
+msgid "Rigid"
+msgstr "Sert"
+
+msgid "Ring Device"
+msgstr "Aygıtı Çaldır"
+
+msgid "Ring/Find My Phone"
+msgstr "Telefonumu Çaldır/Bul"
+
+msgid "Rounded Rectangle"
+msgstr "Yuvarlatılmış Dikdörtgen"
+
+msgid "Run Command"
+msgstr "Komut Çalıştır"
+
+msgid ""
+"SHA256 fingerprint of your device certificate is:\n"
+"%@\n"
+"\n"
+"SHA256 fingerprint of remote device certificate is: \n"
+"%@"
+msgstr ""
+"Aygıt sertifikanızın SHA256 parmak izi:\n"
+"%@\n"
+"\n"
+"Uzak aygıt sertifikasının SHA256 parmak izi:\n"
+"%@"
+
+msgid "Save photos to the photo library"
+msgstr "Fotoğrafları, fotoğraf arşivine kaydedin"
+
+msgid "Save videos to the photo library"
+msgstr "Videoları, fotoğraf arşivine kaydedin"
+
+msgid "Select a device from the Devices list to start."
+msgstr "Başlamak için Aygıtlar listesinden bir aygıt seçin."
+
+msgid "Send"
+msgstr "Gönder"
+
+msgid "Send %lld file(s) to"
+msgstr "%lld dosyayı şuraya gönder:"
+
+msgid "Send Double Left Click"
+msgstr "Sol Çift Tık Gönder"
+
+msgid "Send Files"
+msgstr "Dosyalar Gönder"
+
+msgid "Send Left Hold"
+msgstr "Sol Basılı Tutuş Gönder"
+
+msgid "Send Middle Click"
+msgstr "Orta Tık Gönder"
+
+msgid "Send Photos and Videos"
+msgstr "Fotoğraflar ve Videolar Gönder"
+
+msgid "Send Ping"
+msgstr "Ping Gönder"
+
+msgid "Send Right Click"
+msgstr "Sağ Tık Gönder"
+
+msgid "Send Single Left Click"
+msgstr "Sol Tek Tık Gönder"
+
+msgid "Sending"
+msgstr "Gönderiliyor"
+
+msgid "Sending file %lld of %lld"
+msgstr "%lld / %lld dosya gönderiliyor"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Share"
+msgstr "Paylaş"
+
+msgid "Share/File Transfer"
+msgstr "Dosya Aktar/Paylaş"
+
+msgid "Share: Receive File, Text, and URL"
+msgstr "Paylaş: Dosya, Metin ve URL Al"
+
+msgid "Share: Send File"
+msgstr "Paylaş: Dosya Gönder"
+
+msgid "Share: Send Text & URL"
+msgstr "Paylaş: Metin ve URL Gönder"
+
+msgid "Show Haptics Style Selector"
+msgstr "Dokunuş Stili Seçicisini Göster"
+
+msgid "Show Received Files in Finder"
+msgstr "Alınan Dosyaları Finder’da Göster"
+
+msgid "Show Sensitivity Slider"
+msgstr "Hassaslık Sürgüsünü Göster"
+
+msgid "Slideshow Remote"
+msgstr "Slayt Gösterisi Kumandası"
+
+#. Soft haptic feedback level
+msgid "Soft"
+msgstr "Yumuşak"
+
+msgid "Source Code"
+msgstr "Kaynak Kodu"
+
+msgid "Status"
+msgstr "Durum"
+
+msgid "Supported"
+msgstr "Desteklenen"
+
+msgid "System Default"
+msgstr "Sistem Saptanmışı"
+
+msgid "Tap to start pairing"
+msgstr "Eşleştirmeyi başlatmak için dokunun"
+
+msgid "Telephony: SMS/Call Sync"
+msgstr "Telefon: SMS/Arama Eşzamanlama"
+
+msgid "The name of the device as recognized by KDE Connect"
+msgstr "KDE Connect tarafından tanındığı şekliyle aygıtın adı"
+
+msgid ""
+"The options above are irreversible and require a complete app restart to "
+"take effect."
+msgstr ""
+"Yukarıdaki seçenekler geriye çevrilemez ve etkili olmaları için uygulamanın "
+"tümüyle yeniden başlatılması gerekir."
+
+msgid "There are no commands registered"
+msgstr "Kayıtla hiçbir komut yok"
+
+msgid ""
+"These should be handled automatically, but you may manually perform some in "
+"case if they are not."
+msgstr ""
+"Bunlar otomatik olarak işlenir; ancak olamadığı bazı durumlarda elle "
+"gerçekleştirmeniz gerekebilir."
+
+msgid "These should work with little to no issues"
+msgstr "Bunlar pek az sorunla veya sorunsuz olarak çalışmalıdır."
+
+msgid "Third-Party Libraries"
+msgstr "Üçüncü Taraf Kitaplıklar"
+
+msgid "This is likely not possible to implement on iOS"
+msgstr "Bu, büyük olasılıkla iOS üzerinde çalışamayacaktır."
+
+msgid "Through the system share sheet"
+msgstr "Sistem paylaşım sayfası ile"
+
+msgid "To %@"
+msgstr "Şuna: %@"
+
+msgid ""
+"To connect to remembered devices, make sure they are connected to the same "
+"network as this device."
+msgstr ""
+"Anımsanan aygıtlara bağlanmak için bu aygıtla aynı ağa bağlı olduklarından "
+"emin olun."
+
+msgid "Toggle Keyboard"
+msgstr "Klavyeyi Aç/Kapat"
+
+msgid "Troubleshooting"
+msgstr "Hata Tanılama"
+
+msgid "Unpair"
+msgstr "Eşleşmeyi Kaldır"
+
+msgid "Unpair With Device?"
+msgstr "Aygıt Eşleşmesini Kaldır?"
+
+msgid "Unpair with %@?"
+msgstr "%@ ile olan eşleşme kaldırılsın mı?"
+
+msgid "Valid"
+msgstr "Geçerli"
+
+msgid "Verification key: %@"
+msgstr "Doğrulama anahtarı: %@"
+
+msgid "Version: %@ (%@)"
+msgstr "Sürüm: %@ (%@)"
+
+msgid "Waiting for %lld other files to start transferring"
+msgstr "Aktarımın başlatılması için %lld diğer dosya bekleniyor."
+
+msgid "Waiting for a device to connect…"
+msgstr "Aygıtın bağlanması bekleniyor…"
+
+msgid "Waiting for logs..."
+msgstr "Günlükler bekleniyor…"
+
+msgid "Waiting to send"
+msgstr "Gönderme bekleniyor…"
+
+msgid "Website"
+msgstr "Web Sitesi"
+
+msgid "Wiki & User Manual"
+msgstr "Viki ve Kullanıcı Kılavuzu"
+
+msgid "Yes, Unpair"
+msgstr "Evet, Eşleşmeyi Kaldır"
+
+msgid "You can add new commands in the KDE Connect System Settings"
+msgstr "KDE Connect Sistem Ayarları içinden yeni komutlar ekleyebilirsiniz."
+
+msgid ""
+"You can enable or disable Plugins individually. Some Plugins have their own "
+"specific settings that can be found in their respective Views."
+msgstr ""
+"Belirli eklentileri tekil olarak etkinleştirebilir veya devre dışı "
+"bırakabilirsiniz. Kimi eklentilerin, kendi sayfalarında bulunan özel "
+"ayarları vardır."
+
+#. Filename to use for an unnamed file
+msgid "untitled"
+msgstr "adsız"
+
+msgid "© KDE Community & contributors"
+msgstr "© KDE topluluğu ve katkıcılar"
+
+#~ msgid "%@ for iOS"
+#~ msgstr "iOS için %@"
+
+#~ msgid "Debug mode"
+#~ msgstr "Hata ayıklama kipi"
+
+#~ msgid "Double tap to activate debug mode"
+#~ msgstr "Hata ayıklama kipini etkinleştirmek için iki kez dokunun."
+
+#~ msgid "Unknown Theme"
+#~ msgstr "Bilinmeyen Tema"
+
+#~ msgid "Clipboard: Sync"
+#~ msgstr "Pano: Eşzamanla"
+
+#~ msgid "Discovery & Pairing"
+#~ msgstr "Keşif ve Eşleştirme"
+
+#~ msgid "Find My Device"
+#~ msgstr "Aygıtı Bul"
+
+#~ msgid "Integration with Siri Shortcuts"
+#~ msgstr "Siri Kestirmeleri ile Tümleşim"
+
+#~ msgid "Integration with the system share sheet is in development"
+#~ msgstr ""
+#~ "Sistem paylaşım sayfası ile tümleşim henüz geliştirme aşamasındadır."
+
+#~ msgid "Internationalization & Localization"
+#~ msgstr "Yerelleştirme"
+
+#~ msgid "Keyboard: Control Remote"
+#~ msgstr "Klavye: Kumandayı Denetle"
+
+#~ msgid "Lock Screen: Control Remote"
+#~ msgstr "Kilit Ekranı: Kumandayı Denetle"
+
+#~ msgid "MPRIS: Control Remote Media & Respond"
+#~ msgstr "MPRIS: Uzak Ortamı Denetle ve Yanıtla"
+
+#~ msgid "May not work with KDE Connect for Windows"
+#~ msgstr "Windows için KDE Connect ile çalışmayabilir."
+
+#~ msgid "Maybe through URL Scheme and integration with Siri Shortcuts"
+#~ msgstr "Belki URL şeması ve Siri Kestirmeleri ile tümleşim ile çalışabilir."
+
+#~ msgid "Mouse: Control Remote"
+#~ msgstr "Fare: Kumandayı Denetle"
+
+#~ msgid "Notification: Receive from Others"
+#~ msgstr "Bildirim: Başkalarından Al"
+
+#~ msgid "Notification: Retrieve by Others"
+#~ msgstr "Bildirim: Başkalarıyla Al"
+
+#~ msgid "Plasma Bigscreen"
+#~ msgstr "Plasma Büyükekran"
+
+#~ msgid "Run Command: Request"
+#~ msgstr "Komut Çalıştır: İstek"
+
+#~ msgid "Run Command: Respond"
+#~ msgstr "Komut Çalıştır: Yanıt Ver"
+
+#~ msgid "SFTP: Access Remote & Initiate File Server"
+#~ msgstr "SFTP: Uzaktan Eriş ve Dosya Sunucusunu Başlat"
+
+#~ msgid "Screensaver: Inhibit Remote"
+#~ msgstr "Ekran Koruyucusu: Kumandayı Engelle"
+
+#~ msgid "System Volume: Control Remote & Respond"
+#~ msgstr "Sistem Ses Düzeyi: Kumandayı Denetle ve Tepki Ver"
+
+#~ msgid "Take Photo: Respond"
+#~ msgstr "Fotoğraf Çek: Tepki Ver"
+
+#~ msgid "Trusted Networks"
+#~ msgstr "Güvenilen Ağlar"

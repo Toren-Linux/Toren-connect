@@ -1,0 +1,864 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: kdeorg\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 00:12+0200\n"
+"PO-Revision-Date: 2026-09-22 01:47\n"
+"Last-Translator: \n"
+"Language-Team: Chinese Simplified\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Translate Toolkit 3.20.0\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Crowdin-Project: kdeorg\n"
+"X-Crowdin-Project-ID: 269464\n"
+"X-Crowdin-Language: zh-CN\n"
+"X-Crowdin-File: /kf5-trunk/messages/kdeconnect-ios/kdeconnect-ios.pot\n"
+"X-Crowdin-File-ID: 60493\n"
+
+#. Bundle display name
+#. Bundle name
+#, fuzzy
+msgctxt ""
+msgid "KDE Connect"
+msgstr "KDE Connect"
+
+#. Bundle name
+msgid "KDE Connect Share Extension"
+msgstr "KDE Connect 共享扩展"
+
+msgid "KDE Connect can't access its shared storage."
+msgstr "KDE Connect 无法访问共享存储。"
+
+msgid "None of the shared items could be read."
+msgstr "无法读取任何共享项目。"
+
+msgid "Open KDE Connect to choose the device to send the files to."
+msgstr "打开 KDE Connect 以选择要发送文件的设备。"
+
+msgid "Preparing files…"
+msgstr "正在准备文件…"
+
+#. Privacy - Local Network Usage Description
+msgid "Discover and connect to other devices using KDE Connect."
+msgstr "使用 KDE Connect 发现并连接到其他设备。"
+
+#. Privacy - Photo Library Additions Usage Description
+msgid "Save received images to your Photo Library instead of the Files app."
+msgstr "将收到的图片保存到照片库，而不是“文件”应用。"
+
+msgid "%@ and %lld other files"
+msgstr "%@ 和 %lld 个其他文件"
+
+msgid "**KDE Connect** for iOS"
+msgstr "**KDE Connect** iOS 版"
+
+msgid "+"
+msgstr "+"
+
+msgid "-"
+msgstr "-"
+
+msgid "?"
+msgstr "?"
+
+msgid "About"
+msgstr "关于"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid ""
+"Add the local IP addresses of other devices here if they're having trouble "
+"appearing in the automatic discovery."
+msgstr "如果其他设备在自动发现时不显示，请在此处添加它们的本地 IP 地址。"
+
+msgid "Advanced"
+msgstr "高级"
+
+msgid "Advanced Settings"
+msgstr "高级设置"
+
+msgid "All Messages"
+msgstr "所有消息"
+
+msgid "Also written by %@"
+msgstr "同时由 %@ 编写"
+
+#. Please use 朱智语 in languages with these characters.
+msgid "Apollo Zhu"
+msgstr "Apollo Zhu"
+
+msgid "App Icon"
+msgstr "应用图标"
+
+msgid "App Icon:"
+msgstr "应用图标："
+
+msgid "App Theme:"
+msgstr "应用主题："
+
+msgid "Application"
+msgstr "应用程序"
+
+msgid ""
+"As an open source project, we believe it is important to be transparent "
+"about our current and future plans to bring KDE Connect iOS into line with "
+"all other platforms."
+msgstr ""
+"作为一个开源项目，我们认为有必要公开说明我们当前和未来的计划，以使 KDE "
+"Connect iOS 版与其他所有平台的版本保持一致。"
+
+msgid ""
+"Authorize Photos access using the Settings app to save received photos and "
+"videos to your photo library"
+msgstr "通过设置应用授权照片访问权限，以便将收到的照片和视频保存到您的照片库中"
+
+msgid "Available themes"
+msgstr "可用主题"
+
+msgid "Background Activity"
+msgstr "后台活动"
+
+msgid "Battery Level"
+msgstr "电池电量"
+
+msgid "Battery Plugin Disabled"
+msgstr "电池插件已禁用"
+
+msgid "Battery Status"
+msgstr "电池状态"
+
+msgid "Can't find your devices here?"
+msgstr "这里没有显示您的设备吗？"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Category: %@"
+msgstr "类别：%@"
+
+msgid "Change System Volume"
+msgstr "更改系统音量"
+
+msgid "Check out the merge requests"
+msgstr "查看合并请求"
+
+msgid "Choose App Icon"
+msgstr "选择应用图标"
+
+msgid "Chores"
+msgstr "杂务"
+
+msgid "Classic"
+msgstr "经典"
+
+msgid "Clear Cache"
+msgstr "清除缓存"
+
+msgid "Clipboard Sync"
+msgstr "剪贴板同步"
+
+msgid "Clipboard: Push & Receive Text"
+msgstr "剪贴板：推送和接收文本"
+
+msgid "Configure Devices By IP"
+msgstr "按 IP 配置设备"
+
+msgid "Configure Devices by IP:"
+msgstr "按 IP 配置设备："
+
+msgid "Connect"
+msgstr "连接"
+
+msgid "Connected Devices"
+msgstr "已连接的设备"
+
+msgid "Connectivity Report"
+msgstr "连接报告"
+
+msgid "Contacts"
+msgstr "联系人"
+
+msgid "Contribute to KDE Connect"
+msgstr "为 KDE Connect 贡献力量"
+
+msgid "Contributors"
+msgstr "贡献者"
+
+msgid "Control Multimedia Players"
+msgstr "控制多媒体播放器"
+
+msgid "Copy path to the folder containing received files"
+msgstr "复制包含已接收文件的文件夹路径"
+
+msgid "Currently maintained by %@"
+msgstr "目前由 %@ 维护"
+
+msgid "Currently, the app must stay in the foreground to work properly"
+msgstr "目前，此应用必须保持在前台才能正常工作"
+
+msgid "Cursor Sensitivity"
+msgstr "光标灵敏度"
+
+msgid "DANGEROUS OPTIONS"
+msgstr "危险选项"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Debug"
+msgstr "调试"
+
+msgid "Debugging device discovery"
+msgstr "调试设备发现"
+
+msgid "Default"
+msgstr "默认"
+
+msgid ""
+"Delete all saved settings and devices. Requires the app to be fully "
+"restarted."
+msgstr "删除所有已保存的设置和设备。需要完全重启应用。"
+
+msgid "Delete host certificate"
+msgstr "删除主机证书"
+
+msgid ""
+"Delete the host's certificate and re-generate it upon restart. Requires the "
+"app to be fully restarted. NOTE: this will make the device unable to connect "
+"with previously connected devices. You must unpair this device from the "
+"other remote devices and pair them again."
+msgstr ""
+"删除主机证书并在应用重启时重新生成。此操作需要完全重启应用。注意：这将导致设"
+"备无法与之前连接的设备通信，您必须先取消与其他远程设备的配对，然后重新进行配"
+"对。"
+
+msgid "Developer"
+msgstr "开发者"
+
+msgid "Device"
+msgstr "设备"
+
+msgid "Device Discovery"
+msgstr "设备发现"
+
+msgid "Device IP"
+msgstr "设备 IP"
+
+msgid "Device Name"
+msgstr "设备名称"
+
+msgid "Device Name:"
+msgstr "设备名称："
+
+msgid "Device Offline"
+msgstr "设备脱机"
+
+msgid "Device Status"
+msgstr "设备状态"
+
+msgid "Device name"
+msgstr "设备名称"
+
+msgid "Devices"
+msgstr "设备"
+
+msgid "Direct Handshake Devices"
+msgstr "直接握手设备"
+
+msgid "Disable UDP Broadcast"
+msgstr "禁用 UDP 广播"
+
+msgid "Discovered Devices"
+msgstr "发现的设备"
+
+msgid "Do Not Pair"
+msgstr "不配对"
+
+msgid "Donate"
+msgstr "捐款"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Double tap to activate debugging device discovery"
+msgstr "双击激活调试设备发现"
+
+msgid "Enable/Disable Plugins"
+msgstr "启用/禁用插件"
+
+msgid "Encryption Info"
+msgstr "加密信息"
+
+msgid "Erase saved devices cache"
+msgstr "清除已保存的设备缓存"
+
+msgid "Error"
+msgstr "错误"
+
+msgid "Error Occured"
+msgstr "发生错误"
+
+msgid "Errors and Faults"
+msgstr "错误和故障"
+
+msgid "Exit Presentation"
+msgstr "退出演示"
+
+msgid "Experimental functionalities"
+msgstr "实验功能"
+
+msgid "Failed to Change Icon"
+msgstr "更改图标失败"
+
+msgid "Failed to receive %lld files"
+msgstr "接收 %lld 个文件失败"
+
+msgid "Failed to receive from %@"
+msgstr "从 %@ 接收失败"
+
+msgid "Failed to send %lld files"
+msgstr "发送 %lld 个文件失败"
+
+msgid "Failed to send to %@"
+msgstr "向 %@ 发送失败"
+
+msgid "Fault"
+msgstr "故障"
+
+msgid "Features"
+msgstr "功能"
+
+msgid "File Transfers"
+msgstr "文件传输"
+
+msgid "Files"
+msgstr "文件"
+
+msgid "Find My Phone Mode"
+msgstr "查找我的手机模式"
+
+msgid "Find My Phone initiated from a remote device"
+msgstr "远程设备已发起“查找我的手机”"
+
+msgid "Forget all"
+msgstr "忘记所有"
+
+msgid "From %@"
+msgstr "来自 %@"
+
+msgid "General"
+msgstr "常规"
+
+msgid "Go FullScreen"
+msgstr "全屏显示"
+
+msgid "Haptics Style"
+msgstr "触觉样式"
+
+#. Hard haptic feedback level
+msgid "Heavy"
+msgstr "重"
+
+msgid "Help"
+msgstr "帮助"
+
+msgid "Hide Haptics Style Selector"
+msgstr "隐藏触觉样式选择器"
+
+msgid "Hide Sensitivity Slider"
+msgstr "隐藏灵敏度滑动条"
+
+msgid "I FOUND IT!"
+msgstr "我发现它了！"
+
+msgid ""
+"If KDE Connect is having trouble discovering other devices, you can try a "
+"combination of the following solutions:\n"
+"\n"
+"1. \"Refresh Discovery\" through the %@ menu or pull to refresh the Devices "
+"list, on this and the other devices.\n"
+"\n"
+"2. Make sure the other devices are also running KDE Connect and are "
+"connected to the same network as this device.\n"
+"\n"
+"3. Manually add the other devices through the \"Configure Devices By IP\" "
+"option in the %@ menu, and then \"Refresh Discovery.\"\n"
+"\n"
+"4. Check other solutions on the User Manual, such as configuring the "
+"firewalls of the other devices:\n"
+msgstr ""
+"如果 KDE Connect 无法发现其他设备，可以尝试以下几种解决方案的组合：\n"
+"\n"
+"1. 通过 %@ 菜单或下拉刷新此设备及其他设备上的“发现”列表。\n"
+"\n"
+"2. 请确保其他设备也正在运行 KDE Connect，并且与本设备连接到了同一个网络中。\n"
+"\n"
+"3. 通过%@菜单中的“按 IP 配置设备”选项手动添加其他设备，然后点击“刷新发现”。\n"
+"\n"
+"4. 查看用户手册中的其他解决方案，例如配置其他设备的防火墙：\n"
+
+msgid ""
+"If a remembered device is already online but not shown here, try Refresh "
+"Discovery."
+msgstr "如果已记住的设备已联机但未在此显示，请尝试点击“刷新发现”。"
+
+msgid ""
+"If there are phantom devices or something just doesn't behave correctly, "
+"erasing all saved devices data might fix it. Requires the app to be fully "
+"restarted."
+msgstr ""
+"如果出现幽灵设备或某些设备行为异常，清除所有已保存的设备数据可能会解决问题。"
+"此操作需要完全重启应用。"
+
+msgid "In progress"
+msgstr "进行中"
+
+msgid "Incoming Pairing Request"
+msgstr "传入的配对请求"
+
+msgid "Info"
+msgstr "信息"
+
+msgid "Information"
+msgstr "信息"
+
+msgid "Initiate Pairing?"
+msgstr "发起配对？"
+
+msgid "Invalid"
+msgstr "无效"
+
+msgid "License"
+msgstr "许可证"
+
+#. Light haptic feedback level
+msgid "Light"
+msgstr "轻"
+
+msgid "Logs"
+msgstr "日志"
+
+msgid "Logs for %@"
+msgstr "%@ 的日志"
+
+msgid "Manage received files in the Files app"
+msgstr "管理文件应用中收到的文件"
+
+msgid "Maybe with Apple Notification Center Service (ACNS)"
+msgstr "也许可以使用苹果通知中心服务 (ACNS)"
+
+#. Medium haptic feedback level
+msgid "Medium"
+msgstr "中"
+
+msgid ""
+"Move a finger on the screen to move the mouse cursor. Tap with one finger "
+"for left click. Tap with two fingers for right click. Use a long press to "
+"activate drag'n drop. Or use the menu on the top right to directly send "
+"clicks.\n"
+"\n"
+"Drag with one finger from the “Scroll Wheel” above to scroll both vertically "
+"and horizontally. Tap on the “Scroll Wheel” for middle click."
+msgstr ""
+"在屏幕上移动手指以移动鼠标光标。单指点击进行左键单击，双指点击进行右键单击。"
+"长按进行拖放，或使用右上角的菜单直接发送点击操作。\n"
+"\n"
+"单指拖动上方的“滚轮”进行垂直和水平滚动。单指点击“滚轮”进行中键单击。"
+
+msgid ""
+"Multi-platform app that allows your devices to communicate (e.g., your phone "
+"and your computer)"
+msgstr "用于在不同设备之间通信的多平台应用 (例如手机和电脑)"
+
+msgid "Network Packet Composer"
+msgstr "网络数据包构建器"
+
+msgid "Nice"
+msgstr "好"
+
+msgid "No additional devices are discovered on this network."
+msgstr "此网络上未发现其他设备。"
+
+msgid "No battery detected in device"
+msgstr "设备中没有检测到电池"
+
+msgid "No currently connected devices."
+msgstr "当前没有连接的设备。"
+
+msgid "No device discovered in the current network."
+msgstr "当前网络中没有发现设备。"
+
+msgid "No matching logs yet"
+msgstr "没有匹配的日志"
+
+msgid "No, Stay Paired"
+msgstr "否，保持配对"
+
+msgid "Not yet implemented"
+msgstr "尚未实现"
+
+msgid "Notice"
+msgstr "提示"
+
+msgid "Notifications sync"
+msgstr "通知同步"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "On-Click Haptic Style"
+msgstr "点击触觉样式"
+
+msgid ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+msgstr ""
+"仅显示已启用“共享”插件的连接设备。如果缺少设备，请下拉或点击“刷新发现”。"
+
+#. Unknown haptic feedback level
+msgid "Other"
+msgstr "其他"
+
+msgid "Out-App Notification:"
+msgstr "应用外通知："
+
+msgid "Packet Body"
+msgstr "数据包正文"
+
+msgid "Packet Tag"
+msgstr "数据包标签"
+
+msgid "Packet Type"
+msgstr "数据包类型"
+
+msgid "Pair"
+msgstr "配对"
+
+msgid ""
+"Pair request from '%@'\n"
+"Verification key: %@"
+msgstr ""
+"来自“%@”的配对请求\n"
+"验证密钥：%@"
+
+msgid "Pairing Complete"
+msgstr "配对完成"
+
+msgid "Pairing Rejected"
+msgstr "配对被拒绝"
+
+msgid "Pairing Timed Out"
+msgstr "配对超时"
+
+msgid "Pairing with '%@' failed"
+msgstr "与“%@”配对失败"
+
+msgid "Pairing with '%@' succeeded"
+msgstr "与“%@”配对成功"
+
+msgid "Peer"
+msgstr "对等点"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "Ping received from a connected device."
+msgstr "从已连接的设备收到 Ping。"
+
+msgid "Ping!"
+msgstr "Ping！"
+
+msgid "Playground"
+msgstr "测试"
+
+msgid "Plugin Settings"
+msgstr "插件设置"
+
+msgid "Plugins If Reachable"
+msgstr "可以访问时的插件"
+
+msgid "Pointer Sensitivity"
+msgstr "指针灵敏度"
+
+msgid "Preparing Media…"
+msgstr "正在准备媒体…"
+
+msgid "Presentation remote"
+msgstr "演示遥控"
+
+msgid "Preview: "
+msgstr "预览："
+
+msgid "Previously connected devices will appear here."
+msgstr "之前连接的设备将显示在此处。"
+
+msgid "Push Local Clipboard"
+msgstr "推送本地剪贴板"
+
+msgid "Reason: %@"
+msgstr "原因：%@"
+
+msgid ""
+"Received photos and videos will be saved to the Files app because you can't "
+"grant us access to your photo library."
+msgstr ""
+"收到的照片和视频将保存到“文件”应用中，因为您无法授予我们访问您的照片库的权"
+"限。"
+
+msgid "Receiving"
+msgstr "正在接收"
+
+msgid "Receiving file %lld of %lld"
+msgstr "正在接收文件 %lld 个，共 %lld 个"
+
+msgid "Refresh Discovery"
+msgstr "刷新发现"
+
+msgid "Remembered Devices"
+msgstr "记住的设备"
+
+msgid "Remote Browse Files"
+msgstr "远程浏览文件"
+
+msgid "Remote Input"
+msgstr "远程输入"
+
+msgid "Remote Mouse and Keyboard Control"
+msgstr "远程鼠标和键盘控制"
+
+msgid "Report Bug"
+msgstr "报告程序缺陷"
+
+msgid "Request to pair with '%@'"
+msgstr "请求与“%@”配对"
+
+msgid "Restart Discovery"
+msgstr "重新启动发现"
+
+#. Rigid haptic feedback level
+msgid "Rigid"
+msgstr "硬"
+
+msgid "Ring Device"
+msgstr "使设备发出铃声"
+
+msgid "Ring/Find My Phone"
+msgstr "使设备发出铃声/查找我的手机"
+
+msgid "Rounded Rectangle"
+msgstr "圆角矩形"
+
+msgid "Run Command"
+msgstr "运行命令"
+
+msgid ""
+"SHA256 fingerprint of your device certificate is:\n"
+"%@\n"
+"\n"
+"SHA256 fingerprint of remote device certificate is: \n"
+"%@"
+msgstr ""
+"本机设备证书的 SHA256 指纹为：\n"
+"%@\n"
+"\n"
+"远程设备证书的 SHA256 指纹为：\n"
+"%@"
+
+msgid "Save photos to the photo library"
+msgstr "保存照片到照片库"
+
+msgid "Save videos to the photo library"
+msgstr "保存视频到照片库"
+
+msgid "Select a device from the Devices list to start."
+msgstr "从设备列表中选择一个设备以开始。"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Send %lld file(s) to"
+msgstr "发送 %lld 个文件到"
+
+msgid "Send Double Left Click"
+msgstr "发送左键双击"
+
+msgid "Send Files"
+msgstr "发送文件"
+
+msgid "Send Left Hold"
+msgstr "发送左键按住"
+
+msgid "Send Middle Click"
+msgstr "发送中键点击"
+
+msgid "Send Photos and Videos"
+msgstr "发送照片和视频"
+
+msgid "Send Ping"
+msgstr "发送 Ping"
+
+msgid "Send Right Click"
+msgstr "发送右键点击"
+
+msgid "Send Single Left Click"
+msgstr "发送左键单击"
+
+msgid "Sending"
+msgstr "发送中"
+
+msgid "Sending file %lld of %lld"
+msgstr "正在发送文件 %lld 个，共 %lld 个"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Share"
+msgstr "共享"
+
+msgid "Share/File Transfer"
+msgstr "分享/文件传输"
+
+msgid "Share: Receive File, Text, and URL"
+msgstr "分享：接收文件、 文本和 URL"
+
+msgid "Share: Send File"
+msgstr "分享：发送文件"
+
+msgid "Share: Send Text & URL"
+msgstr "分享：发送文本和 URL"
+
+msgid "Show Haptics Style Selector"
+msgstr "显示触觉样式选择器"
+
+msgid "Show Received Files in Finder"
+msgstr "用访达中显示收到的文件"
+
+msgid "Show Sensitivity Slider"
+msgstr "显示灵敏度滑动条"
+
+msgid "Slideshow Remote"
+msgstr "幻灯片遥控器"
+
+#. Soft haptic feedback level
+msgid "Soft"
+msgstr "软"
+
+msgid "Source Code"
+msgstr "源代码"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Supported"
+msgstr "支持"
+
+msgid "System Default"
+msgstr "系统默认"
+
+msgid "Tap to start pairing"
+msgstr "点击开始配对"
+
+msgid "Telephony: SMS/Call Sync"
+msgstr "电话功能：短信/通话同步"
+
+msgid "The name of the device as recognized by KDE Connect"
+msgstr "KDE Connect 识别的设备名称"
+
+msgid ""
+"The options above are irreversible and require a complete app restart to "
+"take effect."
+msgstr "上述选项无法撤销，且需完全重启应用才能生效。"
+
+msgid "There are no commands registered"
+msgstr "没有已注册的命令"
+
+msgid ""
+"These should be handled automatically, but you may manually perform some in "
+"case if they are not."
+msgstr "这些操作本应自动处理，但如果没有自动完成，您也可以手动执行部分操作。"
+
+msgid "These should work with little to no issues"
+msgstr "这些操作应该可以顺利使用，几乎不会有问题。"
+
+msgid "Third-Party Libraries"
+msgstr "第三方程序库"
+
+msgid "This is likely not possible to implement on iOS"
+msgstr "此功能可能无法在 iOS 上实现"
+
+msgid "Through the system share sheet"
+msgstr "通过系统分享面板"
+
+msgid "To %@"
+msgstr "发往 %@"
+
+msgid ""
+"To connect to remembered devices, make sure they are connected to the same "
+"network as this device."
+msgstr "要连接已保存的设备，请确保它们与本设备连接到同一网络。"
+
+msgid "Toggle Keyboard"
+msgstr "切换键盘"
+
+msgid "Troubleshooting"
+msgstr "故障排查"
+
+msgid "Unpair"
+msgstr "取消配对"
+
+msgid "Unpair With Device?"
+msgstr "取消设备配对？"
+
+msgid "Unpair with %@?"
+msgstr "取消与 %@ 配对？"
+
+msgid "Valid"
+msgstr "有效"
+
+msgid "Verification key: %@"
+msgstr "验证密钥：%@"
+
+msgid "Version: %@ (%@)"
+msgstr "版本：%@ (%@)"
+
+msgid "Waiting for %lld other files to start transferring"
+msgstr "正在等待 %lld 个其他文件开始传输"
+
+msgid "Waiting for a device to connect…"
+msgstr "等待设备连接…"
+
+msgid "Waiting for logs..."
+msgstr "正在等待日志..."
+
+msgid "Waiting to send"
+msgstr "正在等待发送"
+
+msgid "Website"
+msgstr "网站"
+
+msgid "Wiki & User Manual"
+msgstr "百科和使用手册"
+
+msgid "Yes, Unpair"
+msgstr "是，取消配对"
+
+msgid "You can add new commands in the KDE Connect System Settings"
+msgstr "您可以在 KDE Connect系统设置中添加新命令"
+
+msgid ""
+"You can enable or disable Plugins individually. Some Plugins have their own "
+"specific settings that can be found in their respective Views."
+msgstr ""
+"您可以单独启用或禁用插件。某些插件拥有各自的特定设置，可在其对应的视图中找"
+"到。"
+
+#. Filename to use for an unnamed file
+msgid "untitled"
+msgstr "未命名"
+
+msgid "© KDE Community & contributors"
+msgstr "© KDE Community & contributors"

@@ -1,0 +1,991 @@
+# SPDX-FileCopyrightText: 2026 Tommi Nieminen <translator@legisign.org>
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-29 00:12+0200\n"
+"PO-Revision-Date: 2026-11-26 11:51+0200\n"
+"Last-Translator: Tommi Nieminen <translator@legisign.org>\n"
+"Language-Team: Finnish <kde-i18n-doc@kde.org>\n"
+"Language: fi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Lokalize 25.04.0\n"
+
+#. Bundle display name
+#. Bundle name
+msgctxt ""
+msgid "KDE Connect"
+msgstr "KDE Connect"
+
+#. Bundle name
+#, fuzzy
+#| msgid "**KDE Connect** for iOS"
+msgid "KDE Connect Share Extension"
+msgstr "**KDE Connect** iOSille"
+
+#, fuzzy
+msgid "KDE Connect can't access its shared storage."
+msgstr "KDE Connect can't access its shared storage."
+
+#, fuzzy
+msgid "None of the shared items could be read."
+msgstr "None of the shared items could be read."
+
+#, fuzzy
+msgid "Open KDE Connect to choose the device to send the files to."
+msgstr "Open KDE Connect to choose the device to send the files to."
+
+#, fuzzy
+#| msgid "Preparing Media…"
+msgid "Preparing files…"
+msgstr "Valmistellaan mediaa…"
+
+#. Privacy - Local Network Usage Description
+msgid "Discover and connect to other devices using KDE Connect."
+msgstr "Etsi toisia laitteita ja yhdistä niihin KDE Connectilla."
+
+#. Privacy - Photo Library Additions Usage Description
+msgid "Save received images to your Photo Library instead of the Files app."
+msgstr "Tallenna vastaanotetut kuvat kuvakirjastoon Files-sovelluksen sijaan."
+
+msgid "%@ and %lld other files"
+msgstr "%@ ja %lld muuta tiedostoa"
+
+msgid "**KDE Connect** for iOS"
+msgstr "**KDE Connect** iOSille"
+
+msgid "+"
+msgstr "+"
+
+msgid "-"
+msgstr "-"
+
+msgid "?"
+msgstr "?"
+
+msgid "About"
+msgstr "Tietoa"
+
+msgid "Actions"
+msgstr "Toiminnot"
+
+msgid ""
+"Add the local IP addresses of other devices here if they're having trouble "
+"appearing in the automatic discovery."
+msgstr ""
+"Lisää muiden laitteiden paikalliset IP-osoitteet tähän, jos niitä on vaikea "
+"saada näkymään automaattihaussa."
+
+msgid "Advanced"
+msgstr "Lisäasetukset"
+
+msgid "Advanced Settings"
+msgstr "Lisäasetukset"
+
+msgid "All Messages"
+msgstr "Kaikki viestit"
+
+msgid "Also written by %@"
+msgstr "Kirjoittanut myös %@"
+
+#. Please use 朱智语 in languages with these characters.
+msgid "Apollo Zhu"
+msgstr "Apollo Zhu"
+
+msgid "App Icon"
+msgstr "Sovelluskuvake"
+
+msgid "App Icon:"
+msgstr "Sovelluskuvake:"
+
+msgid "App Theme:"
+msgstr "Sovelluksen teema:"
+
+msgid "Application"
+msgstr "Sovellus"
+
+msgid ""
+"As an open source project, we believe it is important to be transparent "
+"about our current and future plans to bring KDE Connect iOS into line with "
+"all other platforms."
+msgstr ""
+"Avoimen lähdekoodin projektina uskomme, että on tärkeää olla avoin "
+"nykyisistä ja tulevista suunnitelmistamme saattaa iOSin KDE Connect samalle "
+"viivalle muiden alustojen kanssa."
+
+msgid ""
+"Authorize Photos access using the Settings app to save received photos and "
+"videos to your photo library"
+msgstr ""
+"Salli valokuvien käyttö asetussovelluksesta, jotta vastaanotetut kuvat ja "
+"videot voi tallentaa kuvakirjastoon"
+
+msgid "Available themes"
+msgstr "Käytettävissä olevat teemat"
+
+msgid "Background Activity"
+msgstr "Taustatoiminta"
+
+msgid "Battery Level"
+msgstr "Akun taso"
+
+msgid "Battery Plugin Disabled"
+msgstr "Akkuliitännäinen poistettu käytöstä"
+
+msgid "Battery Status"
+msgstr "Akun tila"
+
+msgid "Can't find your devices here?"
+msgstr "Eikö laitetta löydy?"
+
+msgid "Cancel"
+msgstr "Peru"
+
+msgid "Category: %@"
+msgstr "Luokka: %@"
+
+#, fuzzy
+msgid "Change System Volume"
+msgstr "Change System Volume"
+
+msgid "Check out the merge requests"
+msgstr "Tarkista yhdistämispyynnöt"
+
+msgid "Choose App Icon"
+msgstr "Valitse sovelluskuvake"
+
+msgid "Chores"
+msgstr "Tehtävät"
+
+msgid "Classic"
+msgstr "Perinteinen"
+
+msgid "Clear Cache"
+msgstr "Tyhjennä välimuisti"
+
+msgid "Clipboard Sync"
+msgstr "Tahdista leikepöytä"
+
+msgid "Clipboard: Push & Receive Text"
+msgstr "Leikepöytä: Lähetä ja vastaanota tekstiä"
+
+msgid "Configure Devices By IP"
+msgstr "Laitteiden asetus IP:llä"
+
+msgid "Configure Devices by IP:"
+msgstr "Laitteiden asetus IP:llä:"
+
+msgid "Connect"
+msgstr "Yhdistä"
+
+msgid "Connected Devices"
+msgstr "Yhdistetyt laitteet"
+
+msgid "Connectivity Report"
+msgstr "Yhteysraportti"
+
+msgid "Contacts"
+msgstr "Yhteystiedot"
+
+msgid "Contribute to KDE Connect"
+msgstr "Avusta KDE Connectia"
+
+msgid "Contributors"
+msgstr "Avustajat"
+
+#, fuzzy
+msgid "Control Multimedia Players"
+msgstr "Control Multimedia Players"
+
+msgid "Copy path to the folder containing received files"
+msgstr "Kopioi vastaanotetut tiedostot sisältävän kansion sijainti"
+
+msgid "Currently maintained by %@"
+msgstr "Nykyään ylläpitää %@"
+
+msgid "Currently, the app must stay in the foreground to work properly"
+msgstr "Toistaiseksi sovelluksen on oikein toimiakseen pysyttävä etualalla"
+
+msgid "Cursor Sensitivity"
+msgstr "Osoittimen herkkyys"
+
+msgid "DANGEROUS OPTIONS"
+msgstr "VAARALLISET VALINNAT"
+
+msgid "Dark"
+msgstr "Tumma"
+
+msgid "Debug"
+msgstr "Virheenpaikannus"
+
+msgid "Debugging device discovery"
+msgstr "Laitehaun virheenpaikannus"
+
+msgid "Default"
+msgstr "Oletus"
+
+msgid ""
+"Delete all saved settings and devices. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Poista kaikki tallennetut asetukset ja laitteet. Sovellus täytyy käynnistää "
+"kokonaan uudelleen."
+
+msgid "Delete host certificate"
+msgstr "Poista koneen varmenne"
+
+msgid ""
+"Delete the host's certificate and re-generate it upon restart. Requires the "
+"app to be fully restarted. NOTE: this will make the device unable to connect "
+"with previously connected devices. You must unpair this device from the "
+"other remote devices and pair them again."
+msgstr ""
+"Poistaa konevarmenteen ja luo sen uudelleen, kun sovellus on käynnistetty "
+"uudelleen. HUOM! Laite ei tällöin pysty yhdistämään aiemmin yhdistettyihin "
+"laitteisiin. Laitteen paritus on purettava etälaitteilta ja paritettava "
+"uudelleen."
+
+msgid "Developer"
+msgstr "Kehittäjä"
+
+msgid "Device"
+msgstr "Laite"
+
+msgid "Device Discovery"
+msgstr "Laitteen löytäminen"
+
+msgid "Device IP"
+msgstr "Laitteen IP"
+
+msgid "Device Name"
+msgstr "Laitteen nimi"
+
+msgid "Device Name:"
+msgstr "Laitteen nimi:"
+
+msgid "Device Offline"
+msgstr "Laite ei verkossa"
+
+msgid "Device Status"
+msgstr "Laitteen tila"
+
+msgid "Device name"
+msgstr "Laitenimi"
+
+msgid "Devices"
+msgstr "Laitteet"
+
+msgid "Direct Handshake Devices"
+msgstr "Suorakättelylaitteet"
+
+msgid "Disable UDP Broadcast"
+msgstr "Poista UDP-yleislähetys käytöstä"
+
+msgid "Discovered Devices"
+msgstr "Löydetyt laitteet"
+
+msgid "Do Not Pair"
+msgstr "Älä parita"
+
+msgid "Donate"
+msgstr "Lahjoita"
+
+msgid "Done"
+msgstr "Valmis"
+
+msgid "Double tap to activate debugging device discovery"
+msgstr "Aktivoi virheet paikantava laitehaku kaksoisnapsauttamalla"
+
+msgid "Enable/Disable Plugins"
+msgstr "Ota käyttöön tai poista käytöstä liitännäisiä"
+
+msgid "Encryption Info"
+msgstr "Salaustietoa"
+
+msgid "Erase saved devices cache"
+msgstr "Tyhjennä tallennettujen laitteiden välimuisti"
+
+msgid "Error"
+msgstr "Virhe"
+
+msgid "Error Occured"
+msgstr "Tapahtui virhe"
+
+msgid "Errors and Faults"
+msgstr "Virheet ja ongelmat"
+
+msgid "Exit Presentation"
+msgstr "Poistu esityksestä"
+
+msgid "Experimental functionalities"
+msgstr "Kokeelliset toiminnot"
+
+msgid "Failed to Change Icon"
+msgstr "Kuvakkeen vaihtaminen epäonnistui"
+
+msgid "Failed to receive %lld files"
+msgstr "%lld tiedoston vastaanottaminen epäonnistui"
+
+msgid "Failed to receive from %@"
+msgstr "Vastaanotto epäonnistui: %@"
+
+msgid "Failed to send %lld files"
+msgstr "%lld tiedoston lähettäminen epäonnistui"
+
+msgid "Failed to send to %@"
+msgstr "Lähetys epäonnistui: %@"
+
+msgid "Fault"
+msgstr "Ongelma"
+
+msgid "Features"
+msgstr "Ominaisuuksia"
+
+msgid "File Transfers"
+msgstr "Tiedostosiirrot"
+
+msgid "Files"
+msgstr "Tiedostot"
+
+msgid "Find My Phone Mode"
+msgstr "Löydä puhelimeni -tila"
+
+msgid "Find My Phone initiated from a remote device"
+msgstr "”Löydä puhelimeni” aloitettiin etälaitteesta"
+
+msgid "Forget all"
+msgstr "Unohda kaikki"
+
+# *** TARKISTA: Taas pitää arvata, laitteelta/käyttäjältä/…!
+msgid "From %@"
+msgstr "Laitteelta %@"
+
+msgid "General"
+msgstr "Perusasetukset"
+
+msgid "Go FullScreen"
+msgstr "Siirry koko näytölle"
+
+msgid "Haptics Style"
+msgstr "Kosketustyyli"
+
+#. Hard haptic feedback level
+msgid "Heavy"
+msgstr "Raskas"
+
+msgid "Help"
+msgstr "Ohje"
+
+msgid "Hide Haptics Style Selector"
+msgstr "Piilota kosketustyylin valinta"
+
+msgid "Hide Sensitivity Slider"
+msgstr "Piilota herkkyyssäädin"
+
+msgid "I FOUND IT!"
+msgstr "LÖYTYI!"
+
+msgid ""
+"If KDE Connect is having trouble discovering other devices, you can try a "
+"combination of the following solutions:\n"
+"\n"
+"1. \"Refresh Discovery\" through the %@ menu or pull to refresh the Devices "
+"list, on this and the other devices.\n"
+"\n"
+"2. Make sure the other devices are also running KDE Connect and are "
+"connected to the same network as this device.\n"
+"\n"
+"3. Manually add the other devices through the \"Configure Devices By IP\" "
+"option in the %@ menu, and then \"Refresh Discovery.\"\n"
+"\n"
+"4. Check other solutions on the User Manual, such as configuring the "
+"firewalls of the other devices:\n"
+msgstr ""
+"Jos KDE Connectilla on vaikeuksia muiden laitteiden löytämisessä, voi "
+"yrittää yhdistellä seuraavia ratkaisuja:\n"
+"\n"
+"1. ”Virkistä haku” %@-valikosta tai veto laiteluettelon virkistämiseksi "
+"tällä ja muilla laitteilla.\n"
+"\n"
+"2. Varmista, että muutkin laitteet ajavat KDE Connectia ja on yhdistetty "
+"samaan verkkoon kuin tämä laite.\n"
+"\n"
+"3. Lisää muut laitteet käsin %@-valikon valinnalla ”Laitteiden asetus IP:"
+"llä”, minkä jälkeen valitse ”Virkistä haku”.\n"
+"\n"
+"4. Kokeile käyttöoppaan muita ratkaisuja, esim. toisten laitteiden "
+"palomuurien asettamista:\n"
+
+msgid ""
+"If a remembered device is already online but not shown here, try Refresh "
+"Discovery."
+msgstr ""
+"Jos muistettu laite on jo verkossa mutta ei näy, kokeile virkistää haku."
+
+msgid ""
+"If there are phantom devices or something just doesn't behave correctly, "
+"erasing all saved devices data might fix it. Requires the app to be fully "
+"restarted."
+msgstr ""
+"Jos näkyy haamulaitteita tai kaikki ei toimi oikein, kaikkien tallennettujen "
+"laitteiden tyhjentäminen voi korjata sen. Vaatii käynnistämään sovelluksen "
+"kokonaan uudelleen."
+
+msgid "In progress"
+msgstr "Meneillään"
+
+msgid "Incoming Pairing Request"
+msgstr "Saapuva parituspyyntö"
+
+msgid "Info"
+msgstr "Tietoa"
+
+msgid "Information"
+msgstr "Tietoa"
+
+msgid "Initiate Pairing?"
+msgstr "Aloitetaanko paritus?"
+
+msgid "Invalid"
+msgstr "Virheellinen"
+
+msgid "License"
+msgstr "Lisenssi"
+
+#. Light haptic feedback level
+msgid "Light"
+msgstr "Kevyt"
+
+msgid "Logs"
+msgstr "Lokit"
+
+msgid "Logs for %@"
+msgstr "%@ – lokit"
+
+msgid "Manage received files in the Files app"
+msgstr "Tiedostot-sovelluksessa on ehkä vastaanotettuja tiedostoja"
+
+msgid "Maybe with Apple Notification Center Service (ACNS)"
+msgstr "Ehkä Applen ilmoituskeskuspalvelulla (ACNS)"
+
+#. Medium haptic feedback level
+msgid "Medium"
+msgstr "Keskitasoinen"
+
+msgid ""
+"Move a finger on the screen to move the mouse cursor. Tap with one finger "
+"for left click. Tap with two fingers for right click. Use a long press to "
+"activate drag'n drop. Or use the menu on the top right to directly send "
+"clicks.\n"
+"\n"
+"Drag with one finger from the “Scroll Wheel” above to scroll both vertically "
+"and horizontally. Tap on the “Scroll Wheel” for middle click."
+msgstr ""
+"Siirrä hiiriosoitinta liikuttamalla sormea näytöllä. Vasemman napsautuksen "
+"saa napauttamalla yhdellä sormella, oikean kahdella sormella. Vedon ja "
+"pudotuksen aktivoi pitkä painallus. Valikosta yläoikealta voi suoraan "
+"lähettää napsautuksia.\n"
+"\n"
+"Yhden sormen vedolla yllä olevassa ”vieritysrullassa” saa niin pysty- kuin "
+"vaakavierityksenkin. Keskinapsautuksen saa napauttamalla ”vieritysrullaa”."
+
+msgid ""
+"Multi-platform app that allows your devices to communicate (e.g., your phone "
+"and your computer)"
+msgstr ""
+"Monialustainen sovellus, joka mahdollistaa laitteiden välisen viestinnän "
+"(esim. puhelimen ja tietokoneen)"
+
+msgid "Network Packet Composer"
+msgstr "Verkkopaketin luonti"
+
+msgid "Nice"
+msgstr "Kiva"
+
+msgid "No additional devices are discovered on this network."
+msgstr "Tästä verkosta ei löytynyt lisää laitteita."
+
+msgid "No battery detected in device"
+msgstr "Laitteesta ei havaittua akkua."
+
+msgid "No currently connected devices."
+msgstr "Ei yhdistettyjä laitteita."
+
+msgid "No device discovered in the current network."
+msgstr "Nykyisestä verkosta ei löytynyt laitteita."
+
+msgid "No matching logs yet"
+msgstr "Ei vielä sopivia lokeja"
+
+msgid "No, Stay Paired"
+msgstr "Ei, pysy paritettuna"
+
+msgid "Not yet implemented"
+msgstr "Ei vielä toteutettu"
+
+msgid "Notice"
+msgstr "Ilmoitus"
+
+#, fuzzy
+#| msgid "Out-App Notification:"
+msgid "Notifications sync"
+msgstr "Ilmoitus sovelluksen ulkopuolelta:"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "On-Click Haptic Style"
+msgstr "Napsautustyyli"
+
+#, fuzzy
+msgid ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+msgstr ""
+"Only connected devices with the Share plugin enabled are shown. If a device "
+"is missing, pull down or tap Refresh Discovery."
+
+#. Unknown haptic feedback level
+msgid "Other"
+msgstr "Muu"
+
+msgid "Out-App Notification:"
+msgstr "Ilmoitus sovelluksen ulkopuolelta:"
+
+msgid "Packet Body"
+msgstr "Paketin runko"
+
+msgid "Packet Tag"
+msgstr "Paketin tunniste"
+
+msgid "Packet Type"
+msgstr "Paketin tyyppi"
+
+msgid "Pair"
+msgstr "Parita"
+
+msgid ""
+"Pair request from '%@'\n"
+"Verification key: %@"
+msgstr ""
+"Parituspyyntö laitteelta ”%@”\n"
+"Todennusavain: %@"
+
+msgid "Pairing Complete"
+msgstr "Paritus on valmis"
+
+msgid "Pairing Rejected"
+msgstr "Paritus torjuttu"
+
+msgid "Pairing Timed Out"
+msgstr "Parituksen aikakatkaisu"
+
+msgid "Pairing with '%@' failed"
+msgstr "Paritus laitteen ”%@” kanssa epäonnistui"
+
+msgid "Pairing with '%@' succeeded"
+msgstr "Paritus laitteen ”%@” kanssa onnistui"
+
+# Heitto, kun ei tiedä, onko kyse koneesta, käyttäjästä vai mistä
+msgid "Peer"
+msgstr "Vertainen"
+
+msgid "Ping"
+msgstr "Ping"
+
+msgid "Ping received from a connected device."
+msgstr "Yhdistetyltä laitteelta vastaanotettiin tiedustelupaketti."
+
+msgid "Ping!"
+msgstr "Ping!"
+
+msgid "Playground"
+msgstr "Leikkikenttä"
+
+msgid "Plugin Settings"
+msgstr "Liitännäisten asetukset"
+
+msgid "Plugins If Reachable"
+msgstr "Liitännäiset jos tavoitettavissa"
+
+msgid "Pointer Sensitivity"
+msgstr "Osoitinherkkyys"
+
+msgid "Preparing Media…"
+msgstr "Valmistellaan mediaa…"
+
+#, fuzzy
+#| msgid "Presenter: Control Remote"
+msgid "Presentation remote"
+msgstr "Esitys: hallitse kaukosäädintä"
+
+msgid "Preview: "
+msgstr "Esikatselu: "
+
+msgid "Previously connected devices will appear here."
+msgstr "Tähän ilmestyvät aiemmin kytketyt laitteet."
+
+msgid "Push Local Clipboard"
+msgstr "Lähetä paikallinen leikepöytä"
+
+msgid "Reason: %@"
+msgstr "Syy: %@"
+
+msgid ""
+"Received photos and videos will be saved to the Files app because you can't "
+"grant us access to your photo library."
+msgstr ""
+"Vastaanotetut kuvat ja videot tallennetaan Files-sovellukseen, koska et "
+"antanut käyttöoikeutta kuvakirjastoon."
+
+msgid "Receiving"
+msgstr "Vastaanotetaan"
+
+msgid "Receiving file %lld of %lld"
+msgstr "Vastaanotetaan tiedostoa %lld/%lld"
+
+msgid "Refresh Discovery"
+msgstr "Virkistä haku"
+
+msgid "Remembered Devices"
+msgstr "Muistetut laitteet"
+
+#, fuzzy
+msgid "Remote Browse Files"
+msgstr "Remote Browse Files"
+
+msgid "Remote Input"
+msgstr "Etäsyöte"
+
+#, fuzzy
+msgid "Remote Mouse and Keyboard Control"
+msgstr "Remote Mouse and Keyboard Control"
+
+msgid "Report Bug"
+msgstr "Ilmoita viasta"
+
+msgid "Request to pair with '%@'"
+msgstr "Pyydä paritusta laitteen ”%@” kanssa"
+
+msgid "Restart Discovery"
+msgstr "Käynnistä haku uudelleen"
+
+#. Rigid haptic feedback level
+msgid "Rigid"
+msgstr "Jäykkä"
+
+msgid "Ring Device"
+msgstr "Soita laitteelle"
+
+msgid "Ring/Find My Phone"
+msgstr "Soita ja etsi puhelin"
+
+msgid "Rounded Rectangle"
+msgstr "Pyöristetty nelikulmio"
+
+msgid "Run Command"
+msgstr "Suorita komento"
+
+msgid ""
+"SHA256 fingerprint of your device certificate is:\n"
+"%@\n"
+"\n"
+"SHA256 fingerprint of remote device certificate is: \n"
+"%@"
+msgstr ""
+"Laitevarmenteen SHA256-sormenjälki on:\n"
+"%@\n"
+"\n"
+"Etälaitevarmenteen SHA256-sormenjälki on:\n"
+"%@"
+
+msgid "Save photos to the photo library"
+msgstr "Tallenna kuvat kuvakirjastoon"
+
+msgid "Save videos to the photo library"
+msgstr "Tallenna videot kuvakirjastoon"
+
+msgid "Select a device from the Devices list to start."
+msgstr "Aloita valitsemalla laite luettelosta."
+
+msgid "Send"
+msgstr "Lähetä"
+
+#, fuzzy
+#| msgid "Failed to send %lld files"
+msgid "Send %lld file(s) to"
+msgstr "%lld tiedoston lähettäminen epäonnistui"
+
+msgid "Send Double Left Click"
+msgstr "Lähetä vasemman painikkeen napsautus"
+
+msgid "Send Files"
+msgstr "Lähetä tiedostoja"
+
+msgid "Send Left Hold"
+msgstr "Lähetä vasemman painikkeen pito"
+
+msgid "Send Middle Click"
+msgstr "Lähetä keskipainikkeen napsautus"
+
+msgid "Send Photos and Videos"
+msgstr "Lähetä kuvia ja videoita"
+
+msgid "Send Ping"
+msgstr "Lähetä ping"
+
+msgid "Send Right Click"
+msgstr "Lähetä oikean painikkeen napsautus"
+
+msgid "Send Single Left Click"
+msgstr "Lähetä vasemman painikkeen napsautus"
+
+msgid "Sending"
+msgstr "Lähetetään"
+
+msgid "Sending file %lld of %lld"
+msgstr "Lähetetään tiedostoa %lld/%lld"
+
+msgid "Settings"
+msgstr "Asetukset"
+
+#, fuzzy
+msgid "Share"
+msgstr "Share"
+
+msgid "Share/File Transfer"
+msgstr "Jako/tiedostonsiirto"
+
+msgid "Share: Receive File, Text, and URL"
+msgstr "Jako: vastaanota tiedosto, teksti ja verkko-osoite"
+
+msgid "Share: Send File"
+msgstr "Jako: lähetä tiedosto"
+
+msgid "Share: Send Text & URL"
+msgstr "Jako: lähetä teksti ja verkko-osoite"
+
+msgid "Show Haptics Style Selector"
+msgstr "Näytä kosketustyylin valinta"
+
+msgid "Show Received Files in Finder"
+msgstr "Näytä vastaanotetut tiedostot Finderissa"
+
+msgid "Show Sensitivity Slider"
+msgstr "Näytä herkkyyssäädin"
+
+msgid "Slideshow Remote"
+msgstr "Etädiaesitys"
+
+#. Soft haptic feedback level
+msgid "Soft"
+msgstr "Pehmeä"
+
+msgid "Source Code"
+msgstr "Lähdekoodi"
+
+msgid "Status"
+msgstr "Tila"
+
+msgid "Supported"
+msgstr "Tuettu"
+
+msgid "System Default"
+msgstr "Järjestelmän oletus"
+
+msgid "Tap to start pairing"
+msgstr "Aloita parittaminen napauttamalla"
+
+msgid "Telephony: SMS/Call Sync"
+msgstr "Puhelut: tekstiviesti/puhelutahdistus"
+
+msgid "The name of the device as recognized by KDE Connect"
+msgstr "Laitteen nimi siten kuin KDE Connect sen tunnistaa"
+
+msgid ""
+"The options above are irreversible and require a complete app restart to "
+"take effect."
+msgstr ""
+"Yllä olevia asetuksia ei voi kumota, ja ne vaativat sovelluksen "
+"uudelleenkäynnistyksen tullakseen voimaan."
+
+#, fuzzy
+msgid "There are no commands registered"
+msgstr "There are no commands registered"
+
+msgid ""
+"These should be handled automatically, but you may manually perform some in "
+"case if they are not."
+msgstr ""
+"Nämä pitäisi käsitellä automaattisesti, mutta jollei näin tapahdu, voit "
+"tehdä ne itse."
+
+msgid "These should work with little to no issues"
+msgstr "Näiden tulisi toimia lähes ongelmitta"
+
+msgid "Third-Party Libraries"
+msgstr "Kolmannen osapuolen kirjastot"
+
+msgid "This is likely not possible to implement on iOS"
+msgstr "Tätä ei luultavasti ole mahdollista toteuttaa iOSiin"
+
+msgid "Through the system share sheet"
+msgstr "Järjestelmän jakolomakkeella"
+
+msgid "To %@"
+msgstr "Laitteelle %@"
+
+msgid ""
+"To connect to remembered devices, make sure they are connected to the same "
+"network as this device."
+msgstr ""
+"Jotta muistetut laitteet voisi yhdistää, varmista niiden olevan samassa "
+"verkossa kuin tämä laite."
+
+msgid "Toggle Keyboard"
+msgstr "Näytä tai piilota näppäimistö"
+
+msgid "Troubleshooting"
+msgstr "Vian etsintä"
+
+msgid "Unpair"
+msgstr "Pura paritus"
+
+msgid "Unpair With Device?"
+msgstr "Puretaanko laiteparitus?"
+
+msgid "Unpair with %@?"
+msgstr "Puretaanko paritus laitteeseen %@?"
+
+msgid "Valid"
+msgstr "Kelvollinen"
+
+msgid "Verification key: %@"
+msgstr "Todennusavain: %@"
+
+msgid "Version: %@ (%@)"
+msgstr "Versio: %@ (%@)"
+
+msgid "Waiting for %lld other files to start transferring"
+msgstr "Odotetaan %lld muun tiedoston alkavan siirron"
+
+#, fuzzy
+msgid "Waiting for a device to connect…"
+msgstr "Waiting for a device to connect…"
+
+msgid "Waiting for logs..."
+msgstr "Odotetaan lokeja…"
+
+msgid "Waiting to send"
+msgstr "Odotetaan lähetystä"
+
+msgid "Website"
+msgstr "Sivusto"
+
+msgid "Wiki & User Manual"
+msgstr "Wiki ja käyttöopas"
+
+msgid "Yes, Unpair"
+msgstr "Kyllä, pura paritus"
+
+#, fuzzy
+msgid "You can add new commands in the KDE Connect System Settings"
+msgstr "You can add new commands in the KDE Connect System Settings"
+
+msgid ""
+"You can enable or disable Plugins individually. Some Plugins have their own "
+"specific settings that can be found in their respective Views."
+msgstr ""
+"Liitännäisiä voi ottaa käyttöön tai poistaa käytöstä yksitellen. Joillakin "
+"liitännäisillä on omat asetuksensa, jotka löytää niiden näkymistä."
+
+#. Filename to use for an unnamed file
+msgid "untitled"
+msgstr "nimetön"
+
+msgid "© KDE Community & contributors"
+msgstr "© KDE-yhteisö ja avustajat"
+
+#~ msgid "%@ for iOS"
+#~ msgstr "%@ iOSille"
+
+#~ msgid "Debug mode"
+#~ msgstr "Virheenpaikannustila"
+
+#~ msgid "Double tap to activate debug mode"
+#~ msgstr "Aktivoi virheenpaikannustila kaksoisnapauttamalla"
+
+#~ msgid "Unknown Theme"
+#~ msgstr "Tuntematon teema"
+
+#~ msgid "Clipboard: Sync"
+#~ msgstr "Leikepöytä: tahdistus"
+
+#~ msgid "Discovery & Pairing"
+#~ msgstr "Löytäminen ja paritus"
+
+#~ msgid "Find My Device"
+#~ msgstr "Etsi laite"
+
+#~ msgid "Integration with Siri Shortcuts"
+#~ msgstr "Eheytys Sirin pikanäppäimiin"
+
+#~ msgid "Integration with the system share sheet is in development"
+#~ msgstr "Eheytys järjestelmän tyylisivuun on työn alla"
+
+#~ msgid "Internationalization & Localization"
+#~ msgstr "Kansainvälistäminen ja kotoistaminen"
+
+#~ msgid "Keyboard: Control Remote"
+#~ msgstr "Näppäimistö: etähallinta"
+
+#~ msgid "Lock Screen: Control Remote"
+#~ msgstr "Lukitusnäyttö: etähallinta"
+
+#~ msgid "MPRIS: Control Remote Media & Respond"
+#~ msgstr "MPRIS: etähallitse mediaa ja reagoi"
+
+#~ msgid "May not work with KDE Connect for Windows"
+#~ msgstr "Ei ehkä toimi Windowsin KDE Connectin kanssa"
+
+#, fuzzy
+#~ msgid "Maybe through URL Scheme and integration with Siri Shortcuts"
+#~ msgstr "Maybe through URL Scheme and integration with Siri Shortcuts"
+
+#~ msgid "Mouse: Control Remote"
+#~ msgstr "Hiiri: etähallinta"
+
+#~ msgid "Notification: Receive from Others"
+#~ msgstr "Ilmoitus: vastaanota muilta"
+
+#, fuzzy
+#~ msgid "Notification: Retrieve by Others"
+#~ msgstr "Notification: Retrieve by Others"
+
+#~ msgid "Plasma Bigscreen"
+#~ msgstr "Plasma Bigscreen"
+
+#~ msgid "Run Command: Request"
+#~ msgstr "Suorita komento: pyyntö"
+
+#~ msgid "Run Command: Respond"
+#~ msgstr "Suorita komento: vastaa"
+
+#~ msgid "SFTP: Access Remote & Initiate File Server"
+#~ msgstr "SFTP: käytä etätiedostopalvelinta"
+
+#, fuzzy
+#~ msgid "Screensaver: Inhibit Remote"
+#~ msgstr "Screensaver: Inhibit Remote"
+
+#~ msgid "System Volume: Control Remote & Respond"
+#~ msgstr "Järjestelmän äänenvoimakkuus: säädä etänä ja reagoi"
+
+#~ msgid "Take Photo: Respond"
+#~ msgstr "Ota kuva: reagoi"
+
+#~ msgid "Trusted Networks"
+#~ msgstr "Luotetut verkot"
