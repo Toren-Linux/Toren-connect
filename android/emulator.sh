@@ -7,7 +7,7 @@ apk=$1 bin=$2 app=io.github.toren_linux.connect.test
 mkdir -p shots
 home=$(mktemp -d) run=$(mktemp -d)
 # a session bus of its own, to see what the service tells the desktop
-{ read -r DBUS_SESSION_BUS_ADDRESS; read -r bus; } < <(dbus-daemon --session --fork --print-address --print-pid)
+{ read -r DBUS_SESSION_BUS_ADDRESS; read -r bus; } < <(dbus-daemon --session --fork --print-address=1 --print-pid=1)
 export DBUS_SESSION_BUS_ADDRESS
 pc() { HOME=$home XDG_RUNTIME_DIR=$run "$bin" "$@"; }
 is() { pc list --json | jq -e ".[0] | $1" > /dev/null; }
