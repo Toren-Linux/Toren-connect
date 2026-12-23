@@ -205,6 +205,11 @@ impl Core {
                 let keep = l.route.name() != route.name();
                 if !keep {
                     l.stop.notify_one();
+                    // Phones reconnect in the middle of pairing. Over Wi-Fi the
+                    // new connection proved the same key, so go on there.
+                    if let (Route::Wifi(_), Some(p)) = (&route, d.pairing.as_mut().filter(|p| p.link == l.id)) {
+                        p.link = link;
+                    }
                 }
                 keep
             });
@@ -277,6 +282,7 @@ impl Core {
             // Tell a phone that still thinks it is paired. Not when it is paired
             // over Wi-Fi only: that would undo the pairing there.
             if !s.store.devices.contains_key(&peer.id) {
+                eprintln!("{} sent {} but is not paired", peer.name, packet::clean_name(&p.kind).unwrap_or_default());
                 answer(&s, &peer.id, link, false);
             }
             return;
@@ -337,6 +343,18 @@ impl Core {
         let l = d.links.iter().find(|l| l.id == link).context("gone")?;
         let trusted = s.trusts(&peer.id, &d.cert, &l.route);
         let same = d.pairing.as_ref().filter(|p| p.link == link).map(|p| p.ours);
+        let state = match same {
+            Some(true) => "we asked",
+            Some(false) => "it asked",
+            None if trusted => "paired",
+            None => "not paired",
+        };
+        let says = match (p.flag("pair"), p.number("timestamp").is_some()) {
+            (true, true) => "asks to pair",
+            (true, false) => "says yes",
+            _ => "says no",
+        };
+        eprintln!("{} {says} ({state})", peer.name);
         if !p.flag("pair") {
             if same.is_some() {
                 self.end_pairing(&mut s, &peer.id, "The device said no");
@@ -367,20 +385,20 @@ impl Core {
         }
         self.begin(&mut s, &peer.id, Pairing { ours: false, link, code: code.clone() }, 25);
         drop(s);
-        self.tell(&format!("{} wants to pair", peer.name), &format!("Code {code}. To answer, run: toren-connect pair"));
+        self.ask_person(peer, code);
         Ok(())
     }
 
     fn begin(self: &Arc<Self>, s: &mut State, id: &str, pairing: Pairing, seconds: u64) {
         let Some(d) = s.here.get_mut(id) else { return };
-        let (link, code) = (pairing.link, pairing.code.clone());
+        let code = pairing.code.clone();
         d.pairing = Some(pairing);
         d.note = None;
         let (core, id) = (self.clone(), id.to_string());
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_secs(seconds)).await;
             let mut s = core.state();
-            let still = s.here.get(&id).and_then(|d| d.pairing.as_ref()).is_some_and(|p| p.link == link && p.code == code);
+            let still = s.here.get(&id).and_then(|d| d.pairing.as_ref()).is_some_and(|p| p.code == code);
             if still {
                 core.end_pairing(&mut s, &id, "Nobody answered in time");
                 drop(s);
@@ -404,6 +422,7 @@ impl Core {
         let old = s.store.devices.get(id).and_then(|p| p.bluetooth.clone());
         let bluetooth = if let Route::Bluetooth(address, _) = &l.route { Some(address.clone()) } else { old };
         let p = Paired { name: d.peer.name.clone(), kind: d.peer.kind.clone(), cert: d.cert.clone(), bluetooth };
+        eprintln!("{} is paired", p.name);
         s.store.devices.insert(id.into(), p);
         s.store.save()
     }
@@ -501,6 +520,33 @@ impl Core {
                 copy(file, &mut s, meta.len(), progress).await
             }
         }
+    }
+
+    /// A notification with the code and two buttons. Closing it answers nothing;
+    /// the request then runs out by itself.
+    fn ask_person(self: &Arc<Self>, peer: &Peer, code: String) {
+        if !self.cfg.notify {
+            return;
+        }
+        let child = tokio::process::Command::new("notify-send")
+            .args(["-a", "Toren Connect", "-i", "phone", "-u", "critical", "-t", "25000", "-A", "yes=Pair", "-A", "no=No", "--"])
+            .args([format!("{} wants to pair", peer.name), format!("Pair only if the phone shows this code: {code}")])
+            .stdout(std::process::Stdio::piped())
+            .kill_on_drop(true)
+            .spawn();
+        let Ok(child) = child else { return };
+        let (core, id) = (self.clone(), peer.id.clone());
+        tokio::spawn(async move {
+            let Ok(Ok(out)) = timeout(Duration::from_secs(26), child.wait_with_output()).await else { return };
+            let yes = match out.stdout.trim_ascii() {
+                b"yes" => true,
+                b"no" => false,
+                _ => return,
+            };
+            if let Err(e) = core.answer(&id, &code, yes) {
+                core.tell("Not paired", &format!("{e:#}. Try again from the phone."));
+            }
+        });
     }
 
     /// Show a message on the desktop.

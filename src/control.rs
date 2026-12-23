@@ -53,6 +53,19 @@ async fn client(core: &Arc<Core>, s: UnixStream) -> Result<()> {
                     }
                 }
             }
+            // the list now, and again after every change
+            Some("watch") => {
+                let mut changes = core.changes();
+                loop {
+                    changes.borrow_and_update();
+                    w.write_all(format!("{}\n", json!({ "devices": core.list() })).as_bytes()).await?;
+                    tokio::select! {
+                        r = changes.changed() => r?,
+                        // a watcher says nothing more; this is it leaving
+                        _ = lines.next_line() => return Ok(()),
+                    }
+                }
+            }
             _ => handle(core, &q).await,
         };
         let answer = answer.unwrap_or_else(|e| json!({ "error": format!("{e:#}") }));

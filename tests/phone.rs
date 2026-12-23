@@ -161,6 +161,21 @@ async fn a_phone_pairs_reports_its_battery_and_sends_a_file() {
 }
 
 #[tokio::test]
+async fn pairing_goes_on_when_the_phone_reconnects() {
+    let pc = pc("pc", vec![]).await;
+    let me = Me::create("Phone").unwrap();
+    let mut old = Phone::connect(&me, &pc).await.unwrap();
+    old.say("kdeconnect.pair", json!({ "pair": true, "timestamp": now().as_secs() })).await;
+    let d = pc.until(&me.id, "asked", |d| d["pairing"] == "asks").await;
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let mut new = Phone::connect(&me, &pc).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    pc.core.answer(&me.id, d["code"].as_str().unwrap(), true).unwrap();
+    assert!(new.hear().await.flag("pair"));
+    assert_eq!(pc.device(&me.id)["connected"], json!(["wifi"]));
+}
+
+#[tokio::test]
 async fn a_stranger_can_only_ask_to_pair() {
     let pc = pc("pc", vec![]).await;
     let me = Me::create("Stranger").unwrap();
