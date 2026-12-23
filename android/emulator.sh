@@ -3,15 +3,20 @@
 # Pictures of the screens end up in shots/.
 #   emulator.sh APP.apk TOREN-CONNECT
 set -euo pipefail
-apk=$1 pc=$2 app=io.github.toren_linux.connect.test
+apk=$1 bin=$2 app=io.github.toren_linux.connect.test
 mkdir -p shots
-export HOME=$(mktemp -d) XDG_RUNTIME_DIR=$(mktemp -d)
+home=$(mktemp -d) run=$(mktemp -d)
+# a session bus of its own, to see what the service tells the desktop
+{ read -r DBUS_SESSION_BUS_ADDRESS; read -r bus; } < <(dbus-daemon --session --fork --print-address --print-pid)
+export DBUS_SESSION_BUS_ADDRESS
+pc() { HOME=$home XDG_RUNTIME_DIR=$run "$bin" "$@"; }
+is() { pc list --json | jq -e ".[0] | $1" > /dev/null; }
 fail() {
 	echo "FAILED: $1"
 	adb exec-out screencap -p > shots/failed.png || true
 	adb logcat -d | grep -iE 'toren|AndroidRuntime|link|bluetooth' | tail -80 || true
 	cat pc.log
-	"$pc" list || true
+	pc list || true
 	exit 1
 }
 shot() { sleep 2; adb exec-out screencap -p > "shots/$1.png"; }
@@ -29,9 +34,16 @@ tap() {
 	done
 	fail "no button \"$1\""
 }
-"$pc" daemon > pc.log 2>&1 &
+HOME=$home XDG_RUNTIME_DIR=$run "$bin" daemon > pc.log 2>&1 &
+dbus-monitor "interface='org.freedesktop.Notifications'" > desktop.log 2>&1 &
+# the desktop is told something with this text
+told() {
+	for _ in $(seq 15); do grep -qF "$1" desktop.log && return; sleep 1; done
+	cat desktop.log
+	fail "the desktop was not told: $1"
+}
 # nothing may stay behind: the caller waits for everything that holds its output
-trap 'kill $(jobs -p) 2> /dev/null' EXIT
+trap 'kill $(jobs -p) $bus 2> /dev/null' EXIT
 # The computer calls the phone back, and it has the first port itself. So keep
 # that port busy in the emulator; the app takes the next, and that is forwarded.
 adb install -g "$apk"
@@ -45,7 +57,7 @@ adb shell cmd notification allow_listener $app/io.github.toren_linux.connect.Not
 adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 shot 1-welcome
 # what the QR code says; it works as long as the asker stays
-python3 -u - > qr.txt <<'PY' &
+XDG_RUNTIME_DIR=$run python3 -u - > qr.txt <<'PY' &
 import os, socket
 s = socket.socket(socket.AF_UNIX)
 s.connect(os.environ["XDG_RUNTIME_DIR"] + "/toren-connect.sock")
@@ -60,27 +72,37 @@ link="torenconnect://pair$(echo "$link" | sed -E 's/&a=[^&]*/\&a=10.0.2.2/')"
 adb shell "am start -W -a android.intent.action.VIEW -d '$link'"
 shot 2-scan
 tap Connect
-is() { "$pc" list --json | jq -e ".[0] | $1" > /dev/null; }
 for _ in $(seq 40); do is '.paired and (.connected | length > 0) and .battery != null' && break; sleep 1; done
 is '.paired and (.connected | length > 0) and .battery != null' || fail "not paired"
 shot 3-connected
 
 # a file each way
-head -c 300000 /dev/urandom > "$HOME/from pc.bin"
-"$pc" send "$HOME/from pc.bin" || fail "sending to the phone"
+head -c 300000 /dev/urandom > "$home/from pc.bin"
+pc send "$home/from pc.bin" || fail "sending to the phone"
 for i in $(seq 15); do adb shell ls /sdcard/Download | grep -q 'from pc.bin' && break; sleep 1; done
-adb pull "/sdcard/Download/from pc.bin" got.bin && cmp got.bin "$HOME/from pc.bin" || fail "the file on the phone is different"
+adb pull "/sdcard/Download/from pc.bin" got.bin && cmp got.bin "$home/from pc.bin" || fail "the file on the phone is different"
 adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'https://example.org/x' -n $app/io.github.toren_linux.connect.ShareActivity"
 sleep 2
 grep -q 'a link from' pc.log || fail "sharing a link"
 
 # a notification of another app, and its icon
 adb shell "cmd notification post -t 'Ana' chat 'hello from the phone'" > /dev/null
+told 'hello from the phone'
 shot 4-notification
+# a call, with its number, and the end of it
+adb emu gsm call 5551234
+told 'Call on'
+told '5551234'
+adb emu gsm cancel 5551234
+told 'Missed call on'
 tap Slideshow
 shot 5-slides
 adb shell input keyevent KEYCODE_BACK
-"$pc" ring; shot 6-ring; "$pc" ring
+pc ring
+sleep 1
+adb shell dumpsys notification | grep -q 'looking for this phone' || fail "it does not ring"
+shot 6-ring
+pc ring
 adb shell input swipe 500 1600 500 400 300; shot 7-switches
 
 # it finds the computer again by itself after a restart

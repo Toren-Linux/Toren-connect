@@ -61,7 +61,7 @@ struct Welcome: View {
     var body: some View {
         Section("Connect your computer") {
             Label("On the computer, open Settings and then Phone.", systemImage: "1.circle.fill")
-            Label("Click “Show QR code”.", systemImage: "2.circle.fill")
+            Label("Turn on “Connect to phones”, then click “Show code”.", systemImage: "2.circle.fill")
             Label("Point the camera at the code and open the link.", systemImage: "3.circle.fill")
         }
     }

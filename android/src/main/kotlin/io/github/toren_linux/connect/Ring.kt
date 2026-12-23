@@ -5,45 +5,73 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
-/** Rings loudly, also when the phone is silent, so it can be found. */
+/** Rings loudly, also when the phone is silent, so it can be found. Main thread only. */
 object Ring {
     private val main = Handler(Looper.getMainLooper())
-    private var player: MediaPlayer? = null
+    private var silence: (() -> Unit)? = null
     private var volume = 0
+    var ringing by mutableStateOf(false)
+        private set
 
     fun toggle(c: Context) {
-        main.post { if (player == null) start(c) else stop(c) }
+        main.post { if (ringing) stop(c) else start(c) }
     }
 
     private fun start(c: Context) {
         val audio = c.getSystemService(AudioManager::class.java)
-        val p = MediaPlayer()
-        try {
-            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
-            p.setDataSource(c, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE))
-            p.isLooping = true
-            p.prepare()
-        } catch (e: Exception) {
-            Log.e("ring", "no sound to play", e)
-            p.release()
-            return
-        }
         volume = audio.getStreamVolume(AudioManager.STREAM_ALARM)
         audio.setStreamVolume(AudioManager.STREAM_ALARM, audio.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
-        p.start()
-        player = p
+        ringing = true
         Alerts.ring(c)
-        main.postDelayed({ if (player === p) stop(c) }, 60_000)
+        silence = sound(c, RingtoneManager.TYPE_ALARM) ?: sound(c, RingtoneManager.TYPE_RINGTONE) ?: tone()
+        c.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0))
+        main.postAtTime({ stop(c) }, this, android.os.SystemClock.uptimeMillis() + 60_000)
+    }
+
+    /** Plays a sound of the phone until it is told to stop. Null when there is none. */
+    private fun sound(c: Context, kind: Int): (() -> Unit)? {
+        val uri = RingtoneManager.getActualDefaultRingtoneUri(c, kind) ?: return null
+        val p = MediaPlayer()
+        return try {
+            p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
+            p.setDataSource(c, uri)
+            p.isLooping = true
+            p.prepare()
+            p.start();
+            { p.release() }
+        } catch (e: Exception) {
+            Log.w("ring", "cannot play $uri", e)
+            p.release()
+            null
+        }
+    }
+
+    private fun tone(): (() -> Unit)? = try {
+        val t = ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME)
+        t.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK);
+        { t.release() }
+    } catch (e: RuntimeException) {
+        Log.w("ring", "no sound at all", e)
+        null
     }
 
     fun stop(c: Context) {
-        val p = player ?: return
-        player = null
-        p.release()
+        if (!ringing) return
+        ringing = false
+        main.removeCallbacksAndMessages(this)
+        silence?.invoke()
+        silence = null
+        c.getSystemService(Vibrator::class.java)?.cancel()
         c.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, volume, 0)
         Alerts.ringDone(c)
     }

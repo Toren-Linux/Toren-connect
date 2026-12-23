@@ -72,10 +72,15 @@ fun Home(visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Pic(R.drawable.ic_launcher_foreground, modifier = Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                Icon(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), tint = MaterialTheme.colorScheme.onPrimary)
                 Text("Toren Connect", Modifier.padding(start = 14.dp), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             }
             Link.problem?.let { Card(MaterialTheme.colorScheme.errorContainer) { Text("The connection could not start: $it") } }
+            if (Ring.ringing) Card(MaterialTheme.colorScheme.errorContainer) {
+                val context = LocalContext.current
+                Text("Your computer is looking for this phone", style = MaterialTheme.typography.titleLarge)
+                Button({ Ring.stop(context) }, Modifier.padding(top = 12.dp)) { Text("Found it") }
+            }
             for (c in near) if (c.pairing == "asks") Asks(c)
             if (paired.isEmpty()) Welcome()
             for (c in paired) One(c, visits, onFiles, onSlides, onAllow)
@@ -90,7 +95,7 @@ fun Home(visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit,
 private fun Welcome() = Card {
     Text("Connect your computer", style = MaterialTheme.typography.titleLarge)
     Spacer(Modifier.height(12.dp))
-    listOf("On the computer, open Settings and then Phone.", "Click “Show QR code”.", "Point this phone's camera at the code and open the link.").forEachIndexed { i, t ->
+    listOf("On the computer, open Settings and then Phone.", "Turn on “Connect to phones”, then click “Show code”.", "Point this phone's camera at the code and open the link.").forEachIndexed { i, t ->
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
                 Text("${i + 1}", color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
