@@ -3,7 +3,7 @@
 
 use crate::core::Core;
 use crate::desktop::web_link;
-use crate::{lan, packet};
+use crate::{invite, lan, packet};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::os::unix::fs::PermissionsExt;
@@ -54,6 +54,26 @@ async fn client(core: &Arc<Core>, s: UnixStream) -> Result<()> {
                     }
                 }
             }
+            // a QR code, for as long as the asker stays
+            Some("invite") => match core.invite().and_then(|o| Ok((invite::squares(&o.link)?, o))) {
+                Ok((rows, offer)) => {
+                    w.write_all(format!("{}\n", json!({ "link": offer.link, "rows": rows, "seconds": invite::LASTS.as_secs() })).as_bytes()).await?;
+                    let r = tokio::select! {
+                        r = tokio::time::timeout(invite::LASTS, offer.used) => r,
+                        _ = lines.next_line() => {
+                            core.end_invite(&offer.secret);
+                            return Ok(());
+                        }
+                    };
+                    core.end_invite(&offer.secret);
+                    match r {
+                        Ok(Ok(name)) => Ok(json!({ "paired": name })),
+                        Ok(Err(_)) => Err(anyhow::anyhow!("a newer code replaced this one")),
+                        Err(_) => Err(anyhow::anyhow!("the code has expired")),
+                    }
+                }
+                Err(e) => Err(e),
+            },
             // the list now, and again after every change
             Some("watch") => {
                 let mut changes = core.changes();
@@ -114,8 +134,13 @@ impl Client {
     }
 
     /// Ask, and pass any progress to `sent` until the answer comes.
-    pub async fn ask(&mut self, q: Value, mut sent: impl FnMut(u64)) -> Result<Value> {
+    pub async fn ask(&mut self, q: Value, sent: impl FnMut(u64)) -> Result<Value> {
         self.w.write_all(format!("{q}\n").as_bytes()).await?;
+        self.next(sent).await
+    }
+
+    /// The next answer to a question that has more than one.
+    pub async fn next(&mut self, mut sent: impl FnMut(u64)) -> Result<Value> {
         loop {
             let line = self.lines.next_line().await?.context("toren-connect stopped")?;
             let v: Value = serde_json::from_str(&line)?;

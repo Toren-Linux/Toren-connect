@@ -7,6 +7,7 @@ pub mod core;
 pub mod desktop;
 pub mod files;
 pub mod identity;
+pub mod invite;
 pub mod lan;
 pub mod mux;
 pub mod packet;

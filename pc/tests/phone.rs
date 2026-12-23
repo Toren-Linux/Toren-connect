@@ -10,6 +10,7 @@ use tokio::sync::watch;
 use toren_connect::core::Core;
 use toren_connect::desktop::Job;
 use toren_connect::identity::{Me, check_code};
+use toren_connect::invite;
 use toren_connect::packet::{now, read_line};
 use toren_connect::bluetooth;
 
@@ -325,4 +326,42 @@ async fn low_battery_is_told_once_and_the_signal_is_shown() {
         assert!(matches!(job(&mut jobs).await, Job::Say { .. }));
     }
     assert!(jobs.try_recv().is_err());
+}
+
+#[tokio::test]
+async fn a_scanned_code_pairs_once_without_questions() {
+    let pc = pc("pc", vec![]).await;
+    let me = Me::create("Phone").unwrap();
+    let offer = pc.core.invite().unwrap();
+    let time = now().as_secs() as i64;
+    let ask = |secret: &[u8], cert: &[u8]| json!({ "pair": true, "timestamp": time, "proof": invite::proof(secret, cert, &pc.core.me.cert, time) });
+
+    // someone who did not see the code only gets to ask
+    let other = Me::create("Other").unwrap();
+    let mut stranger = Phone::connect(&other, &pc).await.unwrap();
+    stranger.say("kdeconnect.pair", ask(&[7; 16], &other.cert)).await;
+    let d = pc.until(&other.id, "asked", |d| d["pairing"] == "asks").await;
+    assert_eq!(d["paired"], false);
+    // and a proof made for another phone does not help
+    let third = Me::create("Third").unwrap();
+    let mut thief = Phone::connect(&third, &pc).await.unwrap();
+    thief.say("kdeconnect.pair", ask(&offer.secret, &me.cert)).await;
+    pc.until(&third.id, "asked", |d| d["pairing"] == "asks").await;
+
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    phone.say("kdeconnect.pair", ask(&offer.secret, &me.cert)).await;
+    let yes = phone.hear().await;
+    assert!(yes.flag("pair") && yes.number("timestamp").is_none());
+    assert_eq!(pc.until(&me.id, "paired", |d| d["paired"] == true).await["pairing"], json!(null));
+    assert_eq!(offer.used.await.unwrap(), "Phone");
+
+    // the code is used up
+    let late = Me::create("Late").unwrap();
+    let mut phone = Phone::connect(&late, &pc).await.unwrap();
+    phone.say("kdeconnect.pair", ask(&offer.secret, &late.cert)).await;
+    assert_eq!(pc.until(&late.id, "asked", |d| d["pairing"] == "asks").await["paired"], false);
+    // and one that was taken off the screen does not work either
+    let gone = pc.core.invite().unwrap();
+    pc.core.end_invite(&gone.secret);
+    assert!(gone.used.await.is_err());
 }

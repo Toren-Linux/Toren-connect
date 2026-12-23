@@ -2,7 +2,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
-use toren_connect::{Config, bluetooth, control, core::Core, desktop, lan};
+use toren_connect::{Config, bluetooth, control, core::Core, desktop, invite, lan};
 
 const HELP: &str = "toren-connect: your phone and this computer, together
 
@@ -10,6 +10,7 @@ Usage:
   toren-connect daemon                run the service
   toren-connect list [--json]         the devices, and the phone's battery
   toren-connect pair [DEVICE]         pair a device, or answer one that asks
+  toren-connect qr                    pair by scanning a code with the phone
   toren-connect unpair [DEVICE]       forget a device
   toren-connect send [--to DEVICE] FILE|LINK...
   toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
@@ -55,6 +56,7 @@ async fn command(args: &[String]) -> Result<()> {
         ["send", files @ ..] if !files.is_empty() && !files[0].starts_with('-') => send(None, files).await,
         ["text", "--to", d, t] => tell(Some(d), json!({ "do": "text", "text": t }), "Sent to").await,
         ["text", t] if !t.starts_with("--") => tell(None, json!({ "do": "text", "text": t }), "Sent to").await,
+        ["qr"] => qr().await,
         ["ring"] => tell(None, json!({ "do": "ring" }), "Ringing").await,
         ["ring", d] if !d.starts_with('-') => tell(Some(d), json!({ "do": "ring" }), "Ringing").await,
         ["ping"] => tell(None, json!({ "do": "ping" }), "Ping sent to").await,
@@ -222,6 +224,16 @@ async fn unpair(name: Option<&str>) -> Result<()> {
     let d = choose(&all, name, |d| d["paired"] == true, "no such paired device")?;
     c.ask(json!({ "do": "unpair", "id": d["id"] }), |_| {}).await?;
     println!("{} is no longer paired.", word(&d["name"]));
+    Ok(())
+}
+
+async fn qr() -> Result<()> {
+    let mut c = connect().await?;
+    let v = c.ask(json!({ "do": "invite" }), |_| {}).await?;
+    let rows: Vec<String> = v["rows"].as_array().into_iter().flatten().filter_map(Value::as_str).map(String::from).collect();
+    println!("{}\nScan this with the phone's camera. It works once, for {} minutes.\nDo not share it: it lets a phone pair with this computer.", invite::draw(&rows), v["seconds"].as_u64().unwrap_or(0) / 60);
+    let v = c.next(|_| {}).await?;
+    println!("Paired with {}.", word(&v["paired"]));
     Ok(())
 }
 

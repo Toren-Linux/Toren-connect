@@ -4,6 +4,7 @@ use crate::Config;
 use crate::identity::{Me, Paired, Store, check_code};
 use crate::mux::Mux;
 use crate::desktop::{Fetch, Job, Note, plain, web_link};
+use crate::invite::{self, Invite, Offer};
 use crate::packet::{self, BATTERY, CLIPBOARD, MAX_PAIRED, MAX_UNPAIRED, PAIR, Packet, Peer, SHARE};
 use crate::{files, lan};
 use anyhow::{Context, Result, anyhow, bail};
@@ -75,6 +76,8 @@ struct State {
     store: Store,
     here: HashMap<String, Device>,
     next: u64,
+    /// A QR code on the screen.
+    invite: Option<Invite>,
 }
 
 impl State {
@@ -130,7 +133,7 @@ impl Core {
             me,
             lan: OnceLock::new(),
             look: Notify::new(),
-            state: Mutex::new(State { store, here: HashMap::new(), next: 0 }),
+            state: Mutex::new(State { store, here: HashMap::new(), next: 0, invite: None }),
             changed: watch::channel(0).0,
             receiving: Arc::new(Semaphore::new(16)),
             jobs,
@@ -454,6 +457,23 @@ impl Core {
             }
             return Ok(());
         }
+        // It scanned our QR code and proves it. Only over Wi-Fi, where it has
+        // also proven its key.
+        if let (Some(proof), Some(time), Route::Wifi(_)) = (p.text("proof"), p.number("timestamp"), &l.route) {
+            let good = |i: &Invite| i.until > Instant::now() && invite::proves(proof, &i.secret, &d.cert, &self.me.cert, time);
+            if s.invite.as_ref().is_some_and(good) {
+                if !answer(&s, &peer.id, link, true) {
+                    bail!("it scanned the code, but does not answer");
+                }
+                eprintln!("{} scanned the code", peer.name);
+                self.paired(&mut s, &peer.id, link)?;
+                if let Some(i) = s.invite.take() {
+                    let _ = i.used.send(peer.name.clone());
+                }
+                return Ok(());
+            }
+            eprintln!("{} shows an old or wrong code", peer.name);
+        }
         match same {
             // A yes carries no time. With one it is a question of its own, and
             // the device now waits for our yes.
@@ -629,6 +649,20 @@ impl Core {
                 tx.send(p.line()).await.map_err(|_| gone())?;
                 copy(file, &mut s, meta.len(), progress).await
             }
+        }
+    }
+
+    /// A new QR code. An older one stops working.
+    pub fn invite(&self) -> Result<Offer> {
+        let (invite, offer) = invite::new(&self.me, &invite::addresses())?;
+        self.state().invite = Some(invite);
+        Ok(offer)
+    }
+
+    pub fn end_invite(&self, secret: &[u8]) {
+        let mut s = self.state();
+        if s.invite.as_ref().is_some_and(|i| i.secret == secret) {
+            s.invite = None;
         }
     }
 
