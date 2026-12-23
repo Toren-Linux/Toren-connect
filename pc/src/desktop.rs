@@ -123,7 +123,8 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
             let text = |k: &str| body.get(k).and_then(|t| t.as_str()).map(|t| plain(t, 60)).filter(|t| !t.is_empty());
             let who = text("contactName").or_else(|| text("phoneNumber")).unwrap_or_else(|| "Unknown number".into());
             let event = text("event").unwrap_or_default();
-            if body.get("isCancel") == Some(&true.into()) {
+            // answered on the phone, or over
+            if event == "talking" || body.get("isCancel") == Some(&true.into()) {
                 if let Some(n) = old {
                     lock(on_screen).remove(&n);
                     bus.call_method(Some(NAME), PATH, Some(NAME), "CloseNotification", &(n,)).await?;
