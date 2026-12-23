@@ -1,0 +1,227 @@
+use anyhow::{Context, Result, bail};
+use serde_json::{Value, json};
+use std::io::{IsTerminal, Write};
+use std::time::{Duration, Instant};
+use toren_connect::{Config, bluetooth, control, core::Core, lan};
+
+const HELP: &str = "toren-connect: your phone and this computer, together
+
+Usage:
+  toren-connect daemon                run the service
+  toren-connect list [--json]         the devices, and the phone's battery
+  toren-connect pair [DEVICE]         pair a device, or answer one that asks
+  toren-connect unpair [DEVICE]       forget a device
+  toren-connect send [--to DEVICE] FILE...
+  toren-connect --version
+
+DEVICE is a name or an id, and can be left out when there is only one.
+The phone needs the KDE Connect app.
+";
+
+const NOTHING_FOUND: &str = "No device found.
+  - Open the KDE Connect app on the phone, and use the same Wi-Fi as this computer.
+  - Or turn on Bluetooth in the app's settings, and pair the phone in this computer's Bluetooth settings.
+  - A firewall may be in the way. On Toren: sudo toren firewall allow kdeconnect";
+
+fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let run = tokio::runtime::Builder::new_current_thread().enable_all().max_blocking_threads(4).build().map_err(Into::into).and_then(|rt| {
+        let r = rt.block_on(command(&args));
+        // do not wait for a terminal that is still being read
+        rt.shutdown_background();
+        r
+    });
+    if let Err(e) = run {
+        eprintln!("toren-connect: {e:#}");
+        std::process::exit(1);
+    }
+}
+
+async fn command(args: &[String]) -> Result<()> {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        ["daemon"] => daemon().await,
+        ["list"] => list(false).await,
+        ["list", "--json"] => list(true).await,
+        ["pair"] => pair(None).await,
+        ["pair", d] if !d.starts_with('-') => pair(Some(d)).await,
+        ["unpair"] => unpair(None).await,
+        ["unpair", d] if !d.starts_with('-') => unpair(Some(d)).await,
+        ["send", "--to", d, files @ ..] if !files.is_empty() => send(Some(d), files).await,
+        ["send", files @ ..] if !files.is_empty() && !files[0].starts_with('-') => send(None, files).await,
+        ["--version"] => {
+            println!("toren-connect {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        ["--help" | "-h" | "help"] | [] => {
+            print!("{HELP}");
+            Ok(())
+        }
+        _ => bail!("I don't know that command. Try: toren-connect --help"),
+    }
+}
+
+async fn daemon() -> Result<()> {
+    let core = Core::new(Config::from_env()?)?;
+    let serving = tokio::spawn(control::serve(core.clone()));
+    // a second service stops here, before it takes any port
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    if serving.is_finished() {
+        return serving.await?;
+    }
+    lan::start(&core).await?;
+    if core.cfg.bluetooth {
+        tokio::spawn(bluetooth::run(core.clone()));
+    }
+    eprintln!("ready as {}", core.me.name);
+    serving.await?
+}
+
+async fn connect() -> Result<control::Client> {
+    control::Client::connect(&Config::from_env()?.socket).await
+}
+
+async fn devices(c: &mut control::Client) -> Result<Vec<Value>> {
+    let mut v = c.ask(json!({ "do": "list" }), |_| {}).await?;
+    Ok(v["devices"].as_array_mut().map(std::mem::take).unwrap_or_default())
+}
+
+fn word(v: &Value) -> &str {
+    v.as_str().unwrap_or_default()
+}
+
+fn has(v: &Value) -> bool {
+    v.as_array().is_some_and(|a| !a.is_empty())
+}
+
+/// The one device meant, out of those that fit.
+fn choose<'a>(all: &'a [Value], name: Option<&str>, fits: impl Fn(&Value) -> bool, none: &str) -> Result<&'a Value> {
+    let named = |d: &&Value| name.is_none_or(|n| word(&d["id"]) == n || word(&d["name"]).eq_ignore_ascii_case(n));
+    let found: Vec<&Value> = all.iter().filter(|d| fits(d)).filter(named).collect();
+    match found.as_slice() {
+        [one] => Ok(one),
+        [] => bail!("{none}"),
+        many => {
+            let names: Vec<String> = many.iter().map(|d| format!("  {}  {}", word(&d["id"]), word(&d["name"]))).collect();
+            bail!("which one? Give its name or id:\n{}", names.join("\n"))
+        }
+    }
+}
+
+async fn list(as_json: bool) -> Result<()> {
+    let mut c = connect().await?;
+    let all = devices(&mut c).await?;
+    if as_json {
+        println!("{}", Value::from(all));
+        return Ok(());
+    }
+    if all.is_empty() {
+        println!("No devices yet. To add your phone: toren-connect pair");
+    }
+    for d in &all {
+        let over = |k: &str| d[k].as_array().into_iter().flatten().map(|r| if r == "wifi" { "Wi-Fi" } else { "Bluetooth" }).collect::<Vec<_>>().join(" and ");
+        let state = match (d["paired"] == true, has(&d["connected"])) {
+            _ if d["pairing"] == "asks" => format!("wants to pair, code {}", word(&d["code"])),
+            (true, true) => format!("connected over {}", over("connected")),
+            (true, false) if has(&d["not_paired_over"]) => "paired, but not over Bluetooth yet".into(),
+            (true, false) => "paired, not here".into(),
+            (false, _) => "not paired".into(),
+        };
+        let battery = d["battery"]["charge"].as_i64().map(|b| format!(", battery {b}%{}", if d["battery"]["charging"] == true { ", charging" } else { "" }));
+        println!("{}: {state}{}", word(&d["name"]), battery.unwrap_or_default());
+    }
+    Ok(())
+}
+
+async fn pair(name: Option<&str>) -> Result<()> {
+    let mut c = connect().await?;
+    c.ask(json!({ "do": "look" }), |_| {}).await?;
+    let start = Instant::now();
+    let wants = |d: &Value| d["pairing"] == "asks" || has(&d["not_paired_over"]);
+    println!("Looking for devices...");
+    let device = loop {
+        let all = devices(&mut c).await?;
+        let asks: Vec<Value> = all.iter().filter(|d| d["pairing"] == "asks").cloned().collect();
+        if let Ok(d) = choose(&asks, name, |_| true, "") {
+            break d.clone();
+        }
+        // a moment for every device to appear, so the first is not taken for the only one
+        if start.elapsed() > Duration::from_secs(4) && all.iter().any(wants) {
+            match choose(&all, name, wants, "") {
+                Ok(d) => break d.clone(),
+                Err(e) if name.is_none() => return Err(e),
+                Err(_) => {}
+            }
+        }
+        if start.elapsed() > Duration::from_secs(40) {
+            bail!("{NOTHING_FOUND}");
+        }
+        tokio::time::sleep(Duration::from_millis(400)).await;
+    };
+    let (id, name) = (word(&device["id"]).to_string(), word(&device["name"]).to_string());
+    if device["pairing"] == "asks" {
+        let code = word(&device["code"]);
+        println!("{name} wants to pair. Its code is {code}");
+        let yes = yes_or_no("Does the phone show the same code? [y/N] ").await?;
+        c.ask(json!({ "do": "answer", "id": id, "code": code, "yes": yes }), |_| {}).await?;
+        println!("{}", if yes { "Paired." } else { "Not paired." });
+        return Ok(());
+    }
+    let v = c.ask(json!({ "do": "ask", "id": id }), |_| {}).await?;
+    println!("Code {}\nIf {name} shows the same code, accept there.", word(&v["code"]));
+    loop {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let all = devices(&mut c).await?;
+        let d = all.iter().find(|d| word(&d["id"]) == id).context("the device disconnected")?;
+        if d["pairing"].is_null() {
+            if d["note"].is_string() {
+                bail!("not paired: {}", word(&d["note"]));
+            }
+            println!("Paired.");
+            return Ok(());
+        }
+    }
+}
+
+async fn yes_or_no(question: &str) -> Result<bool> {
+    if !std::io::stdin().is_terminal() {
+        bail!("run this in a terminal, to compare the codes");
+    }
+    print!("{question}");
+    std::io::stdout().flush()?;
+    let answer = tokio::task::spawn_blocking(|| {
+        let mut s = String::new();
+        std::io::stdin().read_line(&mut s).map(|_| s)
+    });
+    Ok(matches!(answer.await??.trim(), "y" | "Y" | "yes"))
+}
+
+async fn unpair(name: Option<&str>) -> Result<()> {
+    let mut c = connect().await?;
+    let all = devices(&mut c).await?;
+    let d = choose(&all, name, |d| d["paired"] == true, "no such paired device")?;
+    c.ask(json!({ "do": "unpair", "id": d["id"] }), |_| {}).await?;
+    println!("{} is no longer paired.", word(&d["name"]));
+    Ok(())
+}
+
+async fn send(name: Option<&str>, files: &[&str]) -> Result<()> {
+    let mut c = connect().await?;
+    let all = devices(&mut c).await?;
+    let d = choose(&all, name, |d| has(&d["connected"]), "no paired device is connected")?;
+    for f in files {
+        let path = std::fs::canonicalize(f).with_context(|| format!("cannot open {f}"))?;
+        let size = path.metadata()?.len().max(1);
+        let shows = std::io::stderr().is_terminal();
+        let q = json!({ "do": "send", "id": d["id"], "path": path.to_str().context("the file's name is not text")? });
+        c.ask(q, |n| {
+            if shows {
+                eprint!("\r{f}: {}%", n * 100 / size);
+            }
+        })
+        .await
+        .with_context(|| format!("cannot send {f}"))?;
+        println!("{}Sent {f} to {}", if shows { "\r" } else { "" }, word(&d["name"]));
+    }
+    Ok(())
+}

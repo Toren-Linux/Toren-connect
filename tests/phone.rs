@@ -1,0 +1,289 @@
+//! The service against a pretend phone.
+
+use serde_json::{Value, json};
+use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+use std::time::Duration;
+use tokio::io::AsyncWriteExt;
+use tokio::net::{TcpStream, UdpSocket};
+use tokio::sync::watch;
+use tokio_rustls::TlsStream;
+use toren_connect::core::Core;
+use toren_connect::identity::{Me, check_code};
+use toren_connect::packet::{Packet, now, read_line};
+use toren_connect::tls::{Role, secure};
+use toren_connect::{Config, bluetooth, lan};
+
+struct Pc {
+    core: Arc<Core>,
+    dir: tempfile::TempDir,
+}
+
+fn free_udp() -> u16 {
+    std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+}
+
+fn config(dir: &std::path::Path, name: &str, udp_port: u16, announce: Vec<SocketAddr>) -> Config {
+    Config {
+        data: dir.join("data"),
+        downloads: dir.join("Downloads"),
+        socket: dir.join("socket"),
+        name: name.into(),
+        bind: Ipv4Addr::LOCALHOST,
+        udp_port,
+        announce,
+        broadcast: false,
+        bluetooth: false,
+        notify: false,
+    }
+}
+
+async fn pc(name: &str, announce: Vec<SocketAddr>) -> Pc {
+    let dir = tempfile::tempdir().unwrap();
+    let core = Core::new(config(dir.path(), name, free_udp(), announce)).unwrap();
+    lan::start(&core).await.unwrap();
+    Pc { core, dir }
+}
+
+impl Pc {
+    fn device(&self, id: &str) -> Value {
+        self.core.list().as_array().unwrap().iter().find(|d| d["id"] == id).cloned().unwrap_or_default()
+    }
+
+    async fn until(&self, id: &str, what: &str, ok: impl Fn(&Value) -> bool) -> Value {
+        let mut changes = self.core.changes();
+        for _ in 0..200 {
+            let d = self.device(id);
+            if ok(&d) {
+                return d;
+            }
+            let _ = tokio::time::timeout(Duration::from_millis(50), changes.changed()).await;
+        }
+        panic!("never {what}: {}", self.core.list());
+    }
+
+    async fn file(&self, name: &str) -> Vec<u8> {
+        for _ in 0..200 {
+            if let Ok(b) = std::fs::read(self.dir.path().join("Downloads").join(name))
+                && !b.is_empty()
+            {
+                return b;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("{name} never arrived");
+    }
+
+    fn files(&self) -> usize {
+        std::fs::read_dir(self.dir.path().join("Downloads")).map_or(0, Iterator::count)
+    }
+}
+
+/// A phone that connects by itself, step by step.
+struct Phone {
+    me: Me,
+    tls: TlsStream<TcpStream>,
+}
+
+impl Phone {
+    async fn connect(me: &Me, pc: &Pc) -> anyhow::Result<Phone> {
+        let mut tcp = TcpStream::connect((Ipv4Addr::LOCALHOST, pc.core.lan.get().unwrap().port)).await?;
+        tcp.write_all(&me.introduction().line()).await?;
+        let (mut tls, _) = secure(me, tcp, Role::Server, None).await?;
+        tls.write_all(&me.introduction().line()).await?;
+        anyhow::ensure!(read_line(&mut tls, 1 << 16).await?.is_some(), "hung up");
+        Ok(Phone { me: me.clone(), tls })
+    }
+
+    async fn say(&mut self, kind: &str, body: Value) {
+        self.tls.write_all(&Packet::new(kind, body).line()).await.unwrap();
+        self.tls.flush().await.unwrap();
+    }
+
+    async fn hear(&mut self) -> Packet {
+        let l = tokio::time::timeout(Duration::from_secs(5), read_line(&mut self.tls, 1 << 20)).await.expect("silence");
+        Packet::parse(&l.unwrap().expect("hung up")).unwrap()
+    }
+
+    async fn pair(&mut self, pc: &Pc) {
+        let time = now().as_secs() as i64;
+        self.say("kdeconnect.pair", json!({ "pair": true, "timestamp": time })).await;
+        let d = pc.until(&self.me.id, "asked", |d| d["pairing"] == "asks").await;
+        assert_eq!(d["code"], check_code(&self.me.cert, &pc.core.me.cert, time).unwrap());
+        assert!(pc.core.answer(&self.me.id, "WRONG", true).is_err());
+        pc.core.answer(&self.me.id, d["code"].as_str().unwrap(), true).unwrap();
+        assert!(self.hear().await.flag("pair"));
+        pc.until(&self.me.id, "paired", |d| d["paired"] == true).await;
+    }
+
+    /// Offer a file, and hand it to whoever fetches it.
+    async fn offer(&mut self, name: &str, content: &[u8], size: usize) -> bool {
+        let (listener, port) = lan::listen(Ipv4Addr::LOCALHOST, toren_connect::PAYLOAD_PORT).await.unwrap();
+        let mut p = Packet::new("kdeconnect.share.request", json!({ "filename": name }));
+        p.payload_size = Some(size as i64);
+        p.transfer.insert("port".into(), port.into());
+        self.tls.write_all(&p.line()).await.unwrap();
+        let Ok(Ok((tcp, _))) = tokio::time::timeout(Duration::from_secs(1), listener.accept()).await else { return false };
+        let (mut s, _) = secure(&self.me, tcp, Role::Server, None).await.unwrap();
+        s.write_all(content).await.unwrap();
+        s.shutdown().await.unwrap();
+        true
+    }
+}
+
+#[tokio::test]
+async fn a_phone_pairs_reports_its_battery_and_sends_a_file() {
+    let pc = pc("pc", vec![]).await;
+    let me = Me::create("Phone").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    phone.pair(&pc).await;
+    phone.say("kdeconnect.battery", json!({ "currentCharge": 83, "isCharging": true, "thresholdEvent": 0 })).await;
+    let d = pc.until(&me.id, "charged", |d| !d["battery"].is_null()).await;
+    assert_eq!(d["battery"], json!({ "charge": 83, "charging": true }));
+    let big: Vec<u8> = (0..3_000_000u32).map(|i| (i * 7 % 253) as u8).collect();
+    assert!(phone.offer("../../photo.jpg", &big, big.len()).await);
+    assert!(pc.file("photo.jpg").await == big);
+    // one that stops halfway leaves nothing behind
+    assert!(phone.offer("half.bin", &big[..1000], big.len()).await);
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(pc.files(), 1);
+    // it comes back without asking again, and the pairing outlives a restart
+    drop(phone);
+    pc.until(&me.id, "gone", |d| d["connected"] == json!([])).await;
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    pc.until(&me.id, "back", |d| d["connected"] == json!(["wifi"])).await;
+    let again = Core::new(config(pc.dir.path(), "pc", 0, vec![])).unwrap();
+    assert_eq!(again.list()[0]["paired"], true);
+    // and it can end the pairing
+    phone.say("kdeconnect.pair", json!({ "pair": false })).await;
+    pc.until(&me.id, "unpaired", |d| d["paired"] == false).await;
+}
+
+#[tokio::test]
+async fn a_stranger_can_only_ask_to_pair() {
+    let pc = pc("pc", vec![]).await;
+    let me = Me::create("Stranger").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    phone.say("kdeconnect.battery", json!({ "currentCharge": 5 })).await;
+    assert!(!phone.hear().await.flag("pair"), "told that it is not paired");
+    assert!(!phone.offer("virus.sh", b"x", 1).await, "the file was fetched");
+    assert_eq!(pc.files(), 0);
+    assert!(pc.device(&me.id)["battery"].is_null());
+    // a request from a wrong clock, and one that is turned down
+    phone.hear().await;
+    phone.say("kdeconnect.pair", json!({ "pair": true, "timestamp": 1000 })).await;
+    pc.until(&me.id, "refused", |d| d["note"].is_string()).await;
+    assert!(!phone.hear().await.flag("pair"));
+    phone.say("kdeconnect.pair", json!({ "pair": true, "timestamp": now().as_secs() })).await;
+    let d = pc.until(&me.id, "asked", |d| d["pairing"] == "asks").await;
+    pc.core.answer(&me.id, d["code"].as_str().unwrap(), false).unwrap();
+    assert!(!phone.hear().await.flag("pair"));
+    assert_eq!(pc.device(&me.id)["paired"], false);
+    // too much at once
+    let junk = vec![b'x'; 70_000];
+    let _ = phone.tls.write_all(&junk).await;
+    pc.until(&me.id, "dropped", |d| d.is_null()).await;
+}
+
+#[tokio::test]
+async fn a_paired_phone_cannot_be_impersonated() {
+    let pc = pc("pc", vec![]).await;
+    let me = Me::create("Phone").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    phone.pair(&pc).await;
+    drop(phone);
+    pc.until(&me.id, "gone", |d| d["connected"] == json!([])).await;
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    // the same id with another key
+    let mut thief = Me::create("Phone").unwrap();
+    thief.id = me.id.clone();
+    assert!(Phone::connect(&thief, &pc).await.is_err());
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    // the real certificate, without the key that belongs to it
+    thief.cert = me.cert.clone();
+    assert!(Phone::connect(&thief, &pc).await.is_err());
+    assert_eq!(pc.device(&me.id)["connected"], json!([]));
+    assert_eq!(pc.device(&me.id)["paired"], true);
+}
+
+#[tokio::test]
+async fn two_computers_find_each_other_and_share() {
+    let a = pc("a", vec![]).await;
+    let port = a.core.cfg.udp_port;
+    // junk on the port does no harm
+    let s = UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    s.send_to(b"\xff{}", ("127.0.0.1", port)).await.unwrap();
+    let b = pc("b", vec![([127, 0, 0, 1], port).into()]).await;
+    let (ia, ib) = (a.core.me.id.clone(), b.core.me.id.clone());
+    a.until(&ib, "found", |d| d["not_paired_over"] == json!(["wifi"])).await;
+    b.until(&ia, "found", |d| d["not_paired_over"] == json!(["wifi"])).await;
+    let f = b.dir.path().join("été.txt");
+    std::fs::write(&f, "hello").unwrap();
+    let (tx, rx) = watch::channel(0);
+    assert!(b.core.send_file(&ia, &f, &tx).await.is_err(), "sent before pairing");
+    let code = b.core.ask(&ia).unwrap();
+    let d = a.until(&ib, "asked", |d| d["pairing"] == "asks").await;
+    assert_eq!(d["code"], code);
+    a.core.answer(&ib, &code, true).unwrap();
+    b.until(&ia, "paired", |d| d["paired"] == true).await;
+    b.core.send_file(&ia, &f, &tx).await.unwrap();
+    assert_eq!(*rx.borrow(), 5);
+    assert_eq!(a.file("été.txt").await, b"hello");
+    assert!(b.core.send_file(&ia, b.dir.path(), &tx).await.is_err());
+    a.core.unpair(&ib).unwrap();
+    b.until(&ia, "unpaired", |d| d["paired"] == false).await;
+}
+
+fn bluetooth_link(a: &Pc, b: &Pc, address_of_b: &str) {
+    let (x, y) = tokio::io::duplex(990);
+    let (ca, cb, addr) = (a.core.clone(), b.core.clone(), address_of_b.to_string());
+    tokio::spawn(async move { bluetooth::greet(&ca, x, addr, true).await });
+    tokio::spawn(async move { bluetooth::greet(&cb, y, "PC".into(), false).await });
+}
+
+#[tokio::test]
+async fn bluetooth_pairs_and_carries_files() {
+    let (a, b) = (pc("a", vec![]).await, pc("b", vec![]).await);
+    let (ia, ib) = (a.core.me.id.clone(), b.core.me.id.clone());
+    bluetooth_link(&a, &b, "11:22");
+    a.until(&ib, "here", |d| d["not_paired_over"] == json!(["bluetooth"])).await;
+    b.until(&ia, "here", |d| d["not_paired_over"] == json!(["bluetooth"])).await;
+    let code = a.core.ask(&ib).unwrap();
+    b.until(&ia, "asked", |d| d["pairing"] == "asks").await;
+    b.core.answer(&ia, &code, true).unwrap();
+    a.until(&ib, "paired", |d| d["connected"] == json!(["bluetooth"])).await;
+    let big: Vec<u8> = (0..400_000u32).map(|i| (i % 249) as u8).collect();
+    let f = a.dir.path().join("big.bin");
+    std::fs::write(&f, &big).unwrap();
+    a.core.send_file(&ib, &f, &watch::channel(0).0).await.unwrap();
+    assert!(b.file("big.bin").await == big);
+}
+
+/// Over Bluetooth a certificate is shown, not proven. Someone who copied the
+/// phone's gets nothing from another address.
+#[tokio::test]
+async fn a_copied_certificate_is_worth_nothing_over_bluetooth() {
+    let (a, b) = (pc("a", vec![]).await, pc("b", vec![]).await);
+    let (ia, ib) = (a.core.me.id.clone(), b.core.me.id.clone());
+    bluetooth_link(&a, &b, "11:22");
+    a.until(&ib, "here", |d| !d.is_null()).await;
+    b.until(&ia, "here", |d| !d.is_null()).await;
+    let code = a.core.ask(&ib).unwrap();
+    b.until(&ia, "asked", |d| d["pairing"] == "asks").await;
+    b.core.answer(&ia, &code, true).unwrap();
+    a.until(&ib, "paired", |d| d["connected"] == json!(["bluetooth"])).await;
+    // it cannot push the real phone out
+    bluetooth_link(&a, &b, "66:66");
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(a.device(&ib)["not_paired_over"], json!([]));
+    // nor take its place once it is gone
+    let c = Core::new(config(a.dir.path(), "a", 0, vec![])).unwrap();
+    let c = Pc { core: c, dir: tempfile::tempdir().unwrap() };
+    bluetooth_link(&c, &b, "66:66");
+    let d = c.until(&ib, "here", |d| d["not_paired_over"] == json!(["bluetooth"])).await;
+    assert_eq!((&d["connected"], &d["paired"]), (&json!([]), &json!(true)));
+    let f = a.dir.path().join("secret");
+    std::fs::write(&f, "x").unwrap();
+    assert!(c.core.send_file(&ib, &f, &watch::channel(0).0).await.is_err());
+}
