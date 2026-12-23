@@ -9,7 +9,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::TcpStream;
 use tokio_rustls::TlsStream;
 use toren_connect::core::Core;
-use toren_connect::desktop::Job;
+use toren_connect::jobs::Job;
 use toren_connect::identity::{Me, check_code};
 use toren_connect::packet::{Packet, now, read_line};
 use toren_connect::tls::{Role, secure};
@@ -36,6 +36,7 @@ pub fn config(dir: &std::path::Path, name: &str, udp_port: u16, announce: Vec<So
         broadcast: false,
         bluetooth: false,
         notify: false,
+        phone: false,
     }
 }
 

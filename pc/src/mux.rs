@@ -24,7 +24,8 @@ const ASK: u8 = 3;
 const DATA: u8 = 4;
 
 struct Channel {
-    data: mpsc::UnboundedSender<Vec<u8>>,
+    /// None once the other side closed it.
+    data: Option<mpsc::UnboundedSender<Vec<u8>>>,
     /// Bytes the other side may still send.
     asked: usize,
     /// Bytes we may still send.
@@ -91,7 +92,12 @@ impl Mux {
 
     /// Our end of a channel, once.
     pub fn take(&self, id: Id) -> Option<DuplexStream> {
-        self.channels().get_mut(&id)?.end.take()
+        let mut c = self.channels();
+        let end = c.get_mut(&id)?.end.take();
+        if c.get(&id).is_some_and(|c| c.data.is_none()) {
+            c.remove(&id);
+        }
+        end
     }
 
     fn add(self: &Arc<Self>, id: Id) -> Result<()> {
@@ -100,10 +106,14 @@ impl Mux {
         let allowed = Arc::new(Semaphore::new(0));
         {
             let mut c = self.channels();
+            if c.len() >= MAX_CHANNELS {
+                // closed ones that nobody wanted
+                c.retain(|_, c| c.data.is_some());
+            }
             if c.len() >= MAX_CHANNELS || c.contains_key(&id) {
                 bail!("the device opened too many channels");
             }
-            c.insert(id, Channel { data, asked: BUFFER, allowed: allowed.clone(), end: Some(ours) });
+            c.insert(id, Channel { data: Some(data), asked: BUFFER, allowed: allowed.clone(), end: Some(ours) });
         }
         let (r, mut w) = split(theirs);
         let m = self.clone();
@@ -116,7 +126,12 @@ impl Mux {
         tokio::spawn(async move {
             // an error here means the channel or the connection is gone
             let _ = m.outgoing(id, r, allowed).await;
-            if m.channels().remove(&id).is_some() {
+            let open = {
+                let mut c = m.channels();
+                let kept = c.get(&id).is_some_and(|c| c.data.is_none() && c.end.is_some());
+                !kept && c.remove(&id).is_some()
+            };
+            if open {
                 let _ = m.out.send(frame(CLOSE, &id, &[])).await;
             }
         });
@@ -132,8 +147,8 @@ impl Mux {
                 return;
             }
             match self.channels().get_mut(&id) {
-                Some(c) => c.asked += b.len(),
-                None => continue, // closed: hand over what had already arrived
+                Some(c) if c.data.is_some() => c.asked += b.len(),
+                _ => continue, // closed: hand over what had already arrived
             }
             if self.out.send(frame(ASK, &id, &(b.len() as u16).to_be_bytes())).await.is_err() {
                 return;
@@ -187,8 +202,15 @@ impl Mux {
                 }
                 OPEN => self.add(id)?,
                 CLOSE => {
-                    if let Some(c) = self.channels().remove(&id) {
+                    let mut all = self.channels();
+                    if let Some(c) = all.get_mut(&id) {
                         c.allowed.close();
+                        c.data = None;
+                        // Something small may be complete before anyone looks
+                        // at the message about it: keep it until then.
+                        if c.end.is_none() {
+                            all.remove(&id);
+                        }
                     }
                 }
                 ASK => {
@@ -203,7 +225,9 @@ impl Mux {
                 DATA => {
                     if let Some(c) = self.channels().get_mut(&id) {
                         c.asked = c.asked.checked_sub(len).context("the device sent more than was asked for")?;
-                        let _ = c.data.send(data);
+                        if let Some(d) = &c.data {
+                            let _ = d.send(data);
+                        }
                     }
                 }
                 _ => bail!("the device sent an unknown message"),
@@ -280,6 +304,25 @@ mod tests {
         assert_eq!(send.await.unwrap(), 0);
         ma.close();
         assert_eq!(b.read(&mut line).await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn small_things_wait_until_they_are_wanted() {
+        let (a, b) = duplex(700);
+        let ((ma, _a), (mb, _b)) = tokio::try_join!(Mux::start(a), Mux::start(b)).unwrap();
+        let mut ids = vec![];
+        // more than may be open at once: old ones nobody wants make room
+        for _ in 0..MAX_CHANNELS * 2 {
+            let (id, mut to) = ma.open().await.unwrap();
+            to.write_all(b"icon").await.unwrap();
+            to.shutdown().await.unwrap();
+            drop(to);
+            ids.push(id);
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        let mut got = Vec::new();
+        mb.take(ids[ids.len() - 1]).expect("kept").read_to_end(&mut got).await.unwrap();
+        assert_eq!(got, b"icon");
     }
 
     #[tokio::test]

@@ -1,16 +1,23 @@
 //! Connects a phone to this computer, speaking the KDE Connect protocol
 //! (version 8), over Wi-Fi and Bluetooth.
 
+#[cfg(feature = "desktop")]
 pub mod bluetooth;
+#[cfg(feature = "desktop")]
 pub mod control;
 pub mod core;
+#[cfg(feature = "desktop")]
 pub mod desktop;
 pub mod files;
 pub mod identity;
 pub mod invite;
+pub mod jobs;
 pub mod lan;
+#[cfg(feature = "desktop")]
+pub mod media;
 pub mod mux;
 pub mod packet;
+pub mod rfcomm;
 pub mod tls;
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -30,6 +37,8 @@ pub struct Config {
     pub broadcast: bool,
     pub bluetooth: bool,
     pub notify: bool,
+    /// This is the phone: it has the other half of every feature.
+    pub phone: bool,
 }
 
 /// The ports of the KDE Connect protocol.
@@ -56,6 +65,7 @@ impl Config {
             broadcast: true,
             bluetooth: true,
             notify: true,
+            phone: false,
         })
     }
 }

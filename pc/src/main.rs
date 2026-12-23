@@ -2,7 +2,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
-use toren_connect::{Config, bluetooth, control, core::Core, desktop, invite, lan};
+use toren_connect::{Config, bluetooth, control, core::Core, desktop, invite, jobs, lan};
 
 const HELP: &str = "toren-connect: your phone and this computer, together
 
@@ -16,7 +16,7 @@ Usage:
   toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
   toren-connect ring [DEVICE]         make the phone ring, to find it
   toren-connect ping [DEVICE]         test the connection
-  toren-connect allow notifications|clipboard on|off [DEVICE]
+  toren-connect allow notifications|clipboard|media|calls|slides on|off [DEVICE]
   toren-connect --version
 
 DEVICE is a name or an id, and can be left out when there is only one.
@@ -61,7 +61,7 @@ async fn command(args: &[String]) -> Result<()> {
         ["ring", d] if !d.starts_with('-') => tell(Some(d), json!({ "do": "ring" }), "Ringing").await,
         ["ping"] => tell(None, json!({ "do": "ping" }), "Ping sent to").await,
         ["ping", d] if !d.starts_with('-') => tell(Some(d), json!({ "do": "ping" }), "Ping sent to").await,
-        ["allow", what @ ("notifications" | "clipboard"), on @ ("on" | "off"), d @ ..] if d.len() < 2 => allow(what, *on == "on", d.first().copied()).await,
+        ["allow", what, on @ ("on" | "off"), d @ ..] if d.len() < 2 => allow(what, *on == "on", d.first().copied()).await,
         // for wl-paste, which runs it after every copy
         ["clipboard-changed"] => match desktop::changed_text() {
             Some(t) => connect().await?.ask(json!({ "do": "copied", "text": t }), |_| {}).await.map(|_| ()),
@@ -261,7 +261,7 @@ async fn send(name: Option<&str>, files: &[&str]) -> Result<()> {
     let all = devices(&mut c).await?;
     let d = choose(&all, name, |d| has(&d["connected"]), "no paired device is connected")?;
     for f in files {
-        if desktop::web_link(f) {
+        if jobs::web_link(f) {
             c.ask(json!({ "do": "link", "id": d["id"], "text": f }), |_| {}).await?;
             println!("Sent {f} to {}", word(&d["name"]));
             continue;

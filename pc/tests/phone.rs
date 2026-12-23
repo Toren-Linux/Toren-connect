@@ -8,11 +8,11 @@ use tokio::io::AsyncWriteExt;
 use tokio::net::UdpSocket;
 use tokio::sync::watch;
 use toren_connect::core::Core;
-use toren_connect::desktop::Job;
+use toren_connect::jobs::Job;
 use toren_connect::identity::{Me, check_code};
 use toren_connect::invite;
 use toren_connect::packet::{now, read_line};
-use toren_connect::bluetooth;
+use toren_connect::rfcomm;
 
 #[tokio::test]
 async fn a_phone_pairs_reports_its_battery_and_sends_a_file() {
@@ -170,16 +170,16 @@ async fn bluetooth_calls_that_cross_still_connect() {
     let (a, b) = (pc("a", vec![]).await, pc("b", vec![]).await);
     let (x, y) = tokio::io::duplex(990);
     let (ca, cb) = (a.core.clone(), b.core.clone());
-    tokio::spawn(async move { bluetooth::greet(&ca, x, "B".into(), true).await });
-    tokio::spawn(async move { bluetooth::greet(&cb, y, "A".into(), true).await });
+    tokio::spawn(async move { rfcomm::greet(&ca, x, "B".into(), true).await });
+    tokio::spawn(async move { rfcomm::greet(&cb, y, "A".into(), true).await });
     a.until(&b.core.me.id, "here", |d| !d.is_null()).await;
 }
 
 fn bluetooth_link(a: &Pc, b: &Pc, address_of_b: &str) {
     let (x, y) = tokio::io::duplex(990);
     let (ca, cb, addr) = (a.core.clone(), b.core.clone(), address_of_b.to_string());
-    tokio::spawn(async move { bluetooth::greet(&ca, x, addr, true).await });
-    tokio::spawn(async move { bluetooth::greet(&cb, y, "PC".into(), false).await });
+    tokio::spawn(async move { rfcomm::greet(&ca, x, addr, true).await });
+    tokio::spawn(async move { rfcomm::greet(&cb, y, "PC".into(), false).await });
 }
 
 #[tokio::test]

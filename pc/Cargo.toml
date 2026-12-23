@@ -7,12 +7,22 @@ license = "MIT"
 description = "Connects your phone to a Linux desktop, using the KDE Connect protocol"
 repository = "https://github.com/Toren-Linux/Toren-connect"
 
+[features]
+default = ["desktop"]
+# everything the phone apps do not need
+desktop = ["dep:futures-lite", "dep:qrcodegen", "dep:zbus"]
+
+[[bin]]
+name = "toren-connect"
+path = "src/main.rs"
+required-features = ["desktop"]
+
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
-futures-lite = { version = "2", default-features = false }
+futures-lite = { version = "2", default-features = false, optional = true }
 nix = { version = "0.31", default-features = false, features = ["net"] }
-qrcodegen = "1.8"
+qrcodegen = { version = "1.8", optional = true }
 rcgen = { version = "0.14", default-features = false, features = ["ring"] }
 ring = "0.17"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
@@ -21,7 +31,7 @@ serde_json = "1"
 socket2 = { version = "0.6", features = ["all"] }
 tokio = { version = "1", features = ["fs", "io-std", "io-util", "macros", "net", "process", "rt", "sync", "time"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
-zbus = { version = "5", default-features = false, features = ["tokio"] }
+zbus = { version = "5", default-features = false, features = ["tokio"], optional = true }
 
 [dev-dependencies]
 tempfile = "3"

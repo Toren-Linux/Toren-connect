@@ -12,9 +12,13 @@ use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-/// What this computer understands, and what it sends.
-const INCOMING: &[&str] = &[packet::BATTERY, packet::SHARE, packet::CLIPBOARD, packet::NOTE, packet::SIGNAL, packet::PING];
-const OUTGOING: &[&str] = &[packet::SHARE, packet::CLIPBOARD, packet::NOTE_REQUEST, packet::NOTE_ACTION, packet::RING, packet::PING];
+/// What only the phone sends, what only the computer sends, and what both do.
+const FROM_PHONE: &[&str] = &[packet::NOTE, packet::SIGNAL, packet::CALL, packet::VOLUME_REQUEST, packet::KEY];
+const FROM_COMPUTER: &[&str] = &[packet::NOTE_REQUEST, packet::NOTE_ACTION, packet::NOTE_REPLY, packet::RING, packet::CALL_MUTE, packet::VOLUME];
+const FROM_BOTH: &[&str] = &[packet::BATTERY, packet::SHARE, packet::CLIPBOARD, packet::PING, packet::MEDIA, packet::MEDIA_REQUEST];
+
+/// What can be switched for each device, and how it starts.
+pub const SWITCHES: &[(&str, bool)] = &[("notifications", true), ("clipboard", false), ("media", true), ("calls", true), ("slides", false)];
 
 #[derive(Clone)]
 pub struct Me {
@@ -22,6 +26,7 @@ pub struct Me {
     pub name: String,
     pub cert: Vec<u8>,
     pub key: Vec<u8>,
+    pub phone: bool,
 }
 
 impl Me {
@@ -38,7 +43,7 @@ impl Me {
                 if !packet::valid_id(&id) || cert.is_empty() || key.is_empty() {
                     bail!("{} is damaged", file.display());
                 }
-                Ok(Me { id, name: name.into(), cert, key })
+                Ok(Me { id, name: name.into(), cert, key, phone: false })
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let me = Me::create(name)?;
@@ -62,16 +67,17 @@ impl Me {
         params.not_before = rcgen::date_time_ymd(2020, 1, 1);
         params.not_after = rcgen::date_time_ymd(2060, 1, 1);
         let cert = params.self_signed(&key)?;
-        Ok(Me { id, name: name.into(), cert: cert.der().to_vec(), key: key.serialize_der() })
+        Ok(Me { id, name: name.into(), cert: cert.der().to_vec(), key: key.serialize_der(), phone: false })
     }
 
     pub fn introduction(&self) -> Packet {
+        let (mine, theirs) = if self.phone { (FROM_PHONE, FROM_COMPUTER) } else { (FROM_COMPUTER, FROM_PHONE) };
         Packet::new(
             packet::IDENTITY,
             json!({
-                "deviceId": self.id, "deviceName": self.name, "deviceType": "laptop",
+                "deviceId": self.id, "deviceName": self.name, "deviceType": if self.phone { "phone" } else { "laptop" },
                 "protocolVersion": packet::PROTOCOL,
-                "incomingCapabilities": INCOMING, "outgoingCapabilities": OUTGOING,
+                "incomingCapabilities": ([theirs, FROM_BOTH].concat()), "outgoingCapabilities": ([mine, FROM_BOTH].concat()),
             }),
         )
     }
@@ -126,9 +132,16 @@ pub struct Paired {
     pub cert: Vec<u8>,
     /// Its Bluetooth address, once it was paired over Bluetooth too.
     pub bluetooth: Option<String>,
-    /// What the person allows.
-    pub notifications: bool,
-    pub clipboard: bool,
+    /// Where our own app finds the computer over Bluetooth.
+    pub radio: Option<String>,
+    /// What the person switched, by name.
+    pub switched: BTreeMap<String, bool>,
+}
+
+impl Paired {
+    pub fn allows(&self, what: &str) -> bool {
+        self.switched.get(what).copied().unwrap_or_else(|| SWITCHES.iter().any(|(k, on)| *k == what && *on))
+    }
 }
 
 pub struct Store {
@@ -150,8 +163,9 @@ impl Store {
                     }
                     let text = |k: &str| d[k].as_str().unwrap_or_default().replace(hidden, "");
                     let bluetooth = d["bluetooth"].as_str().map(String::from);
-                    let (notifications, clipboard) = (d["notifications"] != false, d["clipboard"] == true);
-                    devices.insert(id.clone(), Paired { name: text("name"), kind: text("kind"), cert, bluetooth, notifications, clipboard });
+                    let radio = d["radio"].as_str().map(String::from);
+                    let switched = SWITCHES.iter().filter_map(|(k, _)| Some((k.to_string(), d[*k].as_bool()?))).collect();
+                    devices.insert(id.clone(), Paired { name: text("name"), kind: text("kind"), cert, bluetooth, radio, switched });
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -164,7 +178,13 @@ impl Store {
         let v: serde_json::Map<String, Value> = self
             .devices
             .iter()
-            .map(|(id, d)| (id.clone(), json!({ "name": d.name, "kind": d.kind, "cert": B64.encode(&d.cert), "bluetooth": d.bluetooth, "notifications": d.notifications, "clipboard": d.clipboard })))
+            .map(|(id, d)| {
+                let mut v = json!({ "name": d.name, "kind": d.kind, "cert": B64.encode(&d.cert), "bluetooth": d.bluetooth, "radio": d.radio });
+                for (k, on) in &d.switched {
+                    v[k] = (*on).into();
+                }
+                (id.clone(), v)
+            })
             .collect();
         write_private(&self.file, serde_json::to_string_pretty(&v)?.as_bytes())
     }
@@ -215,7 +235,8 @@ mod tests {
         assert!(from_pem("hello").is_err());
         let d = tempfile::tempdir().unwrap();
         let mut s = Store::load(d.path()).unwrap();
-        let p = Paired { name: "Phone".into(), kind: "phone".into(), cert: a.cert.clone(), bluetooth: Some("AA:BB".into()), notifications: false, clipboard: true };
+        let p = Paired { name: "Phone".into(), kind: "phone".into(), cert: a.cert.clone(), bluetooth: Some("AA:BB".into()), radio: Some("CC".into()), switched: [("clipboard".to_string(), true)].into() };
+        assert!(p.allows("clipboard") && p.allows("notifications") && !p.allows("slides") && !p.allows("other"));
         s.devices.insert(a.id.clone(), p);
         s.save().unwrap();
         assert_eq!(Store::load(d.path()).unwrap().devices, s.devices);

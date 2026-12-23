@@ -10,7 +10,7 @@ use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer, Serve
 use rustls::server::danger::{ClientCertVerified, ClientCertVerifier};
 use rustls::{DigitallySignedStruct, DistinguishedName, Error, SignatureScheme};
 use std::sync::Arc;
-use tokio::net::TcpStream;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio_rustls::{TlsAcceptor, TlsConnector, TlsStream};
 
 #[derive(Debug)]
@@ -71,7 +71,7 @@ pub enum Role {
 
 /// Encrypt a connection. `expected` is the certificate the device must show.
 /// Returns the certificate it did show.
-pub async fn secure(me: &Me, tcp: TcpStream, role: Role, expected: Option<Vec<u8>>) -> Result<(TlsStream<TcpStream>, Vec<u8>)> {
+pub async fn secure<S: AsyncRead + AsyncWrite + Unpin>(me: &Me, tcp: S, role: Role, expected: Option<Vec<u8>>) -> Result<(TlsStream<S>, Vec<u8>)> {
     // Deprecated only for having no post-quantum keys. The phone app has none
     // either, and the other provider needs a C toolchain and much more space.
     #[allow(deprecated)]
@@ -80,7 +80,7 @@ pub async fn secure(me: &Me, tcp: TcpStream, role: Role, expected: Option<Vec<u8
     let chain = vec![CertificateDer::from(me.cert.clone())];
     let key = PrivateKeyDer::from(PrivatePkcs8KeyDer::from(me.key.clone()));
     // no resumption: each connection proves the key again
-    let stream: TlsStream<TcpStream> = match role {
+    let stream: TlsStream<S> = match role {
         Role::Client => {
             let mut c = rustls::ClientConfig::builder_with_provider(provider)
                 .with_safe_default_protocol_versions()?

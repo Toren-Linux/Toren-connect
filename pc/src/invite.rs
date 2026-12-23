@@ -6,9 +6,11 @@
 //! the secret that it saw the code. So nobody has to compare anything.
 
 use crate::identity::Me;
+use crate::packet;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use ring::rand::SecureRandom;
 use ring::{digest, hmac};
+use std::collections::HashMap;
 use std::net::Ipv4Addr;
 use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
@@ -29,15 +31,15 @@ pub struct Offer {
     pub used: oneshot::Receiver<String>,
 }
 
-pub fn new(me: &Me, addresses: &[Ipv4Addr]) -> anyhow::Result<(Invite, Offer)> {
+pub fn new(me: &Me, addresses: &[Ipv4Addr], radio: Option<&str>) -> anyhow::Result<(Invite, Offer)> {
     let mut secret = [0; 16];
     ring::rand::SystemRandom::new().fill(&mut secret).map_err(|_| anyhow::anyhow!("no random numbers"))?;
     let (used, heard) = oneshot::channel();
-    let link = link(me, addresses, &secret);
+    let link = link(me, addresses, radio, &secret);
     Ok((Invite { secret, until: Instant::now() + LASTS, used }, Offer { secret, link, used: heard }))
 }
 
-fn link(me: &Me, addresses: &[Ipv4Addr], secret: &[u8]) -> String {
+fn link(me: &Me, addresses: &[Ipv4Addr], radio: Option<&str>, secret: &[u8]) -> String {
     let key = B64.encode(digest::digest(&digest::SHA256, &me.cert));
     let at: Vec<String> = addresses.iter().map(ToString::to_string).collect();
     let mut name = String::new();
@@ -47,7 +49,58 @@ fn link(me: &Me, addresses: &[Ipv4Addr], secret: &[u8]) -> String {
             _ => name.push_str(&format!("%{b:02X}")),
         }
     }
-    format!("{PAGE}#v=1&i={}&n={name}&k={key}&s={}&a={}", me.id, B64.encode(secret), at.join(","))
+    format!("{PAGE}#v=1&i={}&n={name}&k={key}&s={}&a={}&b={}", me.id, B64.encode(secret), at.join(","), radio.unwrap_or_default().replace(':', ""))
+}
+
+/// What the app read from the link.
+#[derive(Debug, PartialEq)]
+pub struct Scanned {
+    pub id: String,
+    pub name: String,
+    key: Vec<u8>,
+    pub secret: Vec<u8>,
+    pub addresses: Vec<Ipv4Addr>,
+    /// The Bluetooth address of the computer.
+    pub radio: Option<String>,
+}
+
+impl Scanned {
+    pub fn matches(&self, cert: &[u8]) -> bool {
+        digest::digest(&digest::SHA256, cert).as_ref() == self.key
+    }
+
+    /// Read a link. None if it is not one of ours, or not complete.
+    pub fn read(link: &str) -> Option<Scanned> {
+        let parts: HashMap<&str, &str> = link.split_once('#')?.1.split('&').filter_map(|p| p.split_once('=')).collect();
+        let part = |k: &str| parts.get(k).copied();
+        let bytes = |k: &str, n: usize| B64.decode(part(k)?).ok().filter(|b| b.len() == n);
+        if part("v") != Some("1") {
+            return None;
+        }
+        let b = part("b").filter(|b| b.len() == 12 && b.bytes().all(|c| c.is_ascii_hexdigit()));
+        Some(Scanned {
+            id: part("i").filter(|i| packet::valid_id(i))?.into(),
+            name: packet::clean_name(&unescape(part("n")?)?)?,
+            key: bytes("k", 32)?,
+            secret: bytes("s", 16)?,
+            addresses: part("a").unwrap_or_default().split(',').filter_map(|a| a.parse().ok()).take(4).collect(),
+            radio: b.map(|b| b.to_uppercase().as_bytes().chunks(2).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join(":")),
+        })
+    }
+}
+
+fn unescape(s: &str) -> Option<String> {
+    let (b, mut out, mut i) = (s.as_bytes(), Vec::new(), 0);
+    while i < b.len() {
+        if b[i] == b'%' {
+            out.push(u8::from_str_radix(std::str::from_utf8(b.get(i + 1..i + 3)?).ok()?, 16).ok()?);
+            i += 2;
+        } else {
+            out.push(b[i]);
+        }
+        i += 1;
+    }
+    String::from_utf8(out).ok()
 }
 
 fn message(phone: &[u8], computer: &[u8], time: i64) -> Vec<u8> {
@@ -84,12 +137,14 @@ pub fn addresses() -> Vec<Ipv4Addr> {
     found
 }
 
+#[cfg(feature = "desktop")]
 /// The code as rows of dark and light, with no margin.
 pub fn squares(link: &str) -> anyhow::Result<Vec<String>> {
     let q = qrcodegen::QrCode::encode_text(link, qrcodegen::QrCodeEcc::Low).map_err(|e| anyhow::anyhow!("no code: {e}"))?;
     Ok((0..q.size()).map(|y| (0..q.size()).map(|x| if q.get_module(x, y) { '1' } else { '0' }).collect()).collect())
 }
 
+#[cfg(feature = "desktop")]
 /// For a terminal: two rows in each line, dark on light with a margin.
 pub fn draw(rows: &[String]) -> String {
     let n = rows.len() as i32;
@@ -131,9 +186,16 @@ mod tests {
     fn a_name_cannot_break_the_link() {
         let mut me = Me::create("a").unwrap();
         me.name = "Ana's & PC#1 é".into();
-        let l = link(&me, &["10.0.0.2".parse().unwrap()], &[0; 16]);
+        let l = link(&me, &["10.0.0.2".parse().unwrap()], Some("AA:BB:CC:00:11:22"), &[0; 16]);
         assert!(l.contains("&n=Ana%27s%20%26%20PC%231%20%C3%A9&k="), "{l}");
-        assert!(l.ends_with("&s=AAAAAAAAAAAAAAAAAAAAAA&a=10.0.0.2"), "{l}");
+        assert!(l.ends_with("&s=AAAAAAAAAAAAAAAAAAAAAA&a=10.0.0.2&b=AABBCC001122"), "{l}");
+        let read = Scanned::read(&l).unwrap();
+        assert_eq!((&read.name, read.radio.as_deref(), read.addresses.len()), (&me.name, Some("AA:BB:CC:00:11:22"), 1));
+        assert!(read.matches(&me.cert) && !read.matches(b"other"));
+        for (a, b) in [("v=1", "v=2"), ("#", "?"), ("&s=AA", "&s="), ("&n=A", "&n=%"), ("&i=", "&i=../"), ("&k=", "&q=")] {
+            assert_eq!(Scanned::read(&l.replacen(a, b, 1)), None, "{a}");
+        }
+        assert_eq!(Scanned::read(&l.replace("AABBCC", "x")).unwrap().radio, None);
         let rows = squares(&l).unwrap();
         assert!(rows.len() < 70 && rows.iter().all(|r| r.len() == rows.len()));
         assert!(draw(&rows).lines().count() >= rows.len() / 2);

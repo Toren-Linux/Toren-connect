@@ -2,7 +2,7 @@
 //! socket in the user's own runtime folder.
 
 use crate::core::Core;
-use crate::desktop::web_link;
+use crate::jobs::web_link;
 use crate::{invite, lan, packet};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
@@ -113,6 +113,16 @@ async fn handle(core: &Arc<Core>, q: &Value) -> Result<Value> {
             None => bail!("that is not a web link"),
         },
         "text" => core.send(id, packet::SHARE, json!({ "text": q["text"].as_str().context("no text")? }))?,
+        // a button or the volume of a player on the phone
+        "media" => {
+            let mut b = json!({ "player": q["player"] });
+            for (from, to) in [("action", "action"), ("volume", "setVolume")] {
+                if !q[from].is_null() {
+                    b[to] = q[from].clone();
+                }
+            }
+            core.send(id, packet::MEDIA_REQUEST, b)?;
+        }
         "allow" => core.allow(id, q["what"].as_str().unwrap_or_default(), q["on"] == true)?,
         "copied" => core.copied(q["text"].as_str().unwrap_or_default()),
         other => bail!("unknown request {other:?}"),

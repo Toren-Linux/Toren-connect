@@ -144,6 +144,16 @@ pub async fn announce(core: &Core) {
     }
 }
 
+/// Say it to a few addresses only: those in a scanned code.
+pub async fn call(core: &Core, addresses: &[Ipv4Addr]) {
+    let Some(lan) = core.lan.get() else { return };
+    let mut p = core.me.introduction();
+    p.body.insert("tcpPort".into(), lan.port.into());
+    for a in addresses.iter().filter(|a| nearby(IpAddr::V4(**a))) {
+        let _ = lan.udp.send_to(&p.line(), (*a, PORT)).await;
+    }
+}
+
 /// Both sides hear each other's broadcast and connect at the same moment. One
 /// connection a second for each device keeps them from replacing each other.
 fn too_soon(lan: &Lan, id: &str) -> bool {
@@ -220,6 +230,7 @@ fn keep_alive(tcp: &TcpStream) -> Result<()> {
     tcp.set_nodelay(true)?;
     let s = SockRef::from(tcp);
     s.set_tcp_keepalive(&TcpKeepalive::new().with_time(Duration::from_secs(30)).with_interval(Duration::from_secs(10)).with_retries(3))?;
+    #[cfg(any(target_os = "linux", target_os = "android"))]
     s.set_tcp_user_timeout(Some(Duration::from_secs(30)))?;
     Ok(())
 }

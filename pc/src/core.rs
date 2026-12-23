@@ -1,15 +1,15 @@
 //! The devices: which are here, which are paired, and what they may do.
 
 use crate::Config;
-use crate::identity::{Me, Paired, Store, check_code};
+use crate::identity::{Me, Paired, SWITCHES, Store, check_code};
 use crate::mux::Mux;
-use crate::desktop::{Fetch, Job, Note, plain, web_link};
+use crate::jobs::{Fetch, Job, Note, plain, web_link};
 use crate::invite::{self, Invite, Offer};
 use crate::packet::{self, BATTERY, CLIPBOARD, MAX_PAIRED, MAX_UNPAIRED, PAIR, Packet, Peer, SHARE};
 use crate::{files, lan};
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::net::IpAddr;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -27,14 +27,20 @@ const MAX_STRANGERS: usize = 16;
 #[derive(Clone)]
 pub enum Route {
     Wifi(IpAddr),
-    Bluetooth(String, Arc<Mux>),
+    /// `proven` when the keys were, as our own app does.
+    Bluetooth { address: String, mux: Arc<Mux>, proven: bool },
 }
 
 impl Route {
+    /// The device proved its key while connecting.
+    fn proven(&self) -> bool {
+        !matches!(self, Route::Bluetooth { proven: false, .. })
+    }
+
     fn name(&self) -> &'static str {
         match self {
             Route::Wifi(_) => "wifi",
-            Route::Bluetooth(..) => "bluetooth",
+            Route::Bluetooth { .. } => "bluetooth",
         }
     }
 }
@@ -67,6 +73,9 @@ struct Device {
     /// Told the person that it is low.
     warned: bool,
     signal: Vec<Value>,
+    /// What plays there, by player, and its sound outputs.
+    media: BTreeMap<String, Value>,
+    volume: Vec<Value>,
     note: Option<String>,
     /// When it last asked to pair, and got no answer.
     asked: Option<Instant>,
@@ -81,16 +90,16 @@ struct State {
 }
 
 impl State {
-    /// Wi-Fi proves the key while connecting. Bluetooth does not in this
-    /// protocol: a certificate there is only shown, not proven. What Bluetooth
+    /// Wi-Fi and our own app prove the key while connecting. KDE Connect does
+    /// not over Bluetooth: a certificate there is only shown, not proven. What Bluetooth
     /// does prove is the address of a phone the computer is bonded with, so
     /// there a device also has to come from the address it was paired from.
     fn trusts(&self, id: &str, cert: &[u8], route: &Route) -> bool {
         self.store.devices.get(id).is_some_and(|p| {
             p.cert == cert
                 && match route {
-                    Route::Wifi(_) => true,
-                    Route::Bluetooth(address, _) => p.bluetooth.as_ref() == Some(address),
+                    Route::Bluetooth { address, proven: false, .. } => p.bluetooth.as_ref() == Some(address),
+                    _ => true,
                 }
         })
     }
@@ -115,6 +124,8 @@ pub struct Core {
     jobs: mpsc::Sender<Job>,
     todo: Mutex<Option<mpsc::Receiver<Job>>>,
     clip: Mutex<Clip>,
+    /// Our own Bluetooth address.
+    radio: Mutex<Option<String>>,
 }
 
 #[derive(Default)]
@@ -125,7 +136,8 @@ struct Clip {
 
 impl Core {
     pub fn new(cfg: Config) -> Result<Arc<Core>> {
-        let me = Me::load(&cfg.data, &cfg.name)?;
+        let mut me = Me::load(&cfg.data, &cfg.name)?;
+        me.phone = cfg.phone;
         let store = Store::load(&cfg.data)?;
         let (jobs, todo) = mpsc::channel(256);
         Ok(Arc::new(Core {
@@ -139,6 +151,7 @@ impl Core {
             jobs,
             todo: Mutex::new(Some(todo)),
             clip: Mutex::default(),
+            radio: Mutex::default(),
         }))
     }
 
@@ -168,7 +181,7 @@ impl Core {
 
     pub fn on_bluetooth(&self, address: &str) -> bool {
         let s = self.state();
-        s.here.values().flat_map(|d| &d.links).any(|l| matches!(&l.route, Route::Bluetooth(a, _) if a == address))
+        s.here.values().flat_map(|d| &d.links).any(|l| matches!(&l.route, Route::Bluetooth { address: a, .. } if a == address))
     }
 
     pub fn list(&self) -> Value {
@@ -184,16 +197,22 @@ impl Core {
                 here.into_iter().flat_map(|d| d.links.iter().filter(move |l| s.trusts(id, &d.cert, &l.route) == good)).map(|l| l.route.name()).collect()
             };
             let pairing = here.and_then(|d| d.pairing.as_ref());
-            out.push(json!({
+            let mut v = json!({
                 "id": id, "name": name, "kind": kind, "paired": paired.is_some(),
                 "connected": links(true), "not_paired_over": links(false),
                 "pairing": pairing.map(|p| if p.ours { "waiting" } else { "asks" }),
                 "code": pairing.map(|p| &p.code),
                 "battery": here.and_then(|d| d.battery).map(|(charge, charging)| json!({ "charge": charge, "charging": charging })),
                 "signal": here.map(|d| &d.signal),
-                "notifications": paired.map(|p| p.notifications), "clipboard": paired.map(|p| p.clipboard),
+                "players": here.map(|d| d.media.values().collect::<Vec<_>>()),
+                "sound": here.and_then(|d| d.volume.iter().find(|v| v["default"] == true)),
+                "radio": paired.and_then(|p| p.radio.as_ref()),
                 "note": here.and_then(|d| d.note.as_ref()),
-            }));
+            });
+            for (k, _) in SWITCHES {
+                v[*k] = paired.map(|p| p.allows(k)).into();
+            }
+            out.push(v);
         }
         out.into()
     }
@@ -227,7 +246,7 @@ impl Core {
             if let Some(p) = s.store.devices.get_mut(&id) {
                 (p.name, p.kind) = (peer.name.clone(), peer.kind.clone());
             }
-            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, warned: false, signal: vec![], note: None, asked: None });
+            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, warned: false, signal: vec![], media: BTreeMap::new(), volume: vec![], note: None, asked: None });
             d.peer = peer.clone();
             // a new connection of the same kind takes the place of the old one
             d.links.retain(|l| {
@@ -236,7 +255,7 @@ impl Core {
                     l.stop.notify_one();
                     // Phones reconnect in the middle of pairing. Over Wi-Fi the
                     // new connection proved the same key, so go on there.
-                    if let (Route::Wifi(_), Some(p)) = (&route, d.pairing.as_mut().filter(|p| p.link == l.id)) {
+                    if let (true, Some(p)) = (route.proven() && l.route.proven(), d.pairing.as_mut().filter(|p| p.link == l.id)) {
                         p.link = link;
                     }
                 }
@@ -288,6 +307,8 @@ impl Core {
                 if d.links.is_empty() {
                     d.battery = None;
                     d.signal.clear();
+                    d.media.clear();
+                    d.volume.clear();
                     if !paired {
                         s.here.remove(&id);
                     }
@@ -377,7 +398,7 @@ impl Core {
                 }
             }
             CLIPBOARD => {
-                let allowed = s.store.devices.get(&peer.id).is_some_and(|p| p.clipboard);
+                let allowed = s.store.devices.get(&peer.id).is_some_and(|p| p.allows("clipboard"));
                 drop(s);
                 if let Some(text) = p.text("content").filter(|t| allowed && !t.is_empty()) {
                     self.copy_here(text);
@@ -396,16 +417,40 @@ impl Core {
                 self.touch();
             }
             packet::NOTE => {
-                let allowed = s.store.devices.get(&peer.id).is_some_and(|p| p.notifications);
+                let allowed = s.store.devices.get(&peer.id).is_some_and(|p| p.allows("notifications"));
                 drop(s);
                 let Some(key) = p.text("id").filter(|k| !k.is_empty() && k.len() < 1000).map(String::from) else { return };
                 if p.flag("isCancel") {
                     self.job(Job::Drop { id: peer.id.clone(), key });
-                } else if allowed {
+                } else if !allowed {
+                    self.discard(route, &p);
+                } else {
                     self.job(Job::Phone(Box::new(phone_note(peer, cert, route, key, p))));
                 }
             }
-            _ => {}
+            packet::MEDIA | packet::VOLUME => {
+                if !s.store.devices.get(&peer.id).is_some_and(|d| d.allows("media")) {
+                    return;
+                }
+                let Some(d) = s.here.get_mut(&peer.id) else { return };
+                if p.kind == packet::VOLUME {
+                    volume(&mut d.volume, &p);
+                } else {
+                    let new = media(&mut d.media, &p);
+                    drop(s);
+                    for player in new {
+                        let _ = self.send(&peer.id, packet::MEDIA_REQUEST, json!({ "player": player, "requestNowPlaying": true, "requestVolume": true }));
+                    }
+                }
+                self.touch();
+            }
+            kind => {
+                let allowed = switch_of(kind).is_none_or(|w| s.store.devices.get(&peer.id).is_some_and(|d| d.allows(w)));
+                drop(s);
+                if allowed {
+                    self.job(Job::Message { id: peer.id.clone(), name: peer.name.clone(), kind: p.kind, body: p.body });
+                }
+            }
         }
     }
 
@@ -422,10 +467,18 @@ impl Core {
                 let port = p.transfer.get("port").and_then(Value::as_u64).and_then(|p| u16::try_from(p).ok()).filter(|p| *p >= 1024).context("no port to fetch it from")?;
                 Ok(Box::new(lan::fetch(&self.me, *ip, port, cert).await?))
             }
-            Route::Bluetooth(_, mux) => {
+            Route::Bluetooth { mux, .. } => {
                 let uuid = p.transfer.get("uuid").and_then(Value::as_str).and_then(crate::mux::parse_uuid).context("no channel to fetch it from")?;
                 Ok(Box::new(mux.take(uuid).context("the channel is not open")?))
             }
+        }
+    }
+
+    /// The bytes of a message are not wanted. Over Bluetooth they would
+    /// otherwise keep their channel.
+    pub fn discard(&self, route: &Route, p: &Packet) {
+        if let (Route::Bluetooth { mux, .. }, Some(uuid)) = (route, p.transfer.get("uuid").and_then(Value::as_str).and_then(crate::mux::parse_uuid)) {
+            drop(mux.take(uuid));
         }
     }
 
@@ -457,9 +510,9 @@ impl Core {
             }
             return Ok(());
         }
-        // It scanned our QR code and proves it. Only over Wi-Fi, where it has
-        // also proven its key.
-        if let (Some(proof), Some(time), Route::Wifi(_)) = (p.text("proof"), p.number("timestamp"), &l.route) {
+        // It scanned our QR code and proves it. Only where it has also
+        // proven its key.
+        if let (Some(proof), Some(time), true) = (p.text("proof"), p.number("timestamp"), l.route.proven()) {
             let good = |i: &Invite| i.until > Instant::now() && invite::proves(proof, &i.secret, &d.cert, &self.me.cert, time);
             if s.invite.as_ref().is_some_and(good) {
                 if !answer(&s, &peer.id, link, true) {
@@ -536,10 +589,9 @@ impl Core {
         d.asked = None;
         let l = d.links.iter().find(|l| l.id == link).context("gone")?;
         let old = s.store.devices.get(id).and_then(|p| p.bluetooth.clone());
-        let bluetooth = if let Route::Bluetooth(address, _) = &l.route { Some(address.clone()) } else { old };
-        let old = s.store.devices.get(id);
-        let (notifications, clipboard) = old.map_or((true, false), |p| (p.notifications, p.clipboard));
-        let p = Paired { name: d.peer.name.clone(), kind: d.peer.kind.clone(), cert: d.cert.clone(), bluetooth, notifications, clipboard };
+        let bluetooth = if let Route::Bluetooth { address, proven: false, .. } = &l.route { Some(address.clone()) } else { old };
+        let (radio, switched) = s.store.devices.get(id).map(|p| (p.radio.clone(), p.switched.clone())).unwrap_or_default();
+        let p = Paired { name: d.peer.name.clone(), kind: d.peer.kind.clone(), cert: d.cert.clone(), bluetooth, radio, switched };
         eprintln!("{} is paired", p.name);
         s.store.devices.insert(id.into(), p);
         s.store.save()
@@ -570,6 +622,56 @@ impl Core {
         drop(s);
         self.touch();
         Ok(code)
+    }
+
+    /// Pair with the computer whose code was scanned. The caller also tries
+    /// to reach it over Bluetooth.
+    pub async fn scan(self: &Arc<Self>, code: &invite::Scanned) -> Result<()> {
+        let mut changes = self.changes();
+        let start = Instant::now();
+        let mut called = None::<Instant>;
+        let mut asked = false;
+        loop {
+            changes.borrow_and_update();
+            let found = {
+                let s = self.state();
+                s.here.get(&code.id).map(|d| (d.cert.clone(), d.pairing.is_some(), d.links.iter().find(|l| l.route.proven()).map(|l| (l.id, l.tx.clone())), s.trusted_link(&code.id).is_some()))
+            };
+            match found {
+                Some((cert, ..)) if !code.matches(&cert) => bail!("another device answered with a different key"),
+                Some((_, _, _, true)) if asked => {
+                    let mut s = self.state();
+                    if let Some(p) = s.store.devices.get_mut(&code.id) {
+                        p.radio = code.radio.clone();
+                        s.store.save()?;
+                    }
+                    return Ok(());
+                }
+                // even when we still know it: it may have forgotten us
+                Some((cert, _, Some((link, tx)), _)) if !asked => {
+                    asked = true;
+                    let time = packet::now().as_secs() as i64;
+                    let proof = invite::proof(&code.secret, &self.me.cert, &cert, time);
+                    let mut s = self.state();
+                    if s.store.devices.remove(&code.id).is_some() {
+                        s.store.save()?;
+                    }
+                    tx.try_send(Packet::new(PAIR, json!({ "pair": true, "timestamp": time, "proof": proof })).line()).context("the computer does not answer")?;
+                    let word = check_code(&self.me.cert, &cert, time)?;
+                    self.begin(&mut s, &code.id, Pairing { ours: true, link, code: word, settled: false }, 30);
+                }
+                Some((_, false, _, false)) if asked => bail!("the computer did not accept the code"),
+                _ => {}
+            }
+            if start.elapsed() > Duration::from_secs(40) {
+                bail!("{} does not answer", code.name);
+            }
+            if !asked && called.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) {
+                called = Some(Instant::now());
+                lan::call(self, &code.addresses).await;
+            }
+            let _ = timeout(Duration::from_millis(500), changes.changed()).await;
+        }
     }
 
     /// Answer a device that asked. The code is the one the person saw, so a
@@ -624,16 +726,21 @@ impl Core {
             bail!("{} is empty", path.display());
         }
         let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).context("the file has no name")?;
+        let mut p = Packet::new(SHARE, json!({ "filename": name, "numberOfFiles": 1, "totalPayloadSize": meta.len() }));
+        if let Some(t) = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()) {
+            p.body.insert("lastModified".into(), (t.as_millis() as u64).into());
+        }
+        self.send_with(id, p, file, meta.len(), progress).await
+    }
+
+    /// Send a message together with the bytes that belong to it.
+    pub async fn send_with<R: AsyncRead + Unpin>(&self, id: &str, mut p: Packet, from: R, size: u64, progress: &watch::Sender<u64>) -> Result<()> {
         let (route, tx, cert) = {
             let s = self.state();
             let l = s.trusted_link(id).context("the device is not connected")?;
             (l.route.clone(), l.tx.clone(), s.here[id].cert.clone())
         };
-        let mut p = Packet::new(SHARE, json!({ "filename": name, "numberOfFiles": 1, "totalPayloadSize": meta.len() }));
-        if let Some(t) = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()) {
-            p.body.insert("lastModified".into(), (t.as_millis() as u64).into());
-        }
-        p.payload_size = Some(meta.len() as i64);
+        p.payload_size = Some(size as i64);
         let gone = || anyhow!("the device disconnected");
         match route {
             Route::Wifi(ip) => {
@@ -641,22 +748,28 @@ impl Core {
                 p.transfer.insert("port".into(), port.into());
                 tx.send(p.line()).await.map_err(|_| gone())?;
                 let mut s = lan::hand_over(&self.me, listener, ip, &cert).await?;
-                copy(file, &mut s, meta.len(), progress).await
+                copy(from, &mut s, size, progress).await
             }
-            Route::Bluetooth(_, mux) => {
+            Route::Bluetooth { mux, .. } => {
                 let (uuid, mut s) = mux.open().await?;
                 p.transfer.insert("uuid".into(), crate::mux::uuid_text(uuid).into());
                 tx.send(p.line()).await.map_err(|_| gone())?;
-                copy(file, &mut s, meta.len(), progress).await
+                copy(from, &mut s, size, progress).await
             }
         }
     }
 
     /// A new QR code. An older one stops working.
     pub fn invite(&self) -> Result<Offer> {
-        let (invite, offer) = invite::new(&self.me, &invite::addresses())?;
+        let (invite, offer) = invite::new(&self.me, &invite::addresses(), self.radio.lock().ok().and_then(|r| r.clone()).as_deref())?;
         self.state().invite = Some(invite);
         Ok(offer)
+    }
+
+    pub fn set_radio(&self, address: Option<String>) {
+        if let Ok(mut r) = self.radio.lock() {
+            *r = address;
+        }
     }
 
     pub fn end_invite(&self, secret: &[u8]) {
@@ -687,6 +800,37 @@ impl Core {
         l.tx.try_send(Packet::new(kind, body).line()).context("the device does not answer")
     }
 
+    /// The paired devices that are here.
+    pub fn connected(&self) -> HashSet<String> {
+        let s = self.state();
+        s.store.devices.keys().filter(|id| s.trusted_link(id).is_some()).cloned().collect()
+    }
+
+    /// Whether a device is here that has this switched on.
+    pub fn anyone(&self, what: &str) -> bool {
+        !Self::sharing(&self.state(), what).is_empty()
+    }
+
+    pub fn tell_all(&self, what: &str, kind: &str, body: &Value) {
+        let s = self.state();
+        let line = Packet::new(kind, body.clone()).line();
+        for l in Self::sharing(&s, what) {
+            let _ = l.tx.try_send(line.clone());
+        }
+    }
+
+    /// Ask a device what it plays, and a computer how loud it is.
+    pub fn ask_media(&self, id: &str) {
+        let _ = self.send(id, packet::MEDIA_REQUEST, json!({ "requestPlayerList": true }));
+        if self.me.phone {
+            let _ = self.send(id, packet::VOLUME_REQUEST, json!({ "requestSinks": true }));
+        }
+    }
+
+    pub fn reply(&self, id: &str, reply: &str, text: &str) {
+        let _ = self.send(id, packet::NOTE_REPLY, json!({ "requestReplyId": reply, "message": text }));
+    }
+
     pub fn dismiss(&self, id: &str, key: &str) {
         let _ = self.send(id, packet::NOTE_REQUEST, json!({ "cancel": key }));
     }
@@ -700,23 +844,29 @@ impl Core {
     pub fn allow(&self, id: &str, what: &str, on: bool) -> Result<()> {
         let mut s = self.state();
         let p = s.store.devices.get_mut(id).context("the device is not paired")?;
-        match what {
-            "notifications" => p.notifications = on,
-            "clipboard" => p.clipboard = on,
-            _ => bail!("there is no switch called {what:?}"),
+        if !SWITCHES.iter().any(|(k, _)| *k == what) {
+            bail!("there is no switch called {what:?}");
         }
+        p.switched.insert(what.into(), on);
         s.store.save()?;
+        if let Some(d) = s.here.get_mut(id).filter(|_| what == "media" && !on) {
+            d.media.clear();
+            d.volume.clear();
+        }
         drop(s);
+        if what == "media" && on {
+            self.ask_media(id);
+        }
         self.touch();
         Ok(())
     }
 
-    fn sharing(s: &State) -> Vec<&Link> {
-        s.store.devices.iter().filter(|(_, p)| p.clipboard).filter_map(|(id, _)| s.trusted_link(id)).collect()
+    fn sharing<'a>(s: &'a State, what: &str) -> Vec<&'a Link> {
+        s.store.devices.iter().filter(|(_, p)| p.allows(what)).filter_map(|(id, _)| s.trusted_link(id)).collect()
     }
 
     pub fn shares_clipboard(&self) -> bool {
-        !Self::sharing(&self.state()).is_empty()
+        self.anyone("clipboard")
     }
 
     fn clip(&self) -> MutexGuard<'_, Clip> {
@@ -741,7 +891,7 @@ impl Core {
         }
         let s = self.state();
         let line = Packet::new(CLIPBOARD, json!({ "content": text })).line();
-        for l in Self::sharing(&s) {
+        for l in Self::sharing(&s, "clipboard") {
             let _ = l.tx.try_send(line.clone());
         }
     }
@@ -749,6 +899,71 @@ impl Core {
     fn copy_here(&self, text: &str) {
         self.clip().last = text.into();
         self.job(Job::Copy(text.into()));
+    }
+}
+
+const MAX_PLAYERS: usize = 16;
+
+/// Keep what a player says. Returns players we know nothing about yet.
+fn media(have: &mut BTreeMap<String, Value>, p: &Packet) -> Vec<String> {
+    if let Some(list) = p.body.get("playerList").and_then(Value::as_array) {
+        let names: Vec<&str> = list.iter().filter_map(Value::as_str).filter(|n| n.len() < 200).take(MAX_PLAYERS).collect();
+        have.retain(|n, _| names.contains(&n.as_str()));
+        return names.into_iter().filter(|n| !have.contains_key(*n)).map(String::from).collect();
+    }
+    let Some(name) = p.text("player").filter(|n| n.len() < 200) else { return vec![] };
+    if !have.contains_key(name) && have.len() >= MAX_PLAYERS {
+        return vec![];
+    }
+    let v = have.entry(name.into()).or_insert_with(|| json!({ "player": name, "title": "", "artist": "", "playing": false, "volume": null, "next": false, "previous": false }));
+    // a message has only what changed
+    for (from, to) in [("title", "title"), ("artist", "artist")] {
+        if let Some(t) = p.text(from) {
+            v[to] = plain(t, 200).into();
+        }
+    }
+    for (from, to) in [("isPlaying", "playing"), ("canGoNext", "next"), ("canGoPrevious", "previous")] {
+        if let Some(b) = p.body.get(from).and_then(Value::as_bool) {
+            v[to] = b.into();
+        }
+    }
+    if let Some(n) = p.number("volume") {
+        v["volume"] = n.clamp(0, 100).into();
+    }
+    vec![]
+}
+
+fn volume(have: &mut Vec<Value>, p: &Packet) {
+    let percent = |v: i64, max: i64| (v.clamp(0, max) * 100 + max / 2) / max;
+    if let Some(list) = p.body.get("sinkList").and_then(Value::as_array) {
+        let one = |s: &Value| {
+            let max = s["maxVolume"].as_i64().filter(|m| (1..1 << 32).contains(m))?;
+            Some(json!({
+                "name": s["name"].as_str()?, "title": plain(s["description"].as_str().unwrap_or_default(), 60), "max": max,
+                "percent": percent(s["volume"].as_i64()?, max), "muted": s["muted"] == true, "default": s["enabled"] == true,
+            }))
+        };
+        *have = list.iter().filter_map(one).take(MAX_PLAYERS).collect();
+        return;
+    }
+    if let Some(s) = p.text("name").and_then(|n| have.iter_mut().find(|s| s["name"] == n)) {
+        if let (Some(v), Some(max)) = (p.number("volume"), s["max"].as_i64()) {
+            s["percent"] = percent(v, max).into();
+        }
+        if let Some(m) = p.body.get("muted").and_then(Value::as_bool) {
+            s["muted"] = m.into();
+        }
+    }
+}
+
+/// The switch that a message falls under.
+fn switch_of(kind: &str) -> Option<&'static str> {
+    match kind {
+        packet::NOTE_REQUEST | packet::NOTE_ACTION | packet::NOTE_REPLY => Some("notifications"),
+        packet::MEDIA | packet::MEDIA_REQUEST | packet::VOLUME | packet::VOLUME_REQUEST => Some("media"),
+        packet::CALL | packet::CALL_MUTE => Some("calls"),
+        packet::KEY => Some("slides"),
+        _ => None,
     }
 }
 
@@ -771,6 +986,7 @@ fn phone_note(peer: &Peer, cert: &[u8], route: &Route, key: String, p: Packet) -
         buttons: buttons.into_iter().flatten().filter_map(Value::as_str).filter(|b| b.len() < 100).take(3).map(String::from).collect(),
         quiet: p.flag("silent"),
         clearable: p.flag("isClearable"),
+        reply: p.text("requestReplyId").filter(|r| !r.is_empty() && r.len() < 200).map(String::from),
         icon: p.text("payloadHash").map(String::from),
         fetch: (!p.transfer.is_empty()).then(|| Fetch { cert: cert.to_vec(), route: route.clone(), packet: p }),
     }
@@ -781,8 +997,8 @@ fn answer(s: &State, id: &str, link: u64, yes: bool) -> bool {
     l.tx.try_send(Packet::new(PAIR, json!({ "pair": yes })).line()).is_ok()
 }
 
-async fn copy<S: AsyncRead + AsyncWrite + Unpin>(file: tokio::fs::File, to: &mut S, size: u64, progress: &watch::Sender<u64>) -> Result<()> {
-    let mut file = file.take(size);
+async fn copy<R: AsyncRead + Unpin, S: AsyncRead + AsyncWrite + Unpin>(from: R, to: &mut S, size: u64, progress: &watch::Sender<u64>) -> Result<()> {
+    let mut file = from.take(size);
     let mut buf = vec![0; 64 * 1024];
     let mut sent = 0;
     loop {

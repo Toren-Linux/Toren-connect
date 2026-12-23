@@ -3,29 +3,30 @@
 //! One profile takes both the connections phones make and the ones we make.
 //! They differ in who introduces itself first: the side that was connected to.
 
-use crate::core::{Core, Route};
-use crate::identity::{from_pem, to_pem};
-use crate::mux::{GREETING, Mux};
-use crate::packet::{self, Packet, Peer, read_line};
+use crate::core::Core;
+use crate::rfcomm::{OUR_SERVICE, SERVICE, greet, greet_safe};
+use crate::tls::Role;
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::os::fd::OwnedFd;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tokio::io::AsyncWriteExt;
 use tokio::net::UnixStream;
 use tokio::time::timeout;
 use zbus::zvariant::{self, ObjectPath, OwnedObjectPath, OwnedValue, Value};
 
-const SERVICE: &str = "185f3df4-3268-4e3f-9fca-d4d5059915bd";
 const CHANNEL: u16 = 24;
+const OUR_CHANNEL: u16 = 25;
 
 const PROFILE: &str = "/org/toren/connect";
+const OUR_PROFILE: &str = "/org/toren/connect/app";
 
 struct Profile {
     core: Arc<Core>,
     /// The device we are connecting to right now.
     calling: Arc<Mutex<Option<OwnedObjectPath>>>,
+    /// For our own app, which proves its key.
+    own: bool,
 }
 
 #[zbus::interface(name = "org.bluez.Profile1")]
@@ -36,9 +37,9 @@ impl Profile {
 
     async fn new_connection(&self, #[zbus(connection)] bus: &zbus::Connection, device: OwnedObjectPath, fd: zvariant::OwnedFd, _properties: HashMap<String, OwnedValue>) {
         let ours = self.calling.lock().is_ok_and(|c| c.as_ref() == Some(&device));
-        let (core, bus) = (self.core.clone(), bus.clone());
+        let (core, bus, own) = (self.core.clone(), bus.clone(), self.own);
         tokio::spawn(async move {
-            if let Err(e) = connected(&core, &bus, device, fd.into(), ours).await {
+            if let Err(e) = connected(&core, &bus, device, fd.into(), ours, own).await {
                 eprintln!("bluetooth: {e:#}");
             }
         });
@@ -67,7 +68,8 @@ async fn session(core: &Arc<Core>) -> Result<()> {
     let owner = names.get_name_owner(bluez.clone()).await.context("Bluetooth is not running")?;
     let manager = zbus::Proxy::new(&bus, "org.bluez", "/org/bluez", "org.bluez.ProfileManager1").await?;
     let calling = Arc::new(Mutex::new(None));
-    bus.object_server().at(PROFILE, Profile { core: core.clone(), calling: calling.clone() }).await?;
+    bus.object_server().at(PROFILE, Profile { core: core.clone(), calling: calling.clone(), own: false }).await?;
+    bus.object_server().at(OUR_PROFILE, Profile { core: core.clone(), calling: Arc::default(), own: true }).await?;
     let mut o: HashMap<&str, Value> = HashMap::new();
     o.insert("Name", "Toren Connect".into());
     // only phones the computer is bonded with, and always encrypted
@@ -75,10 +77,20 @@ async fn session(core: &Arc<Core>) -> Result<()> {
     o.insert("RequireAuthorization", false.into());
     o.insert("AutoConnect", false.into());
     o.insert("Channel", CHANNEL.into());
-    o.insert("ServiceRecord", record().into());
+    o.insert("ServiceRecord", record(SERVICE, CHANNEL).into());
     manager.call_method("RegisterProfile", &(ObjectPath::try_from(PROFILE)?, SERVICE, o)).await.context("cannot offer the connection")?;
+    let mut o: HashMap<&str, Value> = HashMap::new();
+    o.insert("Name", "Toren Connect app".into());
+    // the app and the computer prove their keys to each other instead
+    o.insert("RequireAuthentication", false.into());
+    o.insert("RequireAuthorization", false.into());
+    o.insert("Role", "server".into());
+    o.insert("Channel", OUR_CHANNEL.into());
+    o.insert("ServiceRecord", record(OUR_SERVICE, OUR_CHANNEL).into());
+    manager.call_method("RegisterProfile", &(ObjectPath::try_from(OUR_PROFILE)?, OUR_SERVICE, o)).await.context("cannot offer the connection for the app")?;
     eprintln!("bluetooth: ready");
     loop {
+        core.set_radio(radio(&bus).await);
         for (path, address) in phones(&bus).await.unwrap_or_default() {
             if !core.on_bluetooth(&address) {
                 let set = |to| if let Ok(mut c) = calling.lock() { *c = to };
@@ -111,9 +123,9 @@ async fn phones(bus: &zbus::Connection) -> Result<Vec<(OwnedObjectPath, String)>
     Ok(out)
 }
 
-async fn connected(core: &Arc<Core>, bus: &zbus::Connection, device: OwnedObjectPath, fd: OwnedFd, ours: bool) -> Result<()> {
+async fn connected(core: &Arc<Core>, bus: &zbus::Connection, device: OwnedObjectPath, fd: OwnedFd, ours: bool, own: bool) -> Result<()> {
     let d = zbus::Proxy::new(bus, "org.bluez", device, "org.bluez.Device1").await?;
-    if !d.get_property::<bool>("Paired").await? {
+    if !own && !d.get_property::<bool>("Paired").await? {
         bail!("a device that is not paired in the Bluetooth settings tried to connect");
     }
     let address: String = d.get_property("Address").await?;
@@ -123,59 +135,26 @@ async fn connected(core: &Arc<Core>, bus: &zbus::Connection, device: OwnedObject
     // an RFCOMM socket is read and written like any other stream socket
     let s = std::os::unix::net::UnixStream::from(fd);
     s.set_nonblocking(true)?;
-    greet(core, UnixStream::from_std(s)?, address, ours).await
+    let s = UnixStream::from_std(s)?;
+    if own { greet_safe(core, s, address, Role::Server).await } else { greet(core, s, address, ours).await }
 }
 
-/// Introduce each other over a new connection, then look after it.
-pub async fn greet<S>(core: &Arc<Core>, stream: S, address: String, ours: bool) -> Result<()>
-where
-    S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Send + 'static,
-{
-    let (mux, mut main) = Mux::start(stream).await?;
-    let mut me = core.me.introduction();
-    me.body.insert("certificate".into(), to_pem(&core.me.cert).into());
-    let hello = timeout(GREETING, async {
-        if !ours {
-            main.write_all(&me.line()).await?;
-        }
-        let (mut r, mut w) = tokio::io::split(&mut main);
-        let read = read_line(&mut r, packet::MAX_UNPAIRED);
-        tokio::pin!(read);
-        // If both called at the same moment, this may be the phone's call and
-        // not ours. Then it waits for us, so do not wait for it forever.
-        let first = if ours { timeout(Duration::from_secs(5), &mut read).await.ok() } else { None };
-        if ours {
-            w.write_all(&me.line()).await?;
-        }
-        let line = match first {
-            Some(l) => l,
-            None => read.await,
-        };
-        let line = line?.context("a device hung up")?;
-        let p = Packet::parse(&line)?;
-        let peer = Peer::from(&p)?;
-        if peer.id == core.me.id {
-            bail!("that is this computer");
-        }
-        Ok((peer, from_pem(p.text("certificate").context("a device showed no certificate")?)?))
+/// The Bluetooth address of this computer, if it is switched on.
+async fn radio(bus: &zbus::Connection) -> Option<String> {
+    let m = zbus::fdo::ObjectManagerProxy::builder(bus).destination("org.bluez").ok()?.path("/").ok()?.build().await.ok()?;
+    m.get_managed_objects().await.ok()?.into_values().find_map(|interfaces| {
+        let a = interfaces.iter().find(|(k, _)| k.as_str() == "org.bluez.Adapter1")?.1;
+        let on = a.get("Powered")?.downcast_ref::<bool>().ok()?;
+        a.get("Address")?.downcast_ref::<String>().ok().filter(|_| on)
     })
-    .await
-    .context("a device took too long to connect")
-    .flatten();
-    let result = match hello {
-        Ok((peer, cert)) => core.run(peer, cert, Route::Bluetooth(address, mux.clone()), main).await,
-        Err(e) => Err(e),
-    };
-    mux.close();
-    result
 }
 
 /// What other devices see when they ask what this computer offers.
-fn record() -> String {
+fn record(service: &str, channel: u16) -> String {
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?><record>
-<attribute id="0x0001"><sequence><uuid value="{SERVICE}"/></sequence></attribute>
-<attribute id="0x0004"><sequence><sequence><uuid value="0x0100"/></sequence><sequence><uuid value="0x0003"/><uint8 value="{CHANNEL:#04x}"/></sequence></sequence></attribute>
+<attribute id="0x0001"><sequence><uuid value="{service}"/></sequence></attribute>
+<attribute id="0x0004"><sequence><sequence><uuid value="0x0100"/></sequence><sequence><uuid value="0x0003"/><uint8 value="{channel:#04x}"/></sequence></sequence></attribute>
 <attribute id="0x0005"><sequence><uuid value="0x1002"/></sequence></attribute>
 <attribute id="0x0100"><text value="Toren Connect"/></attribute>
 </record>"#
