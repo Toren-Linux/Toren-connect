@@ -13,7 +13,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import io.github.toren_linux.connect.R
+import org.kde.kdeconnect_tp.R
 
 /*
     An activity to access the clipboard on Android 10 and later by raising over other apps.

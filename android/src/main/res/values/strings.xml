@@ -673,4 +673,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <string name="pref_mpris_volume_control_summary">Control the connected device\'s media volume using this phone\'s hardware buttons</string>
 
     <string name="pref_notification_screen_off_key" translatable="false">pref_notification_screen_off</string>
+    <string name="qr_connect_title">Connect to %s?</string>
+    <string name="qr_connect_message">Only continue if you just scanned the code on your own computer. It will see this phone\'s notifications and can send it files.</string>
+    <string name="qr_connect">Connect</string>
+    <string name="qr_connecting">Connecting to %s…</string>
+    <string name="qr_not_valid">This code is not complete. Scan the code on the computer again.</string>
+    <string name="qr_not_found">%s does not answer. Check that both devices are on the same Wi-Fi, then scan the code again.</string>
+    <string name="qr_wrong_key">Another device answered with a different key, so nothing was connected. Scan the code on the computer again.</string>
+    <string name="qr_old_code">The computer did not accept the code. It works only once and for 10 minutes; show a new one and scan that.</string>
 </resources>

@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import org.kde.kdeconnect.DeviceInfo
 import org.kde.kdeconnect.NetworkPacket
+import org.kde.kdeconnect.QrInvite
 import org.kde.kdeconnect.backends.BaseLink
 import org.kde.kdeconnect.backends.BaseLinkProvider
 import org.kde.kdeconnect.extensions.closeSafe
@@ -196,7 +197,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
     }
 
     private fun isAllowedAddress(address: InetAddress): Boolean {
-        return isPrivateAddress(address) || customDeviceAddresses.contains(address)
+        return isPrivateAddress(address) || customDeviceAddresses.contains(address) || QrInvite.accepted?.addresses.orEmpty().contains(address)
     }
 
     fun rateLimitByIp(address: InetAddress): Boolean {
@@ -522,6 +523,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             }
             updateCustomDevicesList()
             ipList.addAll(customDeviceAddresses)
+            ipList.addAll(QrInvite.accepted?.addresses.orEmpty())
             if (ipList.isNotEmpty()) {
                 sendUdpIdentityPacket(ipList, network)
             }

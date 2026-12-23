@@ -73,6 +73,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
     private lateinit var mNavViewDeviceName: TextView
 
+    private val qrConnect = QrConnect(this) { onDeviceSelected(it) }
+
     private var mCurrentDevice: String? = null
     private var mCurrentMenuEntry = 0
         set(value) {
@@ -222,6 +224,12 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             onDeviceSelected(null)
             return true
         }
+        intent.data?.takeIf { intent.action == Intent.ACTION_VIEW && it.scheme == "torenconnect" }?.let {
+            Log.i(TAG, "Opened by a QR code")
+            onDeviceSelected(null)
+            qrConnect.open(it)
+            return true
+        }
         val deviceId = intent.getStringExtra(EXTRA_DEVICE_ID) ?: return false
         Log.i(TAG, "Loading selected device from parameter")
         val pairStatus = intent.getStringExtra(PAIR_REQUEST_STATUS)
@@ -235,6 +243,7 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     }
 
     override fun onDestroy() {
+        qrConnect.stop()
         super.onDestroy()
         PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(this)
     }

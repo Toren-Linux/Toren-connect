@@ -170,6 +170,7 @@ class PairingHandler(private val device: Device, private val callback: PairingCa
         np["pair"] = true
         pairingTimestamp = System.currentTimeMillis() / 1000L
         np["timestamp"] = pairingTimestamp
+        QrInvite.proofFor(device.deviceId, device.certificate, pairingTimestamp)?.let { np["proof"] = it }
         device.sendPacket(np, statusCallback)
     }
 
