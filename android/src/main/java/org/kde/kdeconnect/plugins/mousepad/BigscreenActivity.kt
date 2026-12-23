@@ -1,0 +1,136 @@
+/*
+ * SPDX-FileCopyrightText: 2014 Ahmed I. Khalil <ahmedibrahimkhali@gmail.com>
+ * SPDX-FileCopyrightText: 2020 Sylvia van Os <sylvia@hackerchick.me>
+ *
+ * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+ */
+package org.kde.kdeconnect.plugins.mousepad
+
+import android.Manifest
+import android.content.Intent
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
+import org.kde.kdeconnect.KdeConnect
+import org.kde.kdeconnect.base.BaseActivity
+import org.kde.kdeconnect.extensions.viewBinding
+import org.kde.kdeconnect.ui.PermissionsAlertDialogFragment
+import org.kde.kdeconnect.ui.compose.components.addDeviceDisconnectedOverlay
+import org.kde.kdeconnect_tp.R
+import org.kde.kdeconnect_tp.databinding.ActivityBigscreenBinding
+
+class BigscreenActivity : BaseActivity<ActivityBigscreenBinding>() {
+
+    private lateinit var plugin: MousePadPlugin
+
+    override val binding : ActivityBigscreenBinding by viewBinding(ActivityBigscreenBinding::inflate)
+
+    private val speechResultLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            // The results are ordered by confidence, use the first one
+            val firstResult = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (firstResult != null) {
+                plugin.sendText(firstResult)
+            }
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        setSupportActionBar(binding.toolbarLayout.toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        supportActionBar?.setDisplayShowHomeEnabled(true)
+
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            binding.micButton.isEnabled = false
+            binding.micButton.visibility = View.INVISIBLE
+        }
+
+        plugin = KdeConnect.getInstance().getDevicePlugin<MousePadPlugin>(intent.getStringExtra(EXTRA_DEVICE_ID))
+            ?: return finish()
+        binding.root.addDeviceDisconnectedOverlay(plugin.device)
+
+        binding.leftButton.setOnClickListener { plugin.sendLeft() }
+        binding.rightButton.setOnClickListener { plugin.sendRight() }
+        binding.upButton.setOnClickListener { plugin.sendUp() }
+        binding.downButton.setOnClickListener { plugin.sendDown() }
+        binding.selectButton.setOnClickListener { plugin.sendSelect() }
+        binding.homeButton.setOnClickListener { plugin.sendHome() }
+        binding.backButton.setOnClickListener { plugin.sendBack() }
+        binding.closeButton.setOnClickListener { plugin.sendClose() }
+        binding.micButton.setOnClickListener {
+            if (plugin.hasMicPermission()) {
+                activateSTT()
+            } else {
+                PermissionsAlertDialogFragment.Builder()
+                    .setTitle(plugin.displayName)
+                    .setMessage(R.string.bigscreen_optional_permission_explanation)
+                    .setPermissions(arrayOf(Manifest.permission.RECORD_AUDIO))
+                    .setReloadPluginsOnResult(false) // We will check again when the user clicks micButton again
+                    .create()
+                    .show(supportFragmentManager, null)
+            }
+        }
+
+        val prefs = plugin.preferences
+        if (prefs.getBoolean(getString(R.string.pref_bigscreen_show_back), true)) {
+            binding.backButton.visibility = View.VISIBLE
+        } else {
+            binding.backButton.visibility = View.INVISIBLE
+        }
+        if (prefs.getBoolean(getString(R.string.pref_bigscreen_show_home), true)) {
+            binding.homeButton.visibility = View.VISIBLE
+        } else {
+            binding.homeButton.visibility = View.INVISIBLE
+        }
+        if (prefs.getBoolean(getString(R.string.pref_bigscreen_show_close), true)) {
+            binding.closeButton.visibility = View.VISIBLE
+        } else {
+            binding.closeButton.visibility = View.INVISIBLE
+        }
+    }
+
+    fun activateSTT() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(
+                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+            )
+            putExtra(RecognizerIntent.EXTRA_PROMPT, R.string.bigscreen_speech_extra_prompt)
+        }
+        speechResultLauncher.launch(intent)
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.menu_bigscreen, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        val id = item.itemId
+        if (id == R.id.menu_use_mouse_and_keyboard) {
+            val intent = Intent(this, MousePadActivity::class.java).apply {
+                putExtra(MousePadActivity.EXTRA_DEVICE_ID, plugin.device.deviceId)
+            }
+            startActivity(intent)
+            return true
+        } else {
+            return super.onOptionsItemSelected(item)
+        }
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        onBackPressedDispatcher.onBackPressed()
+        return true
+    }
+
+    companion object {
+        const val EXTRA_DEVICE_ID = "deviceId"
+    }
+}
+
