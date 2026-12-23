@@ -1,0 +1,4 @@
+<resources>
+    <style name="App" parent="android:Theme.Material.NoActionBar" />
+    <style name="Clear" parent="android:Theme.Translucent.NoTitleBar" />
+</resources>
