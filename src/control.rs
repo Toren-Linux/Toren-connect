@@ -82,7 +82,7 @@ async fn handle(core: &Arc<Core>, q: &Value) -> Result<Value> {
             core.look.notify_one();
             lan::announce(core).await;
         }
-        "ask" => return Ok(json!({ "code": core.ask(id)? })),
+        "ask" => return Ok(json!({ "code": core.ask(id).await? })),
         "answer" => core.answer(id, q["code"].as_str().unwrap_or_default(), q["yes"] == true)?,
         "unpair" => core.unpair(id)?,
         other => bail!("unknown request {other:?}"),

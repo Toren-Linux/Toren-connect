@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
 use tokio::sync::{Notify, Semaphore, mpsc, watch};
 use tokio::time::timeout;
@@ -49,7 +49,12 @@ struct Pairing {
     ours: bool,
     link: u64,
     code: String,
+    /// The device already acts as if we were paired.
+    settled: bool,
 }
+
+/// How long the other side waits for an answer to its own request.
+const PEER_WAITS: Duration = Duration::from_secs(31);
 
 struct Device {
     peer: Peer,
@@ -58,6 +63,8 @@ struct Device {
     pairing: Option<Pairing>,
     battery: Option<(i64, bool)>,
     note: Option<String>,
+    /// When it last asked to pair, and got no answer.
+    asked: Option<Instant>,
 }
 
 struct State {
@@ -198,7 +205,7 @@ impl Core {
             if let Some(p) = s.store.devices.get_mut(&id) {
                 (p.name, p.kind) = (peer.name.clone(), peer.kind.clone());
             }
-            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, note: None });
+            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, note: None, asked: None });
             d.peer = peer.clone();
             // a new connection of the same kind takes the place of the old one
             d.links.retain(|l| {
@@ -278,6 +285,18 @@ impl Core {
             return;
         }
         let mut s = self.state();
+        // It sends more than pairing messages, so for the device the pairing is
+        // done. If we asked, that is its yes; if it asked, ours is still to come.
+        if let Some(p) = s.here.get_mut(&peer.id).and_then(|d| d.pairing.as_mut()).filter(|p| p.link == link) {
+            p.settled = true;
+            if !p.ours {
+                return;
+            }
+            eprintln!("{} acts as paired (we asked)", peer.name);
+            if let Err(e) = self.paired(&mut s, &peer.id, link) {
+                eprintln!("{}: {e:#}", peer.name);
+            }
+        }
         if !s.trusts(&peer.id, cert, route) {
             // Tell a phone that still thinks it is paired. Not when it is paired
             // over Wi-Fi only: that would undo the pairing there.
@@ -366,7 +385,10 @@ impl Core {
             return Ok(());
         }
         match same {
-            Some(true) => return self.paired(&mut s, &peer.id, link),
+            // A yes carries no time. With one it is a question of its own, and
+            // the device now waits for our yes.
+            Some(true) if p.number("timestamp").is_none() => return self.paired(&mut s, &peer.id, link),
+            Some(true) => {}
             Some(false) => return Ok(()),
             None if d.pairing.is_some() => bail!("it is already pairing another way"),
             None => {}
@@ -383,7 +405,10 @@ impl Core {
             s.store.devices.remove(&peer.id);
             s.store.save()?;
         }
-        self.begin(&mut s, &peer.id, Pairing { ours: false, link, code: code.clone() }, 25);
+        self.begin(&mut s, &peer.id, Pairing { ours: false, link, code: code.clone(), settled: false }, 25);
+        if let Some(d) = s.here.get_mut(&peer.id) {
+            d.asked = Some(Instant::now());
+        }
         drop(s);
         self.ask_person(peer, code);
         Ok(())
@@ -418,6 +443,7 @@ impl Core {
         let d = s.here.get_mut(id).context("gone")?;
         d.pairing = None;
         d.note = None;
+        d.asked = None;
         let l = d.links.iter().find(|l| l.id == link).context("gone")?;
         let old = s.store.devices.get(id).and_then(|p| p.bluetooth.clone());
         let bluetooth = if let Route::Bluetooth(address, _) = &l.route { Some(address.clone()) } else { old };
@@ -428,7 +454,15 @@ impl Core {
     }
 
     /// Ask a device to pair. Returns the code to compare.
-    pub fn ask(self: &Arc<Self>, id: &str) -> Result<String> {
+    pub async fn ask(self: &Arc<Self>, id: &str) -> Result<String> {
+        // A device that is still waiting for an answer to its own request would
+        // take ours for a yes, before anyone compared a code. Let that run out.
+        let wait = {
+            let s = self.state();
+            let d = s.here.get(id).filter(|d| d.pairing.is_none());
+            d.and_then(|d| d.asked).map(|t| PEER_WAITS.saturating_sub(t.elapsed()))
+        };
+        tokio::time::sleep(wait.unwrap_or_default()).await;
         let mut s = self.state();
         let d = s.here.get(id).context("the device is not connected")?;
         if let Some(p) = &d.pairing {
@@ -440,7 +474,7 @@ impl Core {
         let time = packet::now().as_secs() as i64;
         let code = check_code(&self.me.cert, &d.cert, time)?;
         tx.try_send(Packet::new(PAIR, json!({ "pair": true, "timestamp": time })).line()).context("the device does not answer")?;
-        self.begin(&mut s, id, Pairing { ours: true, link, code: code.clone() }, 30);
+        self.begin(&mut s, id, Pairing { ours: true, link, code: code.clone(), settled: false }, 30);
         drop(s);
         self.touch();
         Ok(code)
@@ -451,15 +485,19 @@ impl Core {
     pub fn answer(&self, id: &str, code: &str, yes: bool) -> Result<()> {
         let mut s = self.state();
         let p = s.here.get(id).and_then(|d| d.pairing.as_ref()).filter(|p| !p.ours && p.code == code).context("the device is not asking any more")?;
-        let link = p.link;
+        let (link, settled) = (p.link, p.settled);
         if yes {
-            if !answer(&s, id, link, true) {
+            // a second yes would read as a new question
+            if !settled && !answer(&s, id, link, true) {
                 bail!("the device does not answer");
             }
             self.paired(&mut s, id, link)?;
         } else {
             answer(&s, id, link, false);
             self.end_pairing(&mut s, id, "You said no");
+            if let Some(d) = s.here.get_mut(id) {
+                d.asked = None;
+            }
         }
         drop(s);
         self.touch();

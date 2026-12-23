@@ -175,6 +175,37 @@ async fn pairing_goes_on_when_the_phone_reconnects() {
     assert_eq!(pc.device(&me.id)["connected"], json!(["wifi"]));
 }
 
+/// Both people press "pair". Neither question may pass for the other's yes.
+#[tokio::test]
+async fn questions_that_cross_are_not_answers() {
+    let pc = pc("pc", vec![]).await;
+    let me = Me::create("Phone").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    pc.core.ask(&me.id).await.unwrap();
+    assert!(phone.hear().await.flag("pair"));
+    let time = now().as_secs() as i64 + 1;
+    phone.say("kdeconnect.pair", json!({ "pair": true, "timestamp": time })).await;
+    let d = pc.until(&me.id, "asked", |d| d["pairing"] == "asks").await;
+    assert_eq!((&d["paired"], &d["code"]), (&json!(false), &json!(check_code(&me.cert, &pc.core.me.cert, time).unwrap())));
+    pc.core.answer(&me.id, d["code"].as_str().unwrap(), true).unwrap();
+    assert!(phone.hear().await.flag("pair"), "the phone waits for this");
+}
+
+/// A phone that takes our question for a yes starts to talk at once. It must
+/// not be told that it is not paired.
+#[tokio::test]
+async fn a_phone_that_acts_as_paired_said_yes() {
+    let pc = pc("pc", vec![]).await;
+    let me = Me::create("Phone").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    pc.core.ask(&me.id).await.unwrap();
+    assert!(phone.hear().await.flag("pair"));
+    phone.say("kdeconnect.battery", json!({ "currentCharge": 27, "isCharging": true })).await;
+    let d = pc.until(&me.id, "paired", |d| d["paired"] == true && !d["battery"].is_null()).await;
+    assert_eq!(d["battery"]["charge"], 27);
+    assert!(tokio::time::timeout(Duration::from_millis(300), read_line(&mut phone.tls, 100)).await.is_err(), "it was answered");
+}
+
 #[tokio::test]
 async fn a_stranger_can_only_ask_to_pair() {
     let pc = pc("pc", vec![]).await;
@@ -237,7 +268,7 @@ async fn two_computers_find_each_other_and_share() {
     std::fs::write(&f, "hello").unwrap();
     let (tx, rx) = watch::channel(0);
     assert!(b.core.send_file(&ia, &f, &tx).await.is_err(), "sent before pairing");
-    let code = b.core.ask(&ia).unwrap();
+    let code = b.core.ask(&ia).await.unwrap();
     let d = a.until(&ib, "asked", |d| d["pairing"] == "asks").await;
     assert_eq!(d["code"], code);
     a.core.answer(&ib, &code, true).unwrap();
@@ -275,7 +306,7 @@ async fn bluetooth_pairs_and_carries_files() {
     bluetooth_link(&a, &b, "11:22");
     a.until(&ib, "here", |d| d["not_paired_over"] == json!(["bluetooth"])).await;
     b.until(&ia, "here", |d| d["not_paired_over"] == json!(["bluetooth"])).await;
-    let code = a.core.ask(&ib).unwrap();
+    let code = a.core.ask(&ib).await.unwrap();
     b.until(&ia, "asked", |d| d["pairing"] == "asks").await;
     b.core.answer(&ia, &code, true).unwrap();
     a.until(&ib, "paired", |d| d["connected"] == json!(["bluetooth"])).await;
@@ -295,7 +326,7 @@ async fn a_copied_certificate_is_worth_nothing_over_bluetooth() {
     bluetooth_link(&a, &b, "11:22");
     a.until(&ib, "here", |d| !d.is_null()).await;
     b.until(&ia, "here", |d| !d.is_null()).await;
-    let code = a.core.ask(&ib).unwrap();
+    let code = a.core.ask(&ib).await.unwrap();
     b.until(&ia, "asked", |d| d["pairing"] == "asks").await;
     b.core.answer(&ia, &code, true).unwrap();
     a.until(&ib, "paired", |d| d["connected"] == json!(["bluetooth"])).await;
