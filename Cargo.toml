@@ -10,6 +10,7 @@ repository = "https://github.com/Toren-Linux/Toren-connect"
 [dependencies]
 anyhow = "1"
 base64 = "0.22"
+futures-lite = { version = "2", default-features = false }
 nix = { version = "0.31", default-features = false, features = ["net"] }
 rcgen = { version = "0.14", default-features = false, features = ["ring"] }
 ring = "0.17"

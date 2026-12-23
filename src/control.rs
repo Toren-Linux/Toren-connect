@@ -2,7 +2,8 @@
 //! socket in the user's own runtime folder.
 
 use crate::core::Core;
-use crate::lan;
+use crate::desktop::web_link;
+use crate::{lan, packet};
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::os::unix::fs::PermissionsExt;
@@ -85,6 +86,15 @@ async fn handle(core: &Arc<Core>, q: &Value) -> Result<Value> {
         "ask" => return Ok(json!({ "code": core.ask(id).await? })),
         "answer" => core.answer(id, q["code"].as_str().unwrap_or_default(), q["yes"] == true)?,
         "unpair" => core.unpair(id)?,
+        "ring" => core.send(id, packet::RING, json!({}))?,
+        "ping" => core.send(id, packet::PING, json!({}))?,
+        "link" => match q["text"].as_str().filter(|t| web_link(t)) {
+            Some(t) => core.send(id, packet::SHARE, json!({ "url": t }))?,
+            None => bail!("that is not a web link"),
+        },
+        "text" => core.send(id, packet::SHARE, json!({ "text": q["text"].as_str().context("no text")? }))?,
+        "allow" => core.allow(id, q["what"].as_str().unwrap_or_default(), q["on"] == true)?,
+        "copied" => core.copied(q["text"].as_str().unwrap_or_default()),
         other => bail!("unknown request {other:?}"),
     }
     Ok(json!({}))

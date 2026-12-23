@@ -10,6 +10,13 @@ pub const IDENTITY: &str = "kdeconnect.identity";
 pub const PAIR: &str = "kdeconnect.pair";
 pub const BATTERY: &str = "kdeconnect.battery";
 pub const SHARE: &str = "kdeconnect.share.request";
+pub const CLIPBOARD: &str = "kdeconnect.clipboard";
+pub const NOTE: &str = "kdeconnect.notification";
+pub const NOTE_REQUEST: &str = "kdeconnect.notification.request";
+pub const NOTE_ACTION: &str = "kdeconnect.notification.action";
+pub const RING: &str = "kdeconnect.findmyphone.request";
+pub const SIGNAL: &str = "kdeconnect.connectivity_report";
+pub const PING: &str = "kdeconnect.ping";
 
 /// The longest line taken from a device that is not paired, and from one that is.
 pub const MAX_UNPAIRED: usize = 64 * 1024;

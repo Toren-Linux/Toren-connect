@@ -2,7 +2,7 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
-use toren_connect::{Config, bluetooth, control, core::Core, lan};
+use toren_connect::{Config, bluetooth, control, core::Core, desktop, lan};
 
 const HELP: &str = "toren-connect: your phone and this computer, together
 
@@ -11,7 +11,11 @@ Usage:
   toren-connect list [--json]         the devices, and the phone's battery
   toren-connect pair [DEVICE]         pair a device, or answer one that asks
   toren-connect unpair [DEVICE]       forget a device
-  toren-connect send [--to DEVICE] FILE...
+  toren-connect send [--to DEVICE] FILE|LINK...
+  toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
+  toren-connect ring [DEVICE]         make the phone ring, to find it
+  toren-connect ping [DEVICE]         test the connection
+  toren-connect allow notifications|clipboard on|off [DEVICE]
   toren-connect --version
 
 DEVICE is a name or an id, and can be left out when there is only one.
@@ -49,6 +53,18 @@ async fn command(args: &[String]) -> Result<()> {
         ["unpair", d] if !d.starts_with('-') => unpair(Some(d)).await,
         ["send", "--to", d, files @ ..] if !files.is_empty() => send(Some(d), files).await,
         ["send", files @ ..] if !files.is_empty() && !files[0].starts_with('-') => send(None, files).await,
+        ["text", "--to", d, t] => tell(Some(d), json!({ "do": "text", "text": t }), "Sent to").await,
+        ["text", t] if !t.starts_with("--") => tell(None, json!({ "do": "text", "text": t }), "Sent to").await,
+        ["ring"] => tell(None, json!({ "do": "ring" }), "Ringing").await,
+        ["ring", d] if !d.starts_with('-') => tell(Some(d), json!({ "do": "ring" }), "Ringing").await,
+        ["ping"] => tell(None, json!({ "do": "ping" }), "Ping sent to").await,
+        ["ping", d] if !d.starts_with('-') => tell(Some(d), json!({ "do": "ping" }), "Ping sent to").await,
+        ["allow", what @ ("notifications" | "clipboard"), on @ ("on" | "off"), d @ ..] if d.len() < 2 => allow(what, *on == "on", d.first().copied()).await,
+        // for wl-paste, which runs it after every copy
+        ["clipboard-changed"] => match desktop::changed_text() {
+            Some(t) => connect().await?.ask(json!({ "do": "copied", "text": t }), |_| {}).await.map(|_| ()),
+            None => Ok(()),
+        },
         ["--version"] => {
             println!("toren-connect {}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -70,6 +86,9 @@ async fn daemon() -> Result<()> {
         return serving.await?;
     }
     lan::start(&core).await?;
+    if let Some(jobs) = core.take_jobs().filter(|_| core.cfg.notify) {
+        tokio::spawn(desktop::run(core.clone(), jobs));
+    }
     if core.cfg.bluetooth {
         tokio::spawn(bluetooth::run(core.clone()));
     }
@@ -128,7 +147,8 @@ async fn list(as_json: bool) -> Result<()> {
             (false, _) => "not paired".into(),
         };
         let battery = d["battery"]["charge"].as_i64().map(|b| format!(", battery {b}%{}", if d["battery"]["charging"] == true { ", charging" } else { "" }));
-        println!("{}: {state}{}", word(&d["name"]), battery.unwrap_or_default());
+        let signal: String = d["signal"].as_array().into_iter().flatten().map(|c| format!(", {} {} {}/4", word(&c["name"]), word(&c["kind"]), c["bars"])).collect();
+        println!("{}: {state}{}{signal}", word(&d["name"]), battery.unwrap_or_default());
     }
     Ok(())
 }
@@ -205,11 +225,35 @@ async fn unpair(name: Option<&str>) -> Result<()> {
     Ok(())
 }
 
+async fn tell(name: Option<&str>, mut q: Value, done: &str) -> Result<()> {
+    let mut c = connect().await?;
+    let all = devices(&mut c).await?;
+    let d = choose(&all, name, |d| has(&d["connected"]), "no paired device is connected")?;
+    q["id"] = d["id"].clone();
+    c.ask(q, |_| {}).await?;
+    println!("{done} {}", word(&d["name"]));
+    Ok(())
+}
+
+async fn allow(what: &str, on: bool, name: Option<&str>) -> Result<()> {
+    let mut c = connect().await?;
+    let all = devices(&mut c).await?;
+    let d = choose(&all, name, |d| d["paired"] == true, "no such paired device")?;
+    c.ask(json!({ "do": "allow", "id": d["id"], "what": what, "on": on }), |_| {}).await?;
+    println!("{}: {what} {}", word(&d["name"]), if on { "on" } else { "off" });
+    Ok(())
+}
+
 async fn send(name: Option<&str>, files: &[&str]) -> Result<()> {
     let mut c = connect().await?;
     let all = devices(&mut c).await?;
     let d = choose(&all, name, |d| has(&d["connected"]), "no paired device is connected")?;
     for f in files {
+        if desktop::web_link(f) {
+            c.ask(json!({ "do": "link", "id": d["id"], "text": f }), |_| {}).await?;
+            println!("Sent {f} to {}", word(&d["name"]));
+            continue;
+        }
         let path = std::fs::canonicalize(f).with_context(|| format!("cannot open {f}"))?;
         let size = path.metadata()?.len().max(1);
         let shows = std::io::stderr().is_terminal();

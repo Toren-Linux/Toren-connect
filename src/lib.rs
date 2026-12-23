@@ -4,6 +4,7 @@
 pub mod bluetooth;
 pub mod control;
 pub mod core;
+pub mod desktop;
 pub mod files;
 pub mod identity;
 pub mod lan;

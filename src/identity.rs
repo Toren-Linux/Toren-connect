@@ -13,8 +13,8 @@ use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 /// What this computer understands, and what it sends.
-const INCOMING: &[&str] = &[packet::BATTERY, packet::SHARE];
-const OUTGOING: &[&str] = &[packet::SHARE];
+const INCOMING: &[&str] = &[packet::BATTERY, packet::SHARE, packet::CLIPBOARD, packet::NOTE, packet::SIGNAL, packet::PING];
+const OUTGOING: &[&str] = &[packet::SHARE, packet::CLIPBOARD, packet::NOTE_REQUEST, packet::NOTE_ACTION, packet::RING, packet::PING];
 
 #[derive(Clone)]
 pub struct Me {
@@ -126,6 +126,9 @@ pub struct Paired {
     pub cert: Vec<u8>,
     /// Its Bluetooth address, once it was paired over Bluetooth too.
     pub bluetooth: Option<String>,
+    /// What the person allows.
+    pub notifications: bool,
+    pub clipboard: bool,
 }
 
 pub struct Store {
@@ -147,7 +150,8 @@ impl Store {
                     }
                     let text = |k: &str| d[k].as_str().unwrap_or_default().replace(hidden, "");
                     let bluetooth = d["bluetooth"].as_str().map(String::from);
-                    devices.insert(id.clone(), Paired { name: text("name"), kind: text("kind"), cert, bluetooth });
+                    let (notifications, clipboard) = (d["notifications"] != false, d["clipboard"] == true);
+                    devices.insert(id.clone(), Paired { name: text("name"), kind: text("kind"), cert, bluetooth, notifications, clipboard });
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
@@ -160,7 +164,7 @@ impl Store {
         let v: serde_json::Map<String, Value> = self
             .devices
             .iter()
-            .map(|(id, d)| (id.clone(), json!({ "name": d.name, "kind": d.kind, "cert": B64.encode(&d.cert), "bluetooth": d.bluetooth })))
+            .map(|(id, d)| (id.clone(), json!({ "name": d.name, "kind": d.kind, "cert": B64.encode(&d.cert), "bluetooth": d.bluetooth, "notifications": d.notifications, "clipboard": d.clipboard })))
             .collect();
         write_private(&self.file, serde_json::to_string_pretty(&v)?.as_bytes())
     }
@@ -211,7 +215,7 @@ mod tests {
         assert!(from_pem("hello").is_err());
         let d = tempfile::tempdir().unwrap();
         let mut s = Store::load(d.path()).unwrap();
-        let p = Paired { name: "Phone".into(), kind: "phone".into(), cert: a.cert.clone(), bluetooth: Some("AA:BB".into()) };
+        let p = Paired { name: "Phone".into(), kind: "phone".into(), cert: a.cert.clone(), bluetooth: Some("AA:BB".into()), notifications: false, clipboard: true };
         s.devices.insert(a.id.clone(), p);
         s.save().unwrap();
         assert_eq!(Store::load(d.path()).unwrap().devices, s.devices);

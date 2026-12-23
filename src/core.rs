@@ -3,7 +3,8 @@
 use crate::Config;
 use crate::identity::{Me, Paired, Store, check_code};
 use crate::mux::Mux;
-use crate::packet::{self, BATTERY, MAX_PAIRED, MAX_UNPAIRED, PAIR, Packet, Peer, SHARE};
+use crate::desktop::{Fetch, Job, Note, plain, web_link};
+use crate::packet::{self, BATTERY, CLIPBOARD, MAX_PAIRED, MAX_UNPAIRED, PAIR, Packet, Peer, SHARE};
 use crate::{files, lan};
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
@@ -62,6 +63,9 @@ struct Device {
     links: Vec<Link>,
     pairing: Option<Pairing>,
     battery: Option<(i64, bool)>,
+    /// Told the person that it is low.
+    warned: bool,
+    signal: Vec<Value>,
     note: Option<String>,
     /// When it last asked to pair, and got no answer.
     asked: Option<Instant>,
@@ -105,12 +109,22 @@ pub struct Core {
     state: Mutex<State>,
     changed: watch::Sender<u64>,
     receiving: Arc<Semaphore>,
+    jobs: mpsc::Sender<Job>,
+    todo: Mutex<Option<mpsc::Receiver<Job>>>,
+    clip: Mutex<Clip>,
+}
+
+#[derive(Default)]
+struct Clip {
+    last: String,
+    since: Option<Instant>,
 }
 
 impl Core {
     pub fn new(cfg: Config) -> Result<Arc<Core>> {
         let me = Me::load(&cfg.data, &cfg.name)?;
         let store = Store::load(&cfg.data)?;
+        let (jobs, todo) = mpsc::channel(256);
         Ok(Arc::new(Core {
             cfg,
             me,
@@ -119,6 +133,9 @@ impl Core {
             state: Mutex::new(State { store, here: HashMap::new(), next: 0 }),
             changed: watch::channel(0).0,
             receiving: Arc::new(Semaphore::new(16)),
+            jobs,
+            todo: Mutex::new(Some(todo)),
+            clip: Mutex::default(),
         }))
     }
 
@@ -170,6 +187,8 @@ impl Core {
                 "pairing": pairing.map(|p| if p.ours { "waiting" } else { "asks" }),
                 "code": pairing.map(|p| &p.code),
                 "battery": here.and_then(|d| d.battery).map(|(charge, charging)| json!({ "charge": charge, "charging": charging })),
+                "signal": here.map(|d| &d.signal),
+                "notifications": paired.map(|p| p.notifications), "clipboard": paired.map(|p| p.clipboard),
                 "note": here.and_then(|d| d.note.as_ref()),
             }));
         }
@@ -205,7 +224,7 @@ impl Core {
             if let Some(p) = s.store.devices.get_mut(&id) {
                 (p.name, p.kind) = (peer.name.clone(), peer.kind.clone());
             }
-            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, note: None, asked: None });
+            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, warned: false, signal: vec![], note: None, asked: None });
             d.peer = peer.clone();
             // a new connection of the same kind takes the place of the old one
             d.links.retain(|l| {
@@ -265,6 +284,7 @@ impl Core {
                 }
                 if d.links.is_empty() {
                     d.battery = None;
+                    d.signal.clear();
                     if !paired {
                         s.here.remove(&id);
                     }
@@ -309,7 +329,13 @@ impl Core {
         match p.kind.as_str() {
             BATTERY => {
                 if let (Some(d), Some(charge)) = (s.here.get_mut(&peer.id), p.number("currentCharge")) {
-                    d.battery = (0..=100).contains(&charge).then(|| (charge, p.flag("isCharging")));
+                    let charging = p.flag("isCharging");
+                    d.battery = (0..=100).contains(&charge).then_some((charge, charging));
+                    let low = d.battery.is_some() && !charging && (charge <= 15 || p.number("thresholdEvent") == Some(1));
+                    if low && !d.warned {
+                        self.say(&format!("{} is running low", peer.name), &format!("{charge}% battery left"));
+                    }
+                    d.warned = low || (d.warned && !charging && charge <= 20);
                 }
                 drop(s);
                 self.touch();
@@ -326,15 +352,55 @@ impl Core {
                     match core.receive(&cert, &route, &p).await {
                         Ok(path) => {
                             eprintln!("received {} from {}", path.display(), peer.name);
-                            core.tell(&format!("File from {}", peer.name), &path.display().to_string());
+                            core.job(Job::File { from: peer.name, path });
                         }
                         Err(e) => {
                             eprintln!("{name} from {} failed: {e:#}", peer.name);
-                            core.tell(&format!("A file from {} did not arrive", peer.name), &name);
+                            core.say(&format!("A file from {} did not arrive", peer.name), &name);
                         }
                     }
                     drop(permit);
                 });
+            }
+            SHARE => {
+                drop(s);
+                if let Some(url) = p.text("url").filter(|u| web_link(u)) {
+                    eprintln!("a link from {}", peer.name);
+                    self.job(Job::Open(url.into()));
+                } else if let Some(text) = p.text("text").filter(|t| !t.is_empty()) {
+                    // sent on purpose, so it does not need the clipboard switch
+                    self.copy_here(text);
+                    self.say(&format!("Text from {}", peer.name), "It is on the clipboard.");
+                }
+            }
+            CLIPBOARD => {
+                let allowed = s.store.devices.get(&peer.id).is_some_and(|p| p.clipboard);
+                drop(s);
+                if let Some(text) = p.text("content").filter(|t| allowed && !t.is_empty()) {
+                    self.copy_here(text);
+                }
+            }
+            packet::PING => {
+                drop(s);
+                self.say(&format!("Ping from {}", peer.name), &plain(p.text("message").unwrap_or("The connection works."), 200));
+            }
+            packet::SIGNAL => {
+                if let Some(d) = s.here.get_mut(&peer.id) {
+                    let cards = p.body.get("signalStrengths").and_then(Value::as_object);
+                    d.signal = cards.into_iter().flatten().take(4).map(|(_, c)| signal(c)).collect();
+                }
+                drop(s);
+                self.touch();
+            }
+            packet::NOTE => {
+                let allowed = s.store.devices.get(&peer.id).is_some_and(|p| p.notifications);
+                drop(s);
+                let Some(key) = p.text("id").filter(|k| !k.is_empty() && k.len() < 1000).map(String::from) else { return };
+                if p.flag("isCancel") {
+                    self.job(Job::Drop { id: peer.id.clone(), key });
+                } else if allowed {
+                    self.job(Job::Phone(Box::new(phone_note(peer, cert, route, key, p))));
+                }
             }
             _ => {}
         }
@@ -342,16 +408,20 @@ impl Core {
 
     async fn receive(&self, cert: &[u8], route: &Route, p: &Packet) -> Result<std::path::PathBuf> {
         let (size, name) = (p.payload_size.unwrap_or(-1), p.text("filename").unwrap_or_default());
+        let mut s = self.payload(cert, route, p).await?;
+        files::receive(&mut s, size, &self.cfg.downloads, name).await
+    }
+
+    /// The bytes that belong to a message.
+    pub async fn payload(&self, cert: &[u8], route: &Route, p: &Packet) -> Result<Box<dyn AsyncRead + Send + Unpin>> {
         match route {
             Route::Wifi(ip) => {
                 let port = p.transfer.get("port").and_then(Value::as_u64).and_then(|p| u16::try_from(p).ok()).filter(|p| *p >= 1024).context("no port to fetch it from")?;
-                let mut s = lan::fetch(&self.me, *ip, port, cert).await?;
-                files::receive(&mut s, size, &self.cfg.downloads, name).await
+                Ok(Box::new(lan::fetch(&self.me, *ip, port, cert).await?))
             }
             Route::Bluetooth(_, mux) => {
                 let uuid = p.transfer.get("uuid").and_then(Value::as_str).and_then(crate::mux::parse_uuid).context("no channel to fetch it from")?;
-                let mut s = mux.take(uuid).context("the channel is not open")?;
-                files::receive(&mut s, size, &self.cfg.downloads, name).await
+                Ok(Box::new(mux.take(uuid).context("the channel is not open")?))
             }
         }
     }
@@ -410,7 +480,7 @@ impl Core {
             d.asked = Some(Instant::now());
         }
         drop(s);
-        self.ask_person(peer, code);
+        self.job(Job::Pair { id: peer.id.clone(), name: peer.name.clone(), code });
         Ok(())
     }
 
@@ -447,7 +517,9 @@ impl Core {
         let l = d.links.iter().find(|l| l.id == link).context("gone")?;
         let old = s.store.devices.get(id).and_then(|p| p.bluetooth.clone());
         let bluetooth = if let Route::Bluetooth(address, _) = &l.route { Some(address.clone()) } else { old };
-        let p = Paired { name: d.peer.name.clone(), kind: d.peer.kind.clone(), cert: d.cert.clone(), bluetooth };
+        let old = s.store.devices.get(id);
+        let (notifications, clipboard) = old.map_or((true, false), |p| (p.notifications, p.clipboard));
+        let p = Paired { name: d.peer.name.clone(), kind: d.peer.kind.clone(), cert: d.cert.clone(), bluetooth, notifications, clipboard };
         eprintln!("{} is paired", p.name);
         s.store.devices.insert(id.into(), p);
         s.store.save()
@@ -560,43 +632,113 @@ impl Core {
         }
     }
 
-    /// A notification with the code and two buttons. Closing it answers nothing;
-    /// the request then runs out by itself.
-    fn ask_person(self: &Arc<Self>, peer: &Peer, code: String) {
-        if !self.cfg.notify {
-            return;
-        }
-        let child = tokio::process::Command::new("notify-send")
-            .args(["-a", "Toren Connect", "-i", "phone", "-u", "critical", "-t", "25000", "-A", "yes=Pair", "-A", "no=No", "--"])
-            .args([format!("{} wants to pair", peer.name), format!("Pair only if the phone shows this code: {code}")])
-            .stdout(std::process::Stdio::piped())
-            .kill_on_drop(true)
-            .spawn();
-        let Ok(child) = child else { return };
-        let (core, id) = (self.clone(), peer.id.clone());
-        tokio::spawn(async move {
-            let Ok(Ok(out)) = timeout(Duration::from_secs(26), child.wait_with_output()).await else { return };
-            let yes = match out.stdout.trim_ascii() {
-                b"yes" => true,
-                b"no" => false,
-                _ => return,
-            };
-            if let Err(e) = core.answer(&id, &code, yes) {
-                core.tell("Not paired", &format!("{e:#}. Try again from the phone."));
-            }
-        });
+    fn job(&self, job: Job) {
+        // a full queue means the desktop hangs; a notification less is fine
+        let _ = self.jobs.try_send(job);
     }
 
-    /// Show a message on the desktop.
-    fn tell(&self, title: &str, text: &str) {
-        if !self.cfg.notify {
-            return;
+    pub fn say(&self, title: &str, text: &str) {
+        self.job(Job::Say { title: title.into(), text: text.into() });
+    }
+
+    /// The jobs for the desktop, for the one that does them.
+    pub fn take_jobs(&self) -> Option<mpsc::Receiver<Job>> {
+        self.todo.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+
+    /// Send a message to a device that is paired and here.
+    pub fn send(&self, id: &str, kind: &str, body: Value) -> Result<()> {
+        let s = self.state();
+        let l = s.trusted_link(id).context("the device is not connected")?;
+        l.tx.try_send(Packet::new(kind, body).line()).context("the device does not answer")
+    }
+
+    pub fn dismiss(&self, id: &str, key: &str) {
+        let _ = self.send(id, packet::NOTE_REQUEST, json!({ "cancel": key }));
+    }
+
+    /// Press a button of a phone's notification.
+    pub fn press(&self, id: &str, key: &str, button: &str) {
+        let _ = self.send(id, packet::NOTE_ACTION, json!({ "key": key, "action": button }));
+    }
+
+    /// Switch something on or off for a device.
+    pub fn allow(&self, id: &str, what: &str, on: bool) -> Result<()> {
+        let mut s = self.state();
+        let p = s.store.devices.get_mut(id).context("the device is not paired")?;
+        match what {
+            "notifications" => p.notifications = on,
+            "clipboard" => p.clipboard = on,
+            _ => bail!("there is no switch called {what:?}"),
         }
-        let text = text.replace('&', "&amp;").replace('<', "&lt;");
-        let child = tokio::process::Command::new("notify-send").args(["-a", "Toren Connect", "-i", "phone", "--", title, &text]).spawn();
-        if let Ok(mut c) = child {
-            tokio::spawn(async move { c.wait().await });
+        s.store.save()?;
+        drop(s);
+        self.touch();
+        Ok(())
+    }
+
+    fn sharing(s: &State) -> Vec<&Link> {
+        s.store.devices.iter().filter(|(_, p)| p.clipboard).filter_map(|(id, _)| s.trusted_link(id)).collect()
+    }
+
+    pub fn shares_clipboard(&self) -> bool {
+        !Self::sharing(&self.state()).is_empty()
+    }
+
+    fn clip(&self) -> MutexGuard<'_, Clip> {
+        self.clip.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The watcher first tells what was copied before it started. That is old,
+    /// and must not replace what is on the phone.
+    pub fn clipboard_watched(&self) {
+        self.clip().since = Some(Instant::now());
+    }
+
+    /// Something was copied on this computer.
+    pub fn copied(&self, text: &str) {
+        {
+            let mut c = self.clip();
+            let old = c.since.is_none_or(|t| t.elapsed() < Duration::from_secs(1));
+            // what a phone sent us comes back here; it must not go round
+            if std::mem::replace(&mut c.last, text.into()) == text || old {
+                return;
+            }
         }
+        let s = self.state();
+        let line = Packet::new(CLIPBOARD, json!({ "content": text })).line();
+        for l in Self::sharing(&s) {
+            let _ = l.tx.try_send(line.clone());
+        }
+    }
+
+    fn copy_here(&self, text: &str) {
+        self.clip().last = text.into();
+        self.job(Job::Copy(text.into()));
+    }
+}
+
+fn signal(card: &Value) -> Value {
+    let text = |k: &str| plain(card[k].as_str().unwrap_or_default(), 30);
+    json!({ "name": text("name"), "kind": text("networkType"), "bars": card["signalStrength"].as_i64().unwrap_or(0).clamp(0, 4) })
+}
+
+fn phone_note(peer: &Peer, cert: &[u8], route: &Route, key: String, p: Packet) -> Note {
+    let app = plain(p.text("appName").unwrap_or(&peer.name), 60);
+    let text = |k: &str, max| p.text(k).map(|t| plain(t, max)).filter(|t| !t.is_empty());
+    let buttons = p.body.get("actions").and_then(Value::as_array);
+    Note {
+        id: peer.id.clone(),
+        key,
+        title: text("title", 200).unwrap_or_else(|| app.clone()),
+        text: text("text", 2000).or_else(|| text("ticker", 2000)).unwrap_or_default(),
+        app,
+        // as the phone wrote them: it looks for the same words when one is pressed
+        buttons: buttons.into_iter().flatten().filter_map(Value::as_str).filter(|b| b.len() < 100).take(3).map(String::from).collect(),
+        quiet: p.flag("silent"),
+        clearable: p.flag("isClearable"),
+        icon: p.text("payloadHash").map(String::from),
+        fetch: (!p.transfer.is_empty()).then(|| Fetch { cert: cert.to_vec(), route: route.clone(), packet: p }),
     }
 }
 

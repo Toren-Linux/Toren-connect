@@ -1,0 +1,377 @@
+//! This computer's desktop: notifications, the clipboard and the browser.
+//! One worker takes the jobs in order, so a notification that is taken back
+//! right after it was sent does not come up late and stay.
+
+use crate::core::{Core, Route};
+use crate::packet::{Packet, hidden};
+use anyhow::{Context, Result, bail};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::process::{Child, Command};
+use tokio::sync::mpsc;
+use tokio::time::timeout;
+use zbus::zvariant::Value;
+
+#[derive(Debug, PartialEq)]
+pub enum Job {
+    /// A device asks to pair.
+    Pair { id: String, name: String, code: String },
+    Say { title: String, text: String },
+    /// A file arrived.
+    File { from: String, path: PathBuf },
+    /// A notification of the phone.
+    Phone(Box<Note>),
+    /// The phone took a notification back.
+    Drop { id: String, key: String },
+    Copy(String),
+    Open(String),
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Note {
+    pub id: String,
+    pub key: String,
+    pub app: String,
+    pub title: String,
+    pub text: String,
+    pub buttons: Vec<String>,
+    pub quiet: bool,
+    pub clearable: bool,
+    /// The hash that names the icon, and where to fetch it if it is new.
+    pub icon: Option<String>,
+    pub fetch: Option<Fetch>,
+}
+
+pub struct Fetch {
+    pub cert: Vec<u8>,
+    pub route: Route,
+    pub packet: Packet,
+}
+
+impl std::fmt::Debug for Fetch {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Fetch({:?})", self.packet)
+    }
+}
+
+impl PartialEq for Fetch {
+    fn eq(&self, o: &Fetch) -> bool {
+        self.packet == o.packet
+    }
+}
+
+/// What a notification on the screen stands for.
+enum Shown {
+    Pair { id: String, code: String },
+    File(PathBuf),
+    Phone { id: String, key: String, buttons: Vec<String>, clearable: bool },
+}
+
+type OnScreen = Arc<Mutex<HashMap<u32, Shown>>>;
+
+const MAX_ICON: usize = 1024 * 1024;
+const MAX_CLIPBOARD: usize = 1024 * 1024;
+
+/// Text of a device, cut to a size that fits a notification, on one or more
+/// lines but without characters that cannot be seen.
+pub fn plain(s: &str, max: usize) -> String {
+    s.chars().filter(|c| *c == '\n' || !hidden(*c)).take(max).collect::<String>().trim().to_string()
+}
+
+fn escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+pub fn web_link(s: &str) -> bool {
+    let s = s.trim();
+    let low = s.to_ascii_lowercase();
+    (low.starts_with("https://") || low.starts_with("http://")) && s.len() > 8 && !s.chars().any(|c| c.is_whitespace() || hidden(c))
+}
+
+pub async fn run(core: Arc<Core>, mut jobs: mpsc::Receiver<Job>) {
+    let on_screen = OnScreen::default();
+    let mut bus: Option<zbus::Connection> = None;
+    tokio::spawn(watch_clipboard(core.clone()));
+    while let Some(job) = jobs.recv().await {
+        if bus.as_ref().is_none_or(|b| b.is_closed()) {
+            bus = match listen(&core, &on_screen).await {
+                Ok(b) => Some(b),
+                Err(e) => {
+                    eprintln!("notifications: {e:#}");
+                    None
+                }
+            };
+        }
+        if let Err(e) = work(&core, bus.as_ref(), &on_screen, job).await {
+            eprintln!("desktop: {e:#}");
+        }
+    }
+}
+
+async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnScreen, job: Job) -> Result<()> {
+    let phone = "phone";
+    match job {
+        Job::Copy(text) => return copy(&text).await,
+        Job::Open(link) => return open(&link),
+        _ => {}
+    }
+    let Some(bus) = bus else { return Ok(()) };
+    match job {
+        Job::Pair { id, name, code } => {
+            let text = format!("Pair only if the phone shows this code: {code}");
+            let n = notify(bus, 0, "Toren Connect", phone, &format!("{name} wants to pair"), &text, &[("yes", "Pair"), ("no", "No")], 2, 25_000).await?;
+            keep(on_screen, n, Shown::Pair { id, code });
+        }
+        Job::Say { title, text } => {
+            notify(bus, 0, "Toren Connect", phone, &title, &escape(&text), &[], 1, -1).await?;
+        }
+        Job::File { from, path } => {
+            let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            let n = notify(bus, 0, "Toren Connect", phone, &format!("File from {from}"), &escape(&name), &[("open", "Open"), ("folder", "Show in folder")], 1, -1).await?;
+            keep(on_screen, n, Shown::File(path));
+        }
+        Job::Phone(note) => {
+            let icon = icon(core, &note).await;
+            let old = find(on_screen, &note.id, &note.key).unwrap_or(0);
+            let keys: Vec<String> = (0..note.buttons.len()).map(|i| i.to_string()).collect();
+            let buttons: Vec<(&str, &str)> = keys.iter().map(String::as_str).zip(note.buttons.iter().map(String::as_str)).collect();
+            let picture = icon.as_deref().and_then(Path::to_str).unwrap_or(phone);
+            let n = notify(bus, old, &note.app, picture, &note.title, &escape(&note.text), &buttons, u8::from(!note.quiet), -1).await?;
+            keep(on_screen, n, Shown::Phone { id: note.id, key: note.key, buttons: note.buttons, clearable: note.clearable });
+        }
+        Job::Drop { id, key } => {
+            if let Some(n) = find(on_screen, &id, &key) {
+                // forget it first, so closing it is not taken for a dismissal
+                lock(on_screen).remove(&n);
+                bus.call_method(Some(NAME), PATH, Some(NAME), "CloseNotification", &(n,)).await?;
+            }
+        }
+        Job::Copy(_) | Job::Open(_) => {}
+    }
+    Ok(())
+}
+
+fn lock(s: &OnScreen) -> std::sync::MutexGuard<'_, HashMap<u32, Shown>> {
+    s.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn keep(s: &OnScreen, n: u32, what: Shown) {
+    let mut s = lock(s);
+    if s.len() > 500 {
+        s.clear();
+    }
+    s.insert(n, what);
+}
+
+fn find(s: &OnScreen, device: &str, note: &str) -> Option<u32> {
+    lock(s).iter().find(|(_, w)| matches!(w, Shown::Phone { id, key, .. } if id == device && key == note)).map(|(n, _)| *n)
+}
+
+const NAME: &str = "org.freedesktop.Notifications";
+const PATH: &str = "/org/freedesktop/Notifications";
+
+#[allow(clippy::too_many_arguments)]
+async fn notify(bus: &zbus::Connection, old: u32, app: &str, icon: &str, title: &str, text: &str, buttons: &[(&str, &str)], urgency: u8, wait: i32) -> Result<u32> {
+    let actions: Vec<&str> = buttons.iter().flat_map(|(k, l)| [*k, *l]).collect();
+    let mut hints: HashMap<&str, Value> = HashMap::new();
+    hints.insert("urgency", urgency.into());
+    if icon.starts_with('/') {
+        hints.insert("image-path", icon.into());
+    }
+    let m = bus.call_method(Some(NAME), PATH, Some(NAME), "Notify", &(app, old, icon, title, text, actions, hints, wait)).await?;
+    Ok(m.body().deserialize()?)
+}
+
+/// Connect to the session bus and hear what people do with the notifications.
+async fn listen(core: &Arc<Core>, on_screen: &OnScreen) -> Result<zbus::Connection> {
+    use futures_lite::StreamExt;
+    let bus = zbus::Connection::session().await.context("no session bus")?;
+    let proxy = zbus::Proxy::new(&bus, NAME, PATH, NAME).await?;
+    let mut signals = proxy.receive_all_signals().await?;
+    let (core, on_screen) = (core.clone(), on_screen.clone());
+    tokio::spawn(async move {
+        while let Some(m) = signals.next().await {
+            let member = m.header().member().map(|n| n.to_string()).unwrap_or_default();
+            match member.as_str() {
+                "ActionInvoked" => {
+                    let Ok((n, key)) = m.body().deserialize::<(u32, String)>() else { continue };
+                    let done = lock(&on_screen).remove(&n);
+                    if let Some(w) = done {
+                        pressed(&core, w, &key);
+                    }
+                }
+                "NotificationClosed" => {
+                    let Ok((n, why)) = m.body().deserialize::<(u32, u32)>() else { continue };
+                    let gone = lock(&on_screen).remove(&n);
+                    // 2: the person dismissed it. Running out is not that.
+                    if let (Some(Shown::Phone { id, key, clearable: true, .. }), 2) = (gone, why) {
+                        core.dismiss(&id, &key);
+                    }
+                }
+                _ => {}
+            }
+        }
+    });
+    Ok(bus)
+}
+
+fn pressed(core: &Arc<Core>, what: Shown, key: &str) {
+    match what {
+        Shown::Pair { id, code } if key == "yes" || key == "no" => {
+            if let Err(e) = core.answer(&id, &code, key == "yes") {
+                core.say("Not paired", &format!("{e:#}. Try again from the phone."));
+            }
+        }
+        Shown::File(path) => {
+            let target = if key == "folder" { path.parent().unwrap_or(&path) } else { &path };
+            if let Err(e) = xdg_open(target.as_os_str()) {
+                eprintln!("desktop: {e:#}");
+            }
+        }
+        Shown::Phone { id, key: note, buttons, .. } => {
+            if let Some(b) = key.parse::<usize>().ok().and_then(|i| buttons.get(i)) {
+                core.press(&id, &note, b);
+            }
+        }
+        Shown::Pair { .. } => {}
+    }
+}
+
+/// The icon as a file, fetched once and named by its hash.
+async fn icon(core: &Core, note: &Note) -> Option<PathBuf> {
+    let hash = note.icon.as_ref().filter(|h| (8..=128).contains(&h.len()) && h.bytes().all(|b| b.is_ascii_hexdigit()))?;
+    let dir = core.cfg.socket.with_extension("icons");
+    let file = dir.join(format!("{hash}.png"));
+    if file.exists() {
+        return Some(file);
+    }
+    let f = note.fetch.as_ref()?;
+    let get = async {
+        let mut s = core.payload(&f.cert, &f.route, &f.packet).await?;
+        let mut data = Vec::new();
+        let size = f.packet.payload_size.filter(|n| *n > 0).map_or(MAX_ICON, |n| n as usize);
+        if size > MAX_ICON {
+            bail!("too big");
+        }
+        (&mut s).take(size as u64).read_to_end(&mut data).await?;
+        if !data.starts_with(b"\x89PNG") {
+            bail!("not a picture");
+        }
+        anyhow::Ok(data)
+    };
+    let data = timeout(Duration::from_secs(4), get).await.ok()?.ok()?;
+    std::fs::create_dir_all(&dir).ok()?;
+    if std::fs::read_dir(&dir).ok()?.count() > 200 {
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).ok()?;
+    }
+    std::fs::write(&file, data).ok()?;
+    Some(file)
+}
+
+fn xdg_open(what: &std::ffi::OsStr) -> Result<()> {
+    let mut c = Command::new("xdg-open");
+    c.arg(what).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut child = with_display(&mut c).spawn().context("cannot run xdg-open")?;
+    tokio::spawn(async move { child.wait().await });
+    Ok(())
+}
+
+/// Only web pages: a phone may not start anything else here.
+fn open(link: &str) -> Result<()> {
+    if !web_link(link) {
+        bail!("not a web link");
+    }
+    xdg_open(link.trim().as_ref())
+}
+
+/// The service may have started before the desktop did.
+fn with_display(c: &mut Command) -> &mut Command {
+    if std::env::var_os("WAYLAND_DISPLAY").is_none() {
+        let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_default();
+        let found = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+        if let Some(d) = found.filter(|n| n.starts_with("wayland-") && !n.contains('.')).min() {
+            c.env("WAYLAND_DISPLAY", d);
+        }
+    }
+    c
+}
+
+async fn copy(text: &str) -> Result<()> {
+    let mut c = Command::new("wl-copy");
+    c.args(["--type", "text/plain"]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut child = with_display(&mut c).spawn().context("copying needs wl-clipboard")?;
+    let mut stdin = child.stdin.take().context("copying failed")?;
+    stdin.write_all(text.as_bytes()).await?;
+    drop(stdin);
+    timeout(Duration::from_secs(5), child.wait()).await.context("copying took too long")??;
+    Ok(())
+}
+
+/// While a phone that shares the clipboard is here, hear about every change.
+async fn watch_clipboard(core: Arc<Core>) {
+    let mut changes = core.changes();
+    let mut watcher: Option<Child> = None;
+    loop {
+        changes.borrow_and_update();
+        if !core.shares_clipboard() {
+            watcher = None;
+        } else if watcher.as_mut().is_none_or(|w| !matches!(w.try_wait(), Ok(None))) {
+            watcher = start_watcher().map_err(|e| eprintln!("clipboard: {e:#}")).ok();
+            core.clipboard_watched();
+        }
+        // look again now and then: the desktop may have restarted
+        if let Ok(Err(_)) = timeout(Duration::from_secs(60), changes.changed()).await {
+            return;
+        }
+    }
+}
+
+fn start_watcher() -> Result<Child> {
+    let me = std::env::current_exe()?;
+    let mut c = Command::new("wl-paste");
+    c.args(["--no-newline", "--type", "text", "--watch"]).arg(me).arg("clipboard-changed");
+    c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
+    with_display(&mut c).spawn().context("sharing the clipboard needs wl-clipboard")
+}
+
+/// What `wl-paste --watch` runs: the new text is on standard input. Passwords
+/// are marked by the apps that copy them, and stay here.
+pub fn changed_text() -> Option<String> {
+    use std::io::Read;
+    if std::env::var("CLIPBOARD_STATE").is_ok_and(|s| s != "data") {
+        return None;
+    }
+    let mut b = Vec::new();
+    std::io::stdin().take(MAX_CLIPBOARD as u64 + 1).read_to_end(&mut b).ok()?;
+    if b.len() > MAX_CLIPBOARD {
+        return None;
+    }
+    String::from_utf8(b).ok().filter(|s| !s.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_web_links_open() {
+        for ok in ["https://toren.org/a?b=c", "HTTP://x.org"] {
+            assert!(web_link(ok), "{ok}");
+        }
+        for no in ["file:///etc/passwd", "javascript:alert(1)", "/bin/sh", "-h", "https://", "https://a b", "https://a\n--x", ""] {
+            assert!(!web_link(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn text_from_a_phone_is_only_text() {
+        assert_eq!(plain(" a\u{202e}\u{7}b\nc ", 10), "ab\nc");
+        assert_eq!(plain("aaaa", 2), "aa");
+        assert_eq!(escape("<a href='x'>&"), "&lt;a href='x'&gt;&amp;");
+    }
+}

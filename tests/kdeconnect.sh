@@ -65,6 +65,14 @@ until_ok "our file arrived whole" same /tmp/ours.bin Downloads/ours.bin
 kde kdeconnect-cli -d "$id" --share /tmp/theirs.bin >/dev/null
 until_ok "their file arrived whole" same Downloads/theirs.bin /tmp/theirs.bin
 
+# small messages
+us toren-connect ping || fail "ping"
+us toren-connect ring || fail "ring"
+us toren-connect text "from us" || fail "text"
+us toren-connect send https://example.org/ours || fail "sending a link"
+kde kdeconnect-cli -d "$id" --share https://example.org/theirs >/dev/null
+until_ok "their link arrived" bash -c "docker logs tc-us 2>&1 | grep -q 'a link from kdebox'"
+
 # they end it, ask again, and we say yes
 theirs unpair >/dev/null
 until_ok "they ended the pairing" bash -c "docker exec tc-us toren-connect list --json | grep -q '\"paired\":false'"

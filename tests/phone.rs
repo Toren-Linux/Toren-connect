@@ -9,6 +9,7 @@ use tokio::net::{TcpStream, UdpSocket};
 use tokio::sync::watch;
 use tokio_rustls::TlsStream;
 use toren_connect::core::Core;
+use toren_connect::desktop::Job;
 use toren_connect::identity::{Me, check_code};
 use toren_connect::packet::{Packet, now, read_line};
 use toren_connect::tls::{Role, secure};
@@ -343,4 +344,108 @@ async fn a_copied_certificate_is_worth_nothing_over_bluetooth() {
     let f = a.dir.path().join("secret");
     std::fs::write(&f, "x").unwrap();
     assert!(c.core.send_file(&ib, &f, &watch::channel(0).0).await.is_err());
+}
+
+async fn job(jobs: &mut tokio::sync::mpsc::Receiver<Job>) -> Job {
+    tokio::time::timeout(Duration::from_secs(5), jobs.recv()).await.expect("nothing to do").unwrap()
+}
+
+#[tokio::test]
+async fn notifications_come_and_go() {
+    let pc = pc("pc", vec![]).await;
+    let mut jobs = pc.core.take_jobs().unwrap();
+    let me = Me::create("Phone").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    let note = json!({ "id": "0|chat|7", "appName": "Chat", "title": "Ana", "text": "<b>hi</b>\u{202e}", "isClearable": true, "actions": ["Mark as read", 5] });
+    // a stranger shows nothing, copies nothing and opens nothing
+    phone.say("kdeconnect.notification", note.clone()).await;
+    phone.say("kdeconnect.share.request", json!({ "url": "https://toren.org" })).await;
+    phone.say("kdeconnect.clipboard", json!({ "content": "x" })).await;
+    for _ in 0..3 {
+        assert!(!phone.hear().await.flag("pair"));
+    }
+    assert!(jobs.try_recv().is_err());
+    phone.pair(&pc).await;
+    assert!(matches!(job(&mut jobs).await, Job::Pair { .. }));
+
+    phone.say("kdeconnect.notification", note.clone()).await;
+    let Job::Phone(n) = job(&mut jobs).await else { panic!() };
+    assert_eq!((n.app.as_str(), n.title.as_str(), n.text.as_str(), n.clearable), ("Chat", "Ana", "<b>hi</b>", true));
+    assert_eq!(n.buttons, ["Mark as read"]);
+    pc.core.press(&me.id, &n.key, &n.buttons[0]);
+    let p = phone.hear().await;
+    assert_eq!((p.kind.as_str(), p.text("key"), p.text("action")), ("kdeconnect.notification.action", Some("0|chat|7"), Some("Mark as read")));
+    pc.core.dismiss(&me.id, &n.key);
+    let p = phone.hear().await;
+    assert_eq!((p.kind.as_str(), p.text("cancel")), ("kdeconnect.notification.request", Some("0|chat|7")));
+    phone.say("kdeconnect.notification", json!({ "id": "0|chat|7", "isCancel": true })).await;
+    assert_eq!(job(&mut jobs).await, Job::Drop { id: me.id.clone(), key: "0|chat|7".into() });
+
+    // switched off, and remembered
+    pc.core.allow(&me.id, "notifications", false).unwrap();
+    phone.say("kdeconnect.notification", note).await;
+    phone.say("kdeconnect.ping", json!({})).await;
+    assert!(matches!(job(&mut jobs).await, Job::Say { .. }));
+    assert_eq!(Core::new(config(pc.dir.path(), "pc", 0, vec![])).unwrap().list()[0]["notifications"], false);
+}
+
+#[tokio::test]
+async fn links_text_and_the_clipboard() {
+    let pc = pc("pc", vec![]).await;
+    let mut jobs = pc.core.take_jobs().unwrap();
+    let me = Me::create("Phone").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    phone.pair(&pc).await;
+    job(&mut jobs).await;
+    // only web links open
+    phone.say("kdeconnect.share.request", json!({ "url": "file:///etc/passwd" })).await;
+    phone.say("kdeconnect.share.request", json!({ "url": "https://toren.org/a" })).await;
+    assert_eq!(job(&mut jobs).await, Job::Open("https://toren.org/a".into()));
+    phone.say("kdeconnect.share.request", json!({ "text": "a note" })).await;
+    assert_eq!(job(&mut jobs).await, Job::Copy("a note".into()));
+    assert!(matches!(job(&mut jobs).await, Job::Say { .. }));
+
+    // the clipboard is private until it is switched on, both ways
+    assert!(!pc.core.shares_clipboard());
+    pc.core.clipboard_watched();
+    phone.say("kdeconnect.clipboard", json!({ "content": "early" })).await;
+    phone.say("kdeconnect.ping", json!({})).await;
+    assert!(matches!(job(&mut jobs).await, Job::Say { .. }), "it was copied");
+    pc.core.copied("before the switch");
+    pc.core.allow(&me.id, "clipboard", true).unwrap();
+    assert!(pc.core.shares_clipboard());
+    // what was there before the watcher started is old
+    pc.core.copied("old");
+    tokio::time::sleep(Duration::from_millis(1050)).await;
+    pc.core.copied("from the pc");
+    let p = phone.hear().await;
+    assert_eq!((p.kind.as_str(), p.text("content")), ("kdeconnect.clipboard", Some("from the pc")));
+    // what the phone sends does not go back to it
+    phone.say("kdeconnect.clipboard", json!({ "content": "from the phone" })).await;
+    assert_eq!(job(&mut jobs).await, Job::Copy("from the phone".into()));
+    pc.core.copied("from the phone");
+    pc.core.copied("next");
+    assert_eq!(phone.hear().await.text("content"), Some("next"));
+}
+
+#[tokio::test]
+async fn low_battery_is_told_once_and_the_signal_is_shown() {
+    let pc = pc("pc", vec![]).await;
+    let mut jobs = pc.core.take_jobs().unwrap();
+    let me = Me::create("Phone").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    phone.pair(&pc).await;
+    job(&mut jobs).await;
+    for (charge, charging) in [(16, false), (15, false), (14, false), (14, true), (15, false)] {
+        phone.say("kdeconnect.battery", json!({ "currentCharge": charge, "isCharging": charging })).await;
+    }
+    let card = json!({ "networkType": "5G", "signalStrength": 9, "name": "Net" });
+    phone.say("kdeconnect.connectivity_report", json!({ "signalStrengths": { "6": card } })).await;
+    let d = pc.until(&me.id, "signal", |d| d["signal"].as_array().is_some_and(|s| !s.is_empty())).await;
+    assert_eq!(d["signal"], json!([{ "name": "Net", "kind": "5G", "bars": 4 }]));
+    // once at 15, and once more after it was charged in between
+    for _ in 0..2 {
+        assert!(matches!(job(&mut jobs).await, Job::Say { .. }));
+    }
+    assert!(jobs.try_recv().is_err());
 }
