@@ -235,6 +235,17 @@ async fn two_computers_find_each_other_and_share() {
     b.until(&ia, "unpaired", |d| d["paired"] == false).await;
 }
 
+/// Both called at once, and each took the connection for its own call.
+#[tokio::test]
+async fn bluetooth_calls_that_cross_still_connect() {
+    let (a, b) = (pc("a", vec![]).await, pc("b", vec![]).await);
+    let (x, y) = tokio::io::duplex(990);
+    let (ca, cb) = (a.core.clone(), b.core.clone());
+    tokio::spawn(async move { bluetooth::greet(&ca, x, "B".into(), true).await });
+    tokio::spawn(async move { bluetooth::greet(&cb, y, "A".into(), true).await });
+    a.until(&b.core.me.id, "here", |d| !d.is_null()).await;
+}
+
 fn bluetooth_link(a: &Pc, b: &Pc, address_of_b: &str) {
     let (x, y) = tokio::io::duplex(990);
     let (ca, cb, addr) = (a.core.clone(), b.core.clone(), address_of_b.to_string());

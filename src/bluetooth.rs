@@ -1,8 +1,7 @@
 //! Bluetooth, through BlueZ on the system bus.
 //!
-//! Two profiles are registered with the same service: one for phones that
-//! connect to us, one for the connections we make. They differ in who
-//! introduces itself first: the side that was connected to.
+//! One profile takes both the connections phones make and the ones we make.
+//! They differ in who introduces itself first: the side that was connected to.
 
 use crate::core::{Core, Route};
 use crate::identity::{from_pem, to_pem};
@@ -11,7 +10,7 @@ use crate::packet::{self, Packet, Peer, read_line};
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::os::fd::OwnedFd;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use tokio::net::UnixStream;
@@ -21,10 +20,12 @@ use zbus::zvariant::{self, ObjectPath, OwnedObjectPath, OwnedValue, Value};
 const SERVICE: &str = "185f3df4-3268-4e3f-9fca-d4d5059915bd";
 const CHANNEL: u16 = 24;
 
+const PROFILE: &str = "/org/toren/connect";
+
 struct Profile {
     core: Arc<Core>,
-    /// We are the side that connected.
-    ours: bool,
+    /// The device we are connecting to right now.
+    calling: Arc<Mutex<Option<OwnedObjectPath>>>,
 }
 
 #[zbus::interface(name = "org.bluez.Profile1")]
@@ -34,7 +35,8 @@ impl Profile {
     async fn request_disconnection(&self, _device: OwnedObjectPath) {}
 
     async fn new_connection(&self, #[zbus(connection)] bus: &zbus::Connection, device: OwnedObjectPath, fd: zvariant::OwnedFd, _properties: HashMap<String, OwnedValue>) {
-        let (core, ours, bus) = (self.core.clone(), self.ours, bus.clone());
+        let ours = self.calling.lock().is_ok_and(|c| c.as_ref() == Some(&device));
+        let (core, bus) = (self.core.clone(), bus.clone());
         tokio::spawn(async move {
             if let Err(e) = connected(&core, &bus, device, fd.into(), ours).await {
                 eprintln!("bluetooth: {e:#}");
@@ -64,27 +66,27 @@ async fn session(core: &Arc<Core>) -> Result<()> {
     let bluez = zbus::names::BusName::try_from("org.bluez")?;
     let owner = names.get_name_owner(bluez.clone()).await.context("Bluetooth is not running")?;
     let manager = zbus::Proxy::new(&bus, "org.bluez", "/org/bluez", "org.bluez.ProfileManager1").await?;
-    for (path, ours) in [("/org/toren/connect/server", false), ("/org/toren/connect/client", true)] {
-        bus.object_server().at(path, Profile { core: core.clone(), ours }).await?;
-        let mut o: HashMap<&str, Value> = HashMap::new();
-        o.insert("Name", "Toren Connect".into());
-        o.insert("Role", if ours { "client" } else { "server" }.into());
-        // only phones the computer is bonded with, and always encrypted
-        o.insert("RequireAuthentication", true.into());
-        o.insert("RequireAuthorization", false.into());
-        o.insert("AutoConnect", false.into());
-        if !ours {
-            o.insert("Channel", CHANNEL.into());
-            o.insert("ServiceRecord", record().into());
-        }
-        manager.call_method("RegisterProfile", &(ObjectPath::try_from(path)?, SERVICE, o)).await.context("cannot offer the connection")?;
-    }
+    let calling = Arc::new(Mutex::new(None));
+    bus.object_server().at(PROFILE, Profile { core: core.clone(), calling: calling.clone() }).await?;
+    let mut o: HashMap<&str, Value> = HashMap::new();
+    o.insert("Name", "Toren Connect".into());
+    // only phones the computer is bonded with, and always encrypted
+    o.insert("RequireAuthentication", true.into());
+    o.insert("RequireAuthorization", false.into());
+    o.insert("AutoConnect", false.into());
+    o.insert("Channel", CHANNEL.into());
+    o.insert("ServiceRecord", record().into());
+    manager.call_method("RegisterProfile", &(ObjectPath::try_from(PROFILE)?, SERVICE, o)).await.context("cannot offer the connection")?;
+    eprintln!("bluetooth: ready");
     loop {
         for (path, address) in phones(&bus).await.unwrap_or_default() {
             if !core.on_bluetooth(&address) {
+                let set = |to| if let Ok(mut c) = calling.lock() { *c = to };
+                set(Some(path.clone()));
                 let device = zbus::Proxy::new(&bus, "org.bluez", path, "org.bluez.Device1").await?;
                 // out of range, switched off, or without the app: try again later
                 let _ = timeout(Duration::from_secs(30), device.call_method("ConnectProfile", &(SERVICE,))).await;
+                set(None);
             }
         }
         let _ = timeout(Duration::from_secs(60), core.look.notified()).await;
@@ -136,10 +138,20 @@ where
         if !ours {
             main.write_all(&me.line()).await?;
         }
-        let line = read_line(&mut main, packet::MAX_UNPAIRED).await?.context("a device hung up")?;
+        let (mut r, mut w) = tokio::io::split(&mut main);
+        let read = read_line(&mut r, packet::MAX_UNPAIRED);
+        tokio::pin!(read);
+        // If both called at the same moment, this may be the phone's call and
+        // not ours. Then it waits for us, so do not wait for it forever.
+        let first = if ours { timeout(Duration::from_secs(5), &mut read).await.ok() } else { None };
         if ours {
-            main.write_all(&me.line()).await?;
+            w.write_all(&me.line()).await?;
         }
+        let line = match first {
+            Some(l) => l,
+            None => read.await,
+        };
+        let line = line?.context("a device hung up")?;
         let p = Packet::parse(&line)?;
         let peer = Peer::from(&p)?;
         if peer.id == core.me.id {
