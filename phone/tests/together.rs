@@ -1,0 +1,176 @@
+//! The phone's half and the computer's half, together.
+
+use serde_json::{Value, json};
+use std::io::{Read, Write};
+use std::net::Ipv4Addr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tempfile::TempDir;
+use tokio::sync::mpsc;
+use toren_connect::core::Core;
+use toren_connect::jobs::Job;
+use toren_connect::tls::Role;
+use toren_connect::{Config, lan, rfcomm};
+use toren_phone::Phone;
+
+struct Pc {
+    rt: tokio::runtime::Runtime,
+    core: Arc<Core>,
+    jobs: mpsc::Receiver<Job>,
+    dir: TempDir,
+}
+
+fn pc() -> Pc {
+    let dir = tempfile::tempdir().unwrap();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let core = Core::new(Config {
+        data: dir.path().join("data"),
+        downloads: dir.path().join("Downloads"),
+        socket: dir.path().join("socket"),
+        name: "Desk".into(),
+        bind: Ipv4Addr::LOCALHOST,
+        udp_port: 0,
+        announce: vec![],
+        broadcast: false,
+        bluetooth: false,
+        notify: true,
+        phone: false,
+    })
+    .unwrap();
+    rt.block_on(lan::start(&core)).unwrap();
+    let jobs = core.take_jobs().unwrap();
+    Pc { rt, core, jobs, dir }
+}
+
+fn phone() -> (Phone, TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = json!({ "data": dir.path().join("data"), "downloads": dir.path().join("in"), "name": "Pocket" });
+    (Phone::with(&cfg, Ipv4Addr::LOCALHOST, 0, false).unwrap(), dir)
+}
+
+/// What the app does with a Bluetooth connection: copy bytes both ways.
+fn bluetooth(phone: &Phone, pc: &Pc) {
+    let end = std::os::unix::net::UnixStream::from(phone.bluetooth("AA:BB:CC:00:11:22").unwrap());
+    let (air, other) = std::os::unix::net::UnixStream::pair().unwrap();
+    for (mut from, mut to) in [(end.try_clone().unwrap(), air.try_clone().unwrap()), (air, end)] {
+        std::thread::spawn(move || {
+            let mut b = [0; 990];
+            while let Ok(n @ 1..) = from.read(&mut b) {
+                if to.write_all(&b[..n]).is_err() {
+                    break;
+                }
+            }
+            let _ = to.shutdown(std::net::Shutdown::Both);
+        });
+    }
+    other.set_nonblocking(true).unwrap();
+    let core = pc.core.clone();
+    pc.rt.spawn(async move { rfcomm::greet_safe(&core, tokio::net::UnixStream::from_std(other).unwrap(), "PHONE".into(), Role::Server).await });
+}
+
+impl Pc {
+    fn job(&mut self) -> Job {
+        loop {
+            let j = self.rt.block_on(async { tokio::time::timeout(Duration::from_secs(5), self.jobs.recv()).await }).expect("nothing happened").unwrap();
+            // the phone asks what plays here as soon as it is connected
+            if !matches!(&j, Job::Message { kind, .. } if kind == "kdeconnect.mpris.request" || kind == "kdeconnect.systemvolume.request") {
+                return j;
+            }
+        }
+    }
+    fn phone(&self) -> Value {
+        self.core.list()[0].clone()
+    }
+}
+
+fn event(p: &Phone, what: &str) -> Value {
+    let end = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < end {
+        if let Some(v) = p.next(Duration::from_secs(5))
+            && v["event"] == what
+        {
+            return v;
+        }
+    }
+    panic!("no {what}");
+}
+
+/// Scan the code with only Bluetooth between them, and use everything.
+#[test]
+fn scanning_connects_over_bluetooth() {
+    let mut pc = pc();
+    let (phone, dir) = phone();
+    pc.core.set_radio(Some("AA:BB:CC:00:11:22".into()));
+    let offer = pc.core.invite().unwrap();
+    let id = pc.core.me.id.clone();
+    let seen = phone.ask(&json!({ "do": "read", "link": offer.link }));
+    assert_eq!((&seen["name"], &seen["radio"]), (&json!("Desk"), &json!("AA:BB:CC:00:11:22")));
+    bluetooth(&phone, &pc);
+    assert_eq!(phone.ask(&json!({ "do": "scan", "link": offer.link })), json!({}));
+    assert_eq!((&pc.phone()["paired"], &pc.phone()["connected"], &pc.phone()["kind"]), (&json!(true), &json!(["bluetooth"]), &json!("phone")));
+    // it knows where to find the computer next time
+    assert_eq!(phone.ask(&json!({ "do": "list" }))["devices"][0]["radio"], "AA:BB:CC:00:11:22");
+    // the computer never asked anyone
+    let ask = |q: Value| assert_eq!(phone.ask(&q), json!({}), "{q}");
+
+    ask(json!({ "do": "share", "id": id, "text": "https://toren.org" }));
+    assert_eq!(pc.job(), Job::Open("https://toren.org".into()));
+    let body = json!({ "id": "k", "appName": "Chat", "title": "Ana", "text": "hi", "payloadHash": "0123456789abcdef" });
+    ask(json!({ "do": "note", "id": id, "body": body, "icon": "iVBORw0KGgo=" }));
+    let Job::Phone(n) = pc.job() else { panic!() };
+    let f = n.fetch.expect("it brings its icon");
+    let mut icon = vec![];
+    pc.rt.block_on(async { tokio::io::AsyncReadExt::read_to_end(&mut pc.core.payload(&f.cert, &f.route, &f.packet).await.unwrap(), &mut icon).await }).unwrap();
+    assert_eq!(icon, b"\x89PNG\r\n\x1a\n");
+    ask(json!({ "do": "send", "id": id, "type": "kdeconnect.telephony", "body": { "event": "ringing" } }));
+    let Job::Message { kind, body, .. } = pc.job() else { panic!() };
+    assert_eq!((kind.as_str(), &body["event"]), ("kdeconnect.telephony", &json!("ringing")));
+    // the slideshow keys are off until the person wants them
+    ask(json!({ "do": "send", "id": id, "type": "kdeconnect.mousepad.request", "body": { "specialKey": 9 } }));
+
+    let big: Vec<u8> = (0..500_000u32).map(|i| (i % 241) as u8).collect();
+    std::fs::write(dir.path().join("x"), &big).unwrap();
+    phone.send_file(&id, std::fs::File::open(dir.path().join("x")).unwrap(), "photo.jpg", big.len() as u64).unwrap();
+    let Job::File { path, .. } = pc.job() else { panic!("the key was not ignored") };
+    assert!(std::fs::read(path).unwrap() == big);
+
+    // and back
+    pc.core.send(&phone.core.me.id, "kdeconnect.findmyphone.request", json!({})).unwrap();
+    assert_eq!(event(&phone, "message")["type"], "kdeconnect.findmyphone.request");
+    let f = pc.dir.path().join("back.bin");
+    std::fs::write(&f, &big).unwrap();
+    pc.rt.block_on(pc.core.send_file(&phone.core.me.id, &f, &tokio::sync::watch::channel(0).0)).unwrap();
+    let got = event(&phone, "file");
+    assert!(std::fs::read(got["path"].as_str().unwrap()).unwrap() == big);
+}
+
+#[test]
+fn a_code_of_another_computer_does_not_connect() {
+    let (real, fake) = (pc(), pc());
+    let (phone, _dir) = phone();
+    let offer = real.core.invite().unwrap();
+    // the fake one answers with the id of the real one, but has another key
+    let link = offer.link.replace(&real.core.me.id, &fake.core.me.id);
+    bluetooth(&phone, &fake);
+    let r = phone.ask(&json!({ "do": "scan", "link": link }));
+    assert_eq!(r["error"], "another device answered with a different key");
+    assert_eq!(phone.ask(&json!({ "do": "list" }))["devices"][0]["paired"], false);
+    // the right computer, but the code was already taken off its screen
+    let gone = real.core.invite().unwrap();
+    real.core.end_invite(&gone.secret);
+    bluetooth(&phone, &real);
+    let link = gone.link.clone();
+    std::thread::scope(|s| {
+        let h = s.spawn(|| phone.ask(&json!({ "do": "scan", "link": link })));
+        let id = phone.core.me.id.clone();
+        for _ in 0..100 {
+            let d = real.phone();
+            if d["pairing"] == "asks" {
+                real.core.answer(&id, d["code"].as_str().unwrap(), false).unwrap();
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert_eq!(h.join().unwrap()["error"], "the computer did not accept the code");
+    });
+}
