@@ -135,13 +135,16 @@ class MainActivity : ComponentActivity() {
     private fun turn(id: String, next: Boolean) = Link.send(id, Kind.KEY, "specialKey" to if (next) 9 else 8)
 
     /** The volume keys turn the pages too. */
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val id = slides
-        val next = event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
-        if (id == null || (!next && event.keyCode != KeyEvent.KEYCODE_VOLUME_UP)) return super.dispatchKeyEvent(event)
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) turn(id, next)
+        if (id == null || !isVolume(keyCode)) return super.onKeyDown(keyCode, event)
+        if (event.repeatCount == 0) turn(id, keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
         return true
     }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent) = if (slides != null && isVolume(keyCode)) true else super.onKeyUp(keyCode, event)
+
+    private fun isVolume(key: Int) = key == KeyEvent.KEYCODE_VOLUME_DOWN || key == KeyEvent.KEYCODE_VOLUME_UP
 }
 
 @androidx.compose.runtime.Composable

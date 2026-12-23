@@ -1,17 +1,32 @@
 # Toren Connect
 
-Connects your phone to a Linux desktop. Made for [Toren Linux](https://github.com/mohitjoer/Toren-Linux), and works on any Linux.
+Connects your phone to a Linux desktop. Made for [Toren Linux](https://github.com/mohitjoer/Toren-Linux), and works on any Linux. No account and no cloud.
 
-| Folder | What it is | License |
+| Folder | What it is |
+|---|---|
+| [`pc/`](pc) | The service on the computer, in Rust |
+| [`phone/`](phone) | The same engine for the phone apps, in Rust |
+| [`android/`](android) | The Android app, in Kotlin |
+| [`ios/`](ios) | The iPhone app, in Swift |
+| [`site/`](site) | The page that the QR code opens |
+
+**Early version.** What it does:
+
+| | Android | iPhone |
 |---|---|---|
-| [`pc/`](pc) | The service on the computer, in Rust | MIT |
-| [`android/`](android) | The Android app, based on KDE Connect for Android | GPL-2.0 or GPL-3.0 |
-| [`ios/`](ios) | The iPhone app, based on KDE Connect for iOS | GPL-3.0 |
+| Connect by scanning a QR code | yes | yes |
+| Wi-Fi | yes | yes, while the app is open |
+| Bluetooth, without any Wi-Fi | yes | no, Apple does not allow it |
+| Files, links and text, both ways | yes | yes |
+| Battery of both | yes | yes |
+| Music and volume of the computer | yes | yes |
+| Music and volume of the phone | yes | no |
+| Notifications, with buttons and replies | yes | no |
+| Calls: who it is, mute, pause the music | yes | no |
+| Shared clipboard | yes | yes |
+| Slideshow remote | yes | yes |
+| Find the phone | yes | yes, while the app is open |
 
-The three talk to each other in the protocol of [KDE Connect](https://kdeconnect.kde.org), so each also works with KDE's own apps. There is no account and no cloud.
+A phone can never type, click or run commands on the computer. The slideshow remote can only press Page Down and Page Up, and is off until you turn it on.
 
-The parts are separate programs. The service shares no code with the apps, and each folder has its own license file.
-
-**Early version.** The service works with the KDE Connect app from the store. Our own apps are being made.
-
-Toren Connect is not made by KDE. The apps build on the work of the KDE Connect developers, whose names are kept in the source files.
+All of it is our own code under the [MIT license](LICENSE). It speaks the network protocol of [KDE Connect](https://kdeconnect.kde.org), so the service also works with KDE's apps. It contains no code from them, and is not made by KDE.

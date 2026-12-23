@@ -37,6 +37,9 @@ adb install -g "$apk"
 adb shell 'nohup toybox nc -l -p 1716 > /dev/null 2>&1 &' &
 sleep 1
 adb forward tcp:1717 tcp:1717
+# and the same for files, one port for each direction
+adb reverse tcp:1739 tcp:1739
+adb forward tcp:1740 tcp:1740
 adb shell cmd notification allow_listener $app/io.github.toren_linux.connect.Notes
 adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 shot 1-welcome
