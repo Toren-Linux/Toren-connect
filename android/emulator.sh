@@ -19,10 +19,22 @@ fail() {
 	pc list || true
 	exit 1
 }
-shot() { sleep 2; adb exec-out screencap -p > "shots/$1.png"; }
+# "… isn't responding" about the emulator's own apps covers our app
+calm() {
+	for _ in 1 2 3; do
+		adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+		b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F 'resource-id="android:id/aerr_wait"' | grep -oE 'bounds="[^"]*"' | head -1 | tr -c '0-9\n' ' ' || true)
+		[ -n "$b" ] || return 0
+		read -r x1 y1 x2 y2 <<< "$b"
+		adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+		sleep 1
+	done
+}
+shot() { sleep 2; calm; adb exec-out screencap -p > "shots/$1.png"; }
 # wait for a text on the screen and tap it
 tap() {
 	for _ in $(seq 20); do
+		calm
 		adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
 		b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -F "text=\"$1\"" | grep -oE 'bounds="[^"]*"' | head -1 | tr -c '0-9\n' ' ' || true)
 		if [ -n "$b" ]; then
@@ -56,6 +68,7 @@ adb forward tcp:1717 tcp:1717
 adb reverse tcp:1739 tcp:1739
 adb forward tcp:1740 tcp:1740
 adb shell cmd notification allow_listener $app/io.github.toren_linux.connect.Notes
+adb shell cmd uimode night yes
 adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 shot 1-welcome
 # what the QR code says; it works as long as the asker stays
@@ -114,6 +127,16 @@ sleep 2
 adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 for _ in $(seq 20); do is '.connected | length > 0' && break; sleep 1; done
 is '.connected | length > 0' || fail "not connected again"
+adb shell cmd uimode night no; shot 8-light
+adb shell cmd uimode night yes
+# what it says when the computer is gone
+kill %1; for _ in $(seq 40); do
+	adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+	adb shell cat /sdcard/ui.xml | grep -qF 'Look again' && break
+	sleep 1
+done
+adb shell cat /sdcard/ui.xml | grep -qF 'Look again' || fail "it does not say that the computer is gone"
+shot 9-gone
 adb logcat -d | grep -A30 'FATAL EXCEPTION' && fail "the app crashed"
 adb logcat -d | grep "ANR in $app" && fail "the app hung"
 echo "all good"

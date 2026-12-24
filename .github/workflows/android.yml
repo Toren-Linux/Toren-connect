@@ -89,7 +89,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: timeout -k 10 480 android/emulator.sh emulator.apk pc/target/debug/toren-connect
+          script: timeout -k 10 720 android/emulator.sh emulator.apk pc/target/debug/toren-connect
       - uses: actions/upload-artifact@v4
         if: always()
         with:
