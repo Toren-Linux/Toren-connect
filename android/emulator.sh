@@ -102,7 +102,8 @@ shot 5-slides
 adb shell input keyevent KEYCODE_BACK
 pc ring
 sleep 1
-adb shell dumpsys notification | grep -q 'looking for this phone' || fail "it does not ring"
+adb shell dumpsys notification --noredact > notes.txt
+grep -q 'looking for this phone' notes.txt || fail "it does not ring"
 shot 6-ring
 pc ring
 adb shell input swipe 500 1600 500 400 300; shot 7-switches
