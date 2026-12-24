@@ -68,6 +68,15 @@ adb forward tcp:1717 tcp:1717
 adb reverse tcp:1739 tcp:1739
 adb forward tcp:1740 tcp:1740
 adb shell cmd notification allow_listener $app/io.github.toren_linux.connect.Notes
+# some of the machines this runs on start the emulator without a network
+online() { for _ in $(seq 15); do adb shell ping -c 1 -W 1 10.0.2.2 > /dev/null 2>&1 && return; sleep 1; done; return 1; }
+for _ in 1 2 3; do
+	online && break
+	echo "no network in the emulator, switching it off and on"
+	adb shell svc wifi disable; adb shell svc data disable; sleep 3
+	adb shell svc wifi enable; adb shell svc data enable
+done
+online || fail "the emulator has no network"
 adb shell cmd uimode night yes
 adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 shot 1-welcome
