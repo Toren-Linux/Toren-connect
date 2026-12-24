@@ -9,8 +9,8 @@ const HELP: &str = "toren-connect: your phone and this computer, together
 Usage:
   toren-connect daemon                run the service
   toren-connect list [--json]         the devices, and the phone's battery
-  toren-connect pair [DEVICE]         pair a device, or answer one that asks
-  toren-connect qr                    pair by scanning a code with the phone
+  toren-connect qr                    pair by scanning a code with the phone (safest)
+  toren-connect pair [DEVICE]         pair by comparing a code, for KDE's app
   toren-connect unpair [DEVICE]       forget a device
   toren-connect send [--to DEVICE] FILE|LINK...
   toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
@@ -20,7 +20,7 @@ Usage:
   toren-connect --version
 
 DEVICE is a name or an id, and can be left out when there is only one.
-The phone needs the KDE Connect app.
+On the phone: Toren Connect, or KDE's app with: toren-connect pair
 ";
 
 const NOTHING_FOUND: &str = "No device found.
@@ -137,7 +137,7 @@ async fn list(as_json: bool) -> Result<()> {
         return Ok(());
     }
     if all.is_empty() {
-        println!("No devices yet. To add your phone: toren-connect pair");
+        println!("No devices yet. To add your phone: toren-connect qr");
     }
     for d in &all {
         let over = |k: &str| d[k].as_array().into_iter().flatten().map(|r| if r == "wifi" { "Wi-Fi" } else { "Bluetooth" }).collect::<Vec<_>>().join(" and ");
@@ -195,6 +195,13 @@ async fn pair(name: Option<&str>) -> Result<()> {
         tokio::time::sleep(Duration::from_millis(300)).await;
         let all = devices(&mut c).await?;
         let d = all.iter().find(|d| word(&d["id"]) == id).context("the device disconnected")?;
+        if d["pairing"] == "asks" {
+            let code = word(&d["code"]);
+            let yes = yes_or_no(&format!("{name} said yes. Does it show {code}? [y/N] ")).await?;
+            c.ask(json!({ "do": "answer", "id": id, "code": code, "yes": yes }), |_| {}).await?;
+            println!("{}", if yes { "Paired." } else { "Not paired." });
+            return Ok(());
+        }
         if d["pairing"].is_null() {
             if d["note"].is_string() {
                 bail!("not paired: {}", word(&d["note"]));

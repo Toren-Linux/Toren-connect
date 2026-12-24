@@ -100,6 +100,7 @@ async fn handle(core: &Arc<Core>, q: &Value) -> Result<Value> {
     match q["do"].as_str().unwrap_or_default() {
         "list" => return Ok(json!({ "devices": core.list() })),
         "look" => {
+            core.open_door();
             core.look.notify_one();
             lan::announce(core).await;
         }

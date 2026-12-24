@@ -71,6 +71,14 @@ impl Me {
         Ok(Me { id, name: name.into(), cert: cert.der().to_vec(), key: key.serialize_der(), phone: false })
     }
 
+    /// What is said before the connection is encrypted, for everyone on the
+    /// network to hear: not the name, which is often a person's.
+    pub fn hello(&self) -> Packet {
+        let mut p = self.introduction();
+        p.body.insert("deviceName".into(), "Toren Connect".into());
+        p
+    }
+
     pub fn introduction(&self) -> Packet {
         let (mine, theirs) = if self.phone { (FROM_PHONE, FROM_COMPUTER) } else { (FROM_COMPUTER, FROM_PHONE) };
         Packet::new(

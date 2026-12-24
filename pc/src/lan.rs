@@ -124,7 +124,7 @@ fn nearby(ip: IpAddr) -> bool {
 /// Say "I am here" on every network.
 pub async fn announce(core: &Core) {
     let Some(lan) = core.lan.get() else { return };
-    let mut p = core.me.introduction();
+    let mut p = core.me.hello();
     p.body.insert("tcpPort".into(), lan.port.into());
     let line = p.line();
     let mut to = core.cfg.announce.clone();
@@ -148,7 +148,7 @@ pub async fn announce(core: &Core) {
 /// Say it to a few addresses only: those in a scanned code.
 pub async fn call(core: &Core, addresses: &[Ipv4Addr]) {
     let Some(lan) = core.lan.get().filter(|_| core.cfg.broadcast) else { return };
-    let mut p = core.me.introduction();
+    let mut p = core.me.hello();
     p.body.insert("tcpPort".into(), lan.port.into());
     for a in addresses.iter().filter(|a| nearby(IpAddr::V4(**a))) {
         let _ = lan.udp.send_to(&p.line(), (*a, PORT)).await;
@@ -175,7 +175,7 @@ async fn found(core: &Arc<Core>, peer: Peer, to: SocketAddr, permit: OwnedSemaph
     }
     let (tls, cert, peer) = timeout(GREETING, async {
         let mut tcp = TcpStream::connect(to).await.with_context(|| format!("cannot reach {}", peer.name))?;
-        let mut me = core.me.introduction();
+        let mut me = core.me.hello();
         me.body.insert("targetDeviceId".into(), peer.id.clone().into());
         me.body.insert("targetProtocolVersion".into(), peer.protocol.into());
         tcp.write_all(&me.line()).await?;

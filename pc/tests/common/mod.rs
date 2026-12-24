@@ -44,6 +44,7 @@ pub async fn pc(name: &str, announce: Vec<SocketAddr>) -> Pc {
     let dir = tempfile::tempdir().unwrap();
     let core = Core::new(config(dir.path(), name, free_udp(), announce)).unwrap();
     lan::start(&core).await.unwrap();
+    core.open_door();
     Pc { core, dir }
 }
 

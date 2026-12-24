@@ -22,6 +22,11 @@ use tokio::time::timeout;
 const CLOCK_DIFFERENCE: i64 = 1800;
 /// Strangers that may be connected at once, waiting to pair.
 const MAX_STRANGERS: usize = 16;
+/// How long devices that are not paired may connect after the person looked
+/// for some. The rest of the time they are turned away.
+const DOOR: Duration = Duration::from_secs(300);
+/// How long the person may take to compare the codes after a device said yes.
+const COMPARE: u64 = 60;
 
 /// How a device is connected.
 #[derive(Clone)]
@@ -57,8 +62,10 @@ struct Pairing {
     ours: bool,
     link: u64,
     code: String,
-    /// The device already acts as if we were paired.
+    /// The device said yes, or already acts as if we were paired.
     settled: bool,
+    /// Tells this pairing from an earlier one with the same code.
+    turn: u64,
 }
 
 /// How long the other side waits for an answer to its own request.
@@ -87,9 +94,23 @@ struct State {
     next: u64,
     /// A QR code on the screen.
     invite: Option<Invite>,
+    /// Until when devices that are not paired may connect.
+    door: Option<Instant>,
+    /// On a phone: the computer whose code was scanned.
+    wanted: Option<String>,
 }
 
 impl State {
+    fn inviting(&self) -> bool {
+        self.invite.as_ref().is_some_and(|i| i.until > Instant::now())
+    }
+
+    /// Whether to talk to a device that is not paired. A computer does while
+    /// the person is adding one, a phone only to the computer it scanned.
+    fn welcomes(&self, id: &str, phone: bool) -> bool {
+        if phone { self.wanted.as_deref() == Some(id) } else { self.inviting() || self.door.is_some_and(|t| t > Instant::now()) }
+    }
+
     /// Wi-Fi and our own app prove the key while connecting. KDE Connect does
     /// not over Bluetooth: a certificate there is only shown, not proven. What Bluetooth
     /// does prove is the address of a phone the computer is bonded with, so
@@ -145,7 +166,7 @@ impl Core {
             me,
             lan: OnceLock::new(),
             look: Notify::new(),
-            state: Mutex::new(State { store, here: HashMap::new(), next: 0, invite: None }),
+            state: Mutex::new(State { store, here: HashMap::new(), next: 0, invite: None, door: None, wanted: None }),
             changed: watch::channel(0).0,
             receiving: Arc::new(Semaphore::new(16)),
             jobs,
@@ -166,6 +187,11 @@ impl Core {
 
     fn touch(&self) {
         self.changed.send_modify(|n| *n += 1);
+    }
+
+    /// The person looks for devices to pair.
+    pub fn open_door(&self) {
+        self.state().door = Some(Instant::now() + DOOR);
     }
 
     /// The certificate a device must show, if it is paired.
@@ -229,9 +255,26 @@ impl Core {
         if peer.protocol < packet::PROTOCOL {
             bail!("{} uses an old version of the protocol; update its app", peer.name);
         }
+        let id = peer.id.clone();
+        let stranger = {
+            let s = self.state();
+            !s.store.devices.contains_key(&id) && !s.welcomes(&id, self.me.phone)
+        };
+        if stranger {
+            // It may think that we are paired. It proved its key, or came over
+            // a bonded connection, and learns only that we are not.
+            let (mut r, mut w) = tokio::io::split(stream);
+            let no = Packet::new(PAIR, json!({ "pair": false })).line();
+            let _ = timeout(Duration::from_secs(1), async {
+                w.write_all(&no).await?;
+                w.shutdown().await?;
+                r.read_exact(&mut [0; 4096]).await
+            })
+            .await;
+            return Ok(());
+        }
         let (tx, mut rx) = mpsc::channel::<Vec<u8>>(64);
         let stop = Arc::new(Notify::new());
-        let id = peer.id.clone();
         let link = {
             let mut s = self.state();
             if s.store.devices.get(&id).is_some_and(|p| p.cert != cert) {
@@ -351,8 +394,11 @@ impl Core {
                 return;
             }
             eprintln!("{} acts as paired (we asked)", peer.name);
-            if let Err(e) = self.paired(&mut s, &peer.id, link) {
+            if let Err(e) = self.agreed(&mut s, &peer.id, link) {
                 eprintln!("{}: {e:#}", peer.name);
+            }
+            if !self.me.phone {
+                return;
             }
         }
         if !s.trusts(&peer.id, cert, route) {
@@ -516,7 +562,7 @@ impl Core {
         eprintln!("{} {says} ({state})", peer.name);
         if !p.flag("pair") {
             if same.is_some() {
-                self.end_pairing(&mut s, &peer.id, "The device said no");
+                self.end_pairing(&mut s, &peer.id, if self.me.phone { "The computer said no" } else { "The device said no. If it has Toren Connect, scan the code with it instead" });
             } else if trusted {
                 s.store.devices.remove(&peer.id);
                 s.store.save()?;
@@ -541,10 +587,20 @@ impl Core {
             }
             eprintln!("{} shows an old or wrong code", peer.name);
         }
+        // Only a computer whose code was scanned pairs with a phone. And a
+        // computer hears questions only while the person expects one: not while
+        // a code is on the screen, where one could pass for the phone that scans.
+        let expected = !self.me.phone && (trusted || (!s.inviting() && s.welcomes(&peer.id, false)));
+        if same.is_none() && !expected {
+            eprintln!("{} was turned away", peer.name);
+            answer(&s, &peer.id, link, false);
+            return Ok(());
+        }
         match same {
             // A yes carries no time. With one it is a question of its own, and
             // the device now waits for our yes.
-            Some(true) if p.number("timestamp").is_none() => return self.paired(&mut s, &peer.id, link),
+            Some(true) if p.number("timestamp").is_none() => return self.agreed(&mut s, &peer.id, link),
+            Some(true) if self.me.phone => return Ok(()),
             Some(true) => {}
             Some(false) => return Ok(()),
             None if d.pairing.is_some() => bail!("it is already pairing another way"),
@@ -562,7 +618,7 @@ impl Core {
             s.store.devices.remove(&peer.id);
             s.store.save()?;
         }
-        self.begin(&mut s, &peer.id, Pairing { ours: false, link, code: code.clone(), settled: false }, 25);
+        self.begin(&mut s, &peer.id, Pairing { ours: false, link, code: code.clone(), settled: false, turn: 0 }, 25);
         if let Some(d) = s.here.get_mut(&peer.id) {
             d.asked = Some(Instant::now());
         }
@@ -571,17 +627,38 @@ impl Core {
         Ok(())
     }
 
-    fn begin(self: &Arc<Self>, s: &mut State, id: &str, pairing: Pairing, seconds: u64) {
+    /// The device said yes to our question. On a phone that is all: the key was
+    /// in the scanned code. On a computer, whoever is there can say yes, also
+    /// something that only took the phone's name. So the person now says
+    /// whether the phone shows the same code.
+    fn agreed(self: &Arc<Self>, s: &mut State, id: &str, link: u64) -> Result<()> {
+        if self.me.phone {
+            return self.paired(s, id, link);
+        }
+        let d = s.here.get(id).context("gone")?;
+        let (name, code) = (d.peer.name.clone(), d.pairing.as_ref().context("nobody asked")?.code.clone());
+        self.begin(s, id, Pairing { ours: false, link, code: code.clone(), settled: true, turn: 0 }, COMPARE);
+        self.job(Job::Pair { id: id.into(), name, code });
+        Ok(())
+    }
+
+    fn begin(self: &Arc<Self>, s: &mut State, id: &str, mut pairing: Pairing, seconds: u64) {
+        s.next += 1;
+        let turn = s.next;
+        pairing.turn = turn;
         let Some(d) = s.here.get_mut(id) else { return };
-        let code = pairing.code.clone();
         d.pairing = Some(pairing);
         d.note = None;
         let (core, id) = (self.clone(), id.to_string());
         tokio::spawn(async move {
             tokio::time::sleep(Duration::from_secs(seconds)).await;
             let mut s = core.state();
-            let still = s.here.get(&id).and_then(|d| d.pairing.as_ref()).is_some_and(|p| p.code == code);
-            if still {
+            let still = s.here.get(&id).and_then(|d| d.pairing.as_ref()).filter(|p| p.turn == turn).map(|p| (p.link, p.settled));
+            if let Some((link, settled)) = still {
+                if settled {
+                    // it thinks that we are paired
+                    answer(&s, &id, link, false);
+                }
                 core.end_pairing(&mut s, &id, "Nobody answered in time");
                 drop(s);
                 core.touch();
@@ -633,7 +710,7 @@ impl Core {
         let time = packet::now().as_secs() as i64;
         let code = check_code(&self.me.cert, &d.cert, time)?;
         tx.try_send(Packet::new(PAIR, json!({ "pair": true, "timestamp": time })).line()).context("the device does not answer")?;
-        self.begin(&mut s, id, Pairing { ours: true, link, code: code.clone(), settled: false }, 30);
+        self.begin(&mut s, id, Pairing { ours: true, link, code: code.clone(), settled: false, turn: 0 }, 30);
         drop(s);
         self.touch();
         Ok(code)
@@ -642,6 +719,19 @@ impl Core {
     /// Pair with the computer whose code was scanned. The caller also tries
     /// to reach it over Bluetooth.
     pub async fn scan(self: &Arc<Self>, code: &invite::Scanned) -> Result<()> {
+        self.state().wanted = Some(code.id.clone());
+        let r = self.scanned(code).await;
+        let mut s = self.state();
+        s.wanted = None;
+        if !s.store.devices.contains_key(&code.id) {
+            for l in s.here.get(&code.id).into_iter().flat_map(|d| &d.links) {
+                l.stop.notify_one();
+            }
+        }
+        r
+    }
+
+    async fn scanned(self: &Arc<Self>, code: &invite::Scanned) -> Result<()> {
         let mut changes = self.changes();
         let start = Instant::now();
         let mut called = None::<Instant>;
@@ -673,7 +763,7 @@ impl Core {
                     }
                     tx.try_send(Packet::new(PAIR, json!({ "pair": true, "timestamp": time, "proof": proof })).line()).context("the computer does not answer")?;
                     let word = check_code(&self.me.cert, &cert, time)?;
-                    self.begin(&mut s, &code.id, Pairing { ours: true, link, code: word, settled: false }, 30);
+                    self.begin(&mut s, &code.id, Pairing { ours: true, link, code: word, settled: false, turn: 0 }, 30);
                 }
                 Some((_, false, _, false)) if asked => bail!("the computer did not accept the code"),
                 _ => {}
@@ -778,6 +868,7 @@ impl Core {
     pub fn invite(&self) -> Result<Offer> {
         let (invite, offer) = invite::new(&self.me, &invite::addresses(), self.radio.lock().ok().and_then(|r| r.clone()).as_deref())?;
         self.state().invite = Some(invite);
+        self.open_door();
         Ok(offer)
     }
 

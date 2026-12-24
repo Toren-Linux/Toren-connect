@@ -105,8 +105,6 @@ impl Phone {
         match text("do") {
             "list" => return Ok(json!({ "devices": core.list() })),
             "look" => self.rt.block_on(lan::announce(core)),
-            "pair" => return Ok(json!({ "code": self.rt.block_on(core.ask(id))? })),
-            "answer" => core.answer(id, text("code"), q["yes"] == true)?,
             "unpair" => core.unpair(id)?,
             "allow" => core.allow(id, text("what"), q["on"] == true)?,
             // look at a code before asking the person
@@ -186,13 +184,12 @@ impl Phone {
 
 fn event(j: Job) -> Value {
     match j {
-        Job::Pair { id, name, code } => json!({ "event": "pair", "id": id, "name": name, "code": code }),
         Job::Say { title, text } => json!({ "event": "say", "title": title, "text": text }),
         Job::File { from, path } => json!({ "event": "file", "from": from, "path": path }),
         Job::Copy(t) => json!({ "event": "copy", "text": t }),
         Job::Open(l) => json!({ "event": "open", "link": l }),
         Job::Message { id, name, kind, body } => json!({ "event": "message", "id": id, "name": name, "type": kind, "body": body }),
         // only computers get these
-        Job::Phone(_) | Job::Drop { .. } => json!({ "event": "none" }),
+        Job::Pair { .. } | Job::Phone(_) | Job::Drop { .. } => json!({ "event": "none" }),
     }
 }

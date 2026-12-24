@@ -41,16 +41,18 @@ ours() { us toren-connect list --json; }
 theirs() { kde busctl --user call org.kde.kdeconnect "/modules/kdeconnect/devices/$id" org.kde.kdeconnect.device "$@"; }
 
 kde kdeconnect-cli --version || true
-found() { kde kdeconnect-cli --refresh; ours | grep -q '"name":"kdebox"'; }
+# strangers may only connect while someone looks for them
+look() { us timeout 1 toren-connect pair nobody >/dev/null 2>&1 || true; }
+found() { look; kde kdeconnect-cli --refresh; ours | grep -q '"name":"kdebox"'; }
 until_ok "they find each other" found
 seen() { id=$(kde kdeconnect-cli -l --id-only | head -1); [ -n "$id" ]; }
 until_ok "KDE Connect lists us" seen
 
 # we ask, KDE Connect says yes
-docker exec tc-us bash -c 'toren-connect pair kdebox >/tmp/pair 2>&1' &
+docker exec tc-us bash -c '(echo y; sleep 15) | script -qec "toren-connect pair kdebox" /dev/null >/tmp/pair 2>&1' &
 asked() { us grep -q '^Code' /tmp/pair; }
 until_ok "we ask to pair" asked
-code=$(us sed -n 's/^Code //p' /tmp/pair)
+code=$(us sed -n 's/^Code //p' /tmp/pair | tr -d '\r')
 echo "our code $code, theirs: $(theirs verificationKey)"
 theirs verificationKey | grep -q "$code" || fail "the codes differ"
 theirs acceptPairing >/dev/null
@@ -74,6 +76,7 @@ kde kdeconnect-cli -d "$id" --share https://example.org/theirs >/dev/null
 until_ok "their link arrived" bash -c "docker logs tc-us 2>&1 | grep -q 'a link from kdebox'"
 
 # they end it, ask again, and we say yes
+look
 theirs unpair >/dev/null
 until_ok "they ended the pairing" bash -c "docker exec tc-us toren-connect list --json | grep -q '\"paired\":false'"
 theirs requestPairing >/dev/null

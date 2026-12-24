@@ -68,6 +68,18 @@ fn bluetooth(phone: &Phone, pc: &Pc) {
     pc.rt.spawn(async move { rfcomm::greet_safe(&core, tokio::net::UnixStream::from_std(other).unwrap(), "PHONE".into(), Role::Server).await });
 }
 
+/// The connection comes up a moment after the scan began, as in the app: until
+/// then the phone turns everyone away.
+fn scan(phone: &Phone, pc: &Pc, link: &str) -> Value {
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            std::thread::sleep(Duration::from_millis(300));
+            bluetooth(phone, pc);
+        });
+        phone.ask(&json!({ "do": "scan", "link": link }))
+    })
+}
+
 impl Pc {
     fn job(&mut self) -> Job {
         loop {
@@ -105,8 +117,7 @@ fn scanning_connects_over_bluetooth() {
     let id = pc.core.me.id.clone();
     let seen = phone.ask(&json!({ "do": "read", "link": offer.link }));
     assert_eq!((&seen["name"], &seen["radio"]), (&json!("Desk"), &json!("AA:BB:CC:00:11:22")));
-    bluetooth(&phone, &pc);
-    assert_eq!(phone.ask(&json!({ "do": "scan", "link": offer.link })), json!({}));
+    assert_eq!(scan(&phone, &pc, &offer.link), json!({}));
     assert_eq!((&pc.phone()["paired"], &pc.phone()["connected"], &pc.phone()["kind"]), (&json!(true), &json!(["bluetooth"]), &json!("phone")));
     // it knows where to find the computer next time
     assert_eq!(phone.ask(&json!({ "do": "list" }))["devices"][0]["radio"], "AA:BB:CC:00:11:22");
@@ -151,17 +162,19 @@ fn a_code_of_another_computer_does_not_connect() {
     let offer = real.core.invite().unwrap();
     // the fake one answers with the id of the real one, but has another key
     let link = offer.link.replace(&real.core.me.id, &fake.core.me.id);
-    bluetooth(&phone, &fake);
-    let r = phone.ask(&json!({ "do": "scan", "link": link }));
+    let r = scan(&phone, &fake, &link);
     assert_eq!(r["error"], "another device answered with a different key");
-    assert_eq!(phone.ask(&json!({ "do": "list" }))["devices"][0]["paired"], false);
+    assert_ne!(phone.ask(&json!({ "do": "list" }))["devices"][0]["paired"], true);
+    // nor can a computer ask a phone that is not scanning
+    for q in ["pair", "answer"] {
+        assert!(phone.ask(&json!({ "do": q, "id": fake.core.me.id, "yes": true }))["error"].is_string());
+    }
     // the right computer, but the code was already taken off its screen
     let gone = real.core.invite().unwrap();
     real.core.end_invite(&gone.secret);
-    bluetooth(&phone, &real);
     let link = gone.link.clone();
     std::thread::scope(|s| {
-        let h = s.spawn(|| phone.ask(&json!({ "do": "scan", "link": link })));
+        let h = s.spawn(|| scan(&phone, &real, &link));
         let id = phone.core.me.id.clone();
         for _ in 0..100 {
             let d = real.phone();

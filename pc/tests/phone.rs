@@ -84,9 +84,70 @@ async fn a_phone_that_acts_as_paired_said_yes() {
     pc.core.ask(&me.id).await.unwrap();
     assert!(phone.hear().await.flag("pair"));
     phone.say("kdeconnect.battery", json!({ "currentCharge": 27, "isCharging": true })).await;
+    let d = pc.until(&me.id, "asked", |d| d["pairing"] == "asks").await;
+    assert_eq!(d["paired"], false, "only the person says that the codes are the same");
+    pc.core.answer(&me.id, d["code"].as_str().unwrap(), true).unwrap();
+    phone.say("kdeconnect.battery", json!({ "currentCharge": 27, "isCharging": true })).await;
     let d = pc.until(&me.id, "paired", |d| d["paired"] == true && !d["battery"].is_null()).await;
     assert_eq!(d["battery"]["charge"], 27);
     assert!(tokio::time::timeout(Duration::from_millis(300), read_line(&mut phone.tls, 100)).await.is_err(), "it was answered");
+}
+
+/// Something with the phone's name says yes for itself.
+#[tokio::test]
+async fn a_device_cannot_say_yes_for_the_person() {
+    let pc = pc("pc", vec![]).await;
+    let mut jobs = pc.core.take_jobs().unwrap();
+    let me = Me::create("Phone").unwrap();
+    let mut fake = Phone::connect(&me, &pc).await.unwrap();
+    let code = pc.core.ask(&me.id).await.unwrap();
+    assert!(fake.hear().await.flag("pair"));
+    fake.say("kdeconnect.pair", json!({ "pair": true })).await;
+    let d = pc.until(&me.id, "asked", |d| d["pairing"] == "asks").await;
+    assert_eq!((&d["paired"], &d["code"]), (&json!(false), &json!(code)));
+    assert_eq!(job(&mut jobs).await, Job::Pair { id: me.id.clone(), name: "Phone".into(), code: code.clone() });
+    fake.say("kdeconnect.share.request", json!({ "url": "https://toren.org" })).await;
+    pc.core.answer(&me.id, &code, false).unwrap();
+    assert!(!fake.hear().await.flag("pair"));
+    assert_eq!(pc.device(&me.id)["paired"], false);
+    assert!(jobs.try_recv().is_err(), "the link opened");
+}
+
+/// While nobody is adding a phone, only paired ones are talked to.
+#[tokio::test]
+async fn the_door_is_closed_to_strangers() {
+    let dir = tempfile::tempdir().unwrap();
+    let core = Core::new(config(dir.path(), "pc", free_udp(), vec![])).unwrap();
+    toren_connect::lan::start(&core).await.unwrap();
+    let pc = Pc { core, dir };
+    let me = Me::create("Stranger").unwrap();
+    let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    assert!(!phone.hear().await.flag("pair"));
+    assert!(read_line(&mut phone.tls, 100).await.unwrap().is_none(), "still connected");
+    assert!(pc.device(&me.id).is_null());
+}
+
+/// A computer cannot talk a phone into pairing: the phone has to scan.
+#[tokio::test]
+async fn a_phone_only_pairs_by_scanning() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = config(dir.path(), "Pocket", free_udp(), vec![]);
+    cfg.phone = true;
+    let core = Core::new(cfg).unwrap();
+    toren_connect::lan::start(&core).await.unwrap();
+    core.open_door();
+    let pocket = Pc { core, dir };
+    let me = Me::create("Evil").unwrap();
+    let mut evil = Phone::connect(&me, &pocket).await.unwrap();
+    assert!(!evil.hear().await.flag("pair"));
+    assert!(pocket.device(&me.id).is_null());
+}
+
+#[tokio::test]
+async fn names_are_only_said_in_private() {
+    let me = Me::create("Ana's phone").unwrap();
+    assert!(!String::from_utf8(me.hello().line()).unwrap().contains("Ana"));
+    assert!(String::from_utf8(me.introduction().line()).unwrap().contains("Ana"));
 }
 
 #[tokio::test]
@@ -155,6 +216,8 @@ async fn two_computers_find_each_other_and_share() {
     let d = a.until(&ib, "asked", |d| d["pairing"] == "asks").await;
     assert_eq!(d["code"], code);
     a.core.answer(&ib, &code, true).unwrap();
+    b.until(&ia, "asked", |d| d["pairing"] == "asks").await;
+    b.core.answer(&ia, &code, true).unwrap();
     b.until(&ia, "paired", |d| d["paired"] == true).await;
     b.core.send_file(&ia, &f, &tx).await.unwrap();
     assert_eq!(*rx.borrow(), 5);
@@ -192,6 +255,8 @@ async fn bluetooth_pairs_and_carries_files() {
     let code = a.core.ask(&ib).await.unwrap();
     b.until(&ia, "asked", |d| d["pairing"] == "asks").await;
     b.core.answer(&ia, &code, true).unwrap();
+    a.until(&ib, "asked", |d| d["pairing"] == "asks").await;
+    a.core.answer(&ib, &code, true).unwrap();
     a.until(&ib, "paired", |d| d["connected"] == json!(["bluetooth"])).await;
     let big: Vec<u8> = (0..400_000u32).map(|i| (i % 249) as u8).collect();
     let f = a.dir.path().join("big.bin");
@@ -212,6 +277,8 @@ async fn a_copied_certificate_is_worth_nothing_over_bluetooth() {
     let code = a.core.ask(&ib).await.unwrap();
     b.until(&ia, "asked", |d| d["pairing"] == "asks").await;
     b.core.answer(&ia, &code, true).unwrap();
+    a.until(&ib, "asked", |d| d["pairing"] == "asks").await;
+    a.core.answer(&ib, &code, true).unwrap();
     a.until(&ib, "paired", |d| d["connected"] == json!(["bluetooth"])).await;
     // it cannot push the real phone out
     bluetooth_link(&a, &b, "66:66");
@@ -336,17 +403,18 @@ async fn a_scanned_code_pairs_once_without_questions() {
     let time = now().as_secs() as i64;
     let ask = |secret: &[u8], cert: &[u8]| json!({ "pair": true, "timestamp": time, "proof": invite::proof(secret, cert, &pc.core.me.cert, time) });
 
-    // someone who did not see the code only gets to ask
+    // someone who did not see the code is turned away while it is shown
     let other = Me::create("Other").unwrap();
     let mut stranger = Phone::connect(&other, &pc).await.unwrap();
     stranger.say("kdeconnect.pair", ask(&[7; 16], &other.cert)).await;
-    let d = pc.until(&other.id, "asked", |d| d["pairing"] == "asks").await;
-    assert_eq!(d["paired"], false);
+    assert!(!stranger.hear().await.flag("pair"));
+    assert_eq!((&pc.device(&other.id)["paired"], &pc.device(&other.id)["pairing"]), (&json!(false), &json!(null)));
     // and a proof made for another phone does not help
     let third = Me::create("Third").unwrap();
     let mut thief = Phone::connect(&third, &pc).await.unwrap();
     thief.say("kdeconnect.pair", ask(&offer.secret, &me.cert)).await;
-    pc.until(&third.id, "asked", |d| d["pairing"] == "asks").await;
+    assert!(!thief.hear().await.flag("pair"));
+    assert_eq!(pc.device(&third.id)["paired"], false);
 
     let mut phone = Phone::connect(&me, &pc).await.unwrap();
     phone.say("kdeconnect.pair", ask(&offer.secret, &me.cert)).await;
