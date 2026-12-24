@@ -64,6 +64,7 @@ async fn questions_that_cross_are_not_answers() {
     let pc = pc("pc", vec![]).await;
     let me = Me::create("Phone").unwrap();
     let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    pc.until(&me.id, "here", |d| !d.is_null()).await;
     pc.core.ask(&me.id).await.unwrap();
     assert!(phone.hear().await.flag("pair"));
     let time = now().as_secs() as i64 + 1;
@@ -81,6 +82,7 @@ async fn a_phone_that_acts_as_paired_said_yes() {
     let pc = pc("pc", vec![]).await;
     let me = Me::create("Phone").unwrap();
     let mut phone = Phone::connect(&me, &pc).await.unwrap();
+    pc.until(&me.id, "here", |d| !d.is_null()).await;
     pc.core.ask(&me.id).await.unwrap();
     assert!(phone.hear().await.flag("pair"));
     phone.say("kdeconnect.battery", json!({ "currentCharge": 27, "isCharging": true })).await;
@@ -100,6 +102,7 @@ async fn a_device_cannot_say_yes_for_the_person() {
     let mut jobs = pc.core.take_jobs().unwrap();
     let me = Me::create("Phone").unwrap();
     let mut fake = Phone::connect(&me, &pc).await.unwrap();
+    pc.until(&me.id, "here", |d| !d.is_null()).await;
     let code = pc.core.ask(&me.id).await.unwrap();
     assert!(fake.hear().await.flag("pair"));
     fake.say("kdeconnect.pair", json!({ "pair": true })).await;
