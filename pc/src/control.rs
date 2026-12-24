@@ -108,6 +108,7 @@ async fn handle(core: &Arc<Core>, q: &Value) -> Result<Value> {
         "ask" => return Ok(json!({ "code": core.ask(id).await? })),
         "answer" => core.answer(id, q["code"].as_str().unwrap_or_default(), q["yes"] == true)?,
         "unpair" => core.unpair(id)?,
+        "forget" => core.forget_all()?,
         "ring" => core.send(id, packet::RING, json!({}))?,
         "ping" => core.send(id, packet::PING, json!({}))?,
         "link" => match q["text"].as_str().filter(|t| web_link(t)) {

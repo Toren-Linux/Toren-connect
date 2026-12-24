@@ -255,6 +255,16 @@ fn an_app_belongs_to_the_computer_that_made_it() {
     assert_ne!(new, link);
     assert_eq!(pc.open(&mine, &link, true), (json!({ "error": REFUSED }), false));
 
+    // switching phones off forgets every one, and the app that waits for a phone
+    let off = pc.note();
+    pc.core.forget_all().unwrap();
+    assert!(pc.core.list().as_array().unwrap().iter().all(|d| d["paired"] == false));
+    assert!(Ticket::read(&pc.core.cfg.data).is_none());
+    let (late, _e) = app(Some(&off));
+    assert_eq!(pc.open(&late, &off, true), (json!({ "error": REFUSED }), false));
+    let new = pc.note();
+    assert_ne!(new, off);
+
     // the new one works, unless the person says no: then it is used up too
     let (next, _c) = app(Some(&new));
     assert_eq!(pc.open(&next, &new, false), (json!({ "error": REFUSED }), true));
@@ -262,4 +272,6 @@ fn an_app_belongs_to_the_computer_that_made_it() {
     let last = pc.note();
     let (last_app, _d) = app(Some(&last));
     assert_eq!(pc.open(&last_app, &last, true), (json!({}), true));
+    pc.core.forget_all().unwrap();
+    assert_eq!(pc.core.list().as_array().unwrap().iter().filter(|d| d["paired"] == true).count(), 0, "a connected one too");
 }

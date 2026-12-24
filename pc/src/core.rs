@@ -874,6 +874,16 @@ impl Core {
         Ok(())
     }
 
+    /// The person switched phones off: every app that was made is worth nothing.
+    pub fn forget_all(&self) -> Result<()> {
+        let ids: Vec<String> = self.state().store.devices.keys().cloned().collect();
+        for id in ids {
+            self.unpair(&id)?;
+        }
+        Ticket::end(&self.cfg.data);
+        Ok(())
+    }
+
     /// Send a file. `progress` hears how many bytes are gone.
     pub async fn send_file(&self, id: &str, path: &Path, progress: &watch::Sender<u64>) -> Result<()> {
         let file = tokio::fs::File::open(path).await.with_context(|| format!("cannot open {}", path.display()))?;

@@ -1,5 +1,6 @@
 use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
+use std::os::fd::AsRawFd;
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
 use toren_connect::{Config, bluetooth, control, core::Core, desktop, identity, invite, jobs, lan, make, share};
@@ -14,6 +15,7 @@ Usage:
   toren-connect qr                    pair an iPhone by scanning a code
   toren-connect pair [DEVICE]         say yes to a phone that asks
   toren-connect unpair [DEVICE]       forget a device
+  toren-connect forget                forget every device and every app that was made
   toren-connect send [--to DEVICE] FILE|LINK...
   toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
   toren-connect ring [DEVICE]         make the phone ring, to find it
@@ -53,6 +55,7 @@ async fn command(args: &[String]) -> Result<()> {
         ["pair"] => pair(None).await,
         ["pair", d] if !d.starts_with('-') => pair(Some(d)).await,
         ["unpair"] => unpair(None).await,
+        ["forget"] => forget().await,
         ["unpair", d] if !d.starts_with('-') => unpair(Some(d)).await,
         ["send", "--to", d, files @ ..] if !files.is_empty() => send(Some(d), files).await,
         ["send", files @ ..] if !files.is_empty() && !files[0].starts_with('-') => send(None, files).await,
@@ -216,14 +219,6 @@ async fn pair(name: Option<&str>) -> Result<()> {
     }
 }
 
-struct Made(std::path::PathBuf);
-
-impl Drop for Made {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.0);
-    }
-}
-
 /// Make an app for this computer and hand it to a phone for as long as this
 /// runs. The service lets the phone in.
 async fn app(as_json: bool) -> Result<()> {
@@ -243,11 +238,13 @@ async fn app(as_json: bool) -> Result<()> {
     };
     let ticket = make::Ticket::issue(&cfg.data)?;
     let made = make::app(&cfg.data, &share::find(&cfg.data)?, &cfg.name, &at, radio.as_deref())?;
-    // in memory, for this user only, and gone with us
-    let file = Made(cfg.socket.with_file_name(format!("toren-connect-app-{}.apk", std::process::id())));
-    identity::write_private(&file.0, &made)?;
+    // in memory and without a name, so it is gone with us however we end
+    let name = cfg.socket.with_file_name(format!("toren-connect-app-{}.apk", std::process::id()));
+    identity::write_private(&name, &made)?;
+    let file = std::fs::File::open(&name)?;
+    std::fs::remove_file(&name)?;
     drop(made);
-    let share = share::Share::at(file.0.clone(), share::address()?).await?;
+    let share = share::Share::at(format!("/proc/self/fd/{}", file.as_raw_fd()).into(), share::address()?).await?;
     let rows = invite::squares(&share.link)?;
     if as_json {
         println!("{}", json!({ "link": share.link, "rows": rows }));
@@ -294,6 +291,28 @@ async fn unpair(name: Option<&str>) -> Result<()> {
     let d = choose(&all, name, |d| d["paired"] == true, "no such paired device")?;
     c.ask(json!({ "do": "unpair", "id": d["id"] }), |_| {}).await?;
     println!("{} is no longer paired.", word(&d["name"]));
+    Ok(())
+}
+
+/// Works without the service too: a phone that is not here learns it later.
+async fn forget() -> Result<()> {
+    match connect().await {
+        Ok(mut c) => {
+            c.ask(json!({ "do": "forget" }), |_| {}).await?;
+            // the phones that are here hear it before the service is stopped
+            tokio::time::sleep(Duration::from_millis(300)).await;
+        }
+        Err(_) => {
+            let data = Config::from_env()?.data;
+            let mut store = identity::Store::load(&data)?;
+            if !store.devices.is_empty() {
+                store.devices.clear();
+                store.save()?;
+            }
+            make::Ticket::end(&data);
+        }
+    }
+    println!("Every phone is forgotten.");
     Ok(())
 }
 
