@@ -114,7 +114,7 @@ fn report(r: Result<()>) {
     }
 }
 
-fn nearby(ip: IpAddr) -> bool {
+pub fn nearby(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local() || (ip.octets()[0] == 100 && ip.octets()[1] & 0xc0 == 64),
         IpAddr::V6(_) => false,

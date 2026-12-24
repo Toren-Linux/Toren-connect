@@ -34,6 +34,7 @@ A phone can never type, click or run commands on the computer. The slideshow rem
 - Everything is encrypted (TLS), over Wi-Fi and over Bluetooth. There is no server and no account: phone and computer talk directly.
 - Each device has a key of its own. Once paired, only that exact key gets in; a copied name, id or certificate does not.
 - The app pairs only by scanning the code on the computer. The code holds the fingerprint of the computer's key and a secret that works once, for 10 minutes.
+- `toren-connect app` hands the Android app to a phone over your own network, for as long as its code is on the screen. That one download is not encrypted, so use a network you trust.
 - Devices that are not paired are turned away, except for a few minutes while you are adding one on the computer.
 - A phone can never type, click or run commands. The only keys are "next page" and "previous page", and they are off until you allow them.
 - KDE's app pairs by comparing a short code instead. That is weaker while pairing, so do it on a network you trust.

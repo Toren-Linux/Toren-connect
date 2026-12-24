@@ -18,6 +18,8 @@ pub mod media;
 pub mod mux;
 pub mod packet;
 pub mod rfcomm;
+#[cfg(feature = "desktop")]
+pub mod share;
 pub mod tls;
 
 use std::net::{Ipv4Addr, SocketAddr};

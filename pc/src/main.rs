@@ -2,13 +2,15 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
-use toren_connect::{Config, bluetooth, control, core::Core, desktop, invite, jobs, lan};
+use toren_connect::{Config, bluetooth, control, core::Core, desktop, invite, jobs, lan, share};
 
 const HELP: &str = "toren-connect: your phone and this computer, together
 
 Usage:
   toren-connect daemon                run the service
   toren-connect list [--json]         the devices, and the phone's battery
+  toren-connect app                   show a code to install the phone app from
+                                      this computer, over your own network
   toren-connect qr                    pair by scanning a code with the phone (safest)
   toren-connect pair [DEVICE]         pair by comparing a code, for KDE's app
   toren-connect unpair [DEVICE]       forget a device
@@ -57,6 +59,8 @@ async fn command(args: &[String]) -> Result<()> {
         ["text", "--to", d, t] => tell(Some(d), json!({ "do": "text", "text": t }), "Sent to").await,
         ["text", t] if !t.starts_with("--") => tell(None, json!({ "do": "text", "text": t }), "Sent to").await,
         ["qr"] => qr().await,
+        ["app"] => app(false).await,
+        ["app", "--json"] => app(true).await,
         ["ring"] => tell(None, json!({ "do": "ring" }), "Ringing").await,
         ["ring", d] if !d.starts_with('-') => tell(Some(d), json!({ "do": "ring" }), "Ringing").await,
         ["ping"] => tell(None, json!({ "do": "ping" }), "Ping sent to").await,
@@ -209,6 +213,26 @@ async fn pair(name: Option<&str>) -> Result<()> {
             println!("Paired.");
             return Ok(());
         }
+    }
+}
+
+/// Share the phone app for as long as this runs. Works without the service.
+async fn app(as_json: bool) -> Result<()> {
+    // Settings and the welcome tour start this; it must not outlive them
+    if as_json {
+        nix::sys::prctl::set_pdeathsig(nix::sys::signal::Signal::SIGTERM)?;
+    }
+    let share = share::Share::new(share::find(&Config::from_env()?.data)?).await?;
+    let rows = invite::squares(&share.link)?;
+    if as_json {
+        println!("{}", json!({ "link": share.link, "rows": rows }));
+    } else {
+        println!("{}\nScan this with the phone's camera, on the same network as this computer.\nOr open {}\nUse a network you trust. Ctrl+C stops it.", invite::draw(&rows), share.link);
+    }
+    let told = move || if as_json { println!("{}", json!({ "fetched": true })) } else { println!("A phone has the app.") };
+    match tokio::time::timeout(Duration::from_secs(3600), share.serve(told)).await {
+        Ok(r) => r,
+        Err(_) => Ok(()),
     }
 }
 
