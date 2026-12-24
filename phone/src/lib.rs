@@ -30,6 +30,8 @@ pub struct Phone {
     pub core: Arc<Core>,
     events: Mutex<mpsc::Receiver<Value>>,
     tell: mpsc::Sender<Value>,
+    /// The computer this app was made for. It talks to no other.
+    made_for: Option<String>,
 }
 
 impl Phone {
@@ -53,6 +55,7 @@ impl Phone {
             broadcast,
             bluetooth: false,
             notify: true,
+            codes: false,
             phone: true,
         })?;
         let (tell, events) = mpsc::channel(256);
@@ -86,7 +89,7 @@ impl Phone {
                 }
             }
         });
-        Ok(Phone { rt, core, events: Mutex::new(events), tell })
+        Ok(Phone { rt, core, events: Mutex::new(events), tell, made_for: cfg["computer"].as_str().map(|l| l.trim().to_string()) })
     }
 
     /// Wait for the next thing that happens. None when nothing did for a while.
@@ -109,11 +112,13 @@ impl Phone {
             "allow" => core.allow(id, text("what"), q["on"] == true)?,
             // look at a code before asking the person
             "read" => {
+                self.check(text("link"))?;
                 let s = Scanned::read(text("link")).context("this is not a complete code")?;
                 return Ok(json!({ "id": s.id, "name": s.name, "radio": s.radio }));
             }
             // takes up to 40 seconds
             "scan" => {
+                self.check(text("link"))?;
                 let s = Scanned::read(text("link")).context("this is not a complete code")?;
                 self.rt.block_on(core.scan(&s))?;
             }
@@ -127,6 +132,13 @@ impl Phone {
             other => bail!("unknown request {other:?}"),
         }
         Ok(json!({}))
+    }
+
+    fn check(&self, link: &str) -> Result<()> {
+        match &self.made_for {
+            Some(own) if own != link => bail!("this app was made for another computer. Get one from the computer you want to connect"),
+            _ => Ok(()),
+        }
     }
 
     /// A notification of the phone, with its icon if the computer needs it.

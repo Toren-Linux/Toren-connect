@@ -8,7 +8,7 @@ use std::path::PathBuf;
 #[derive(Debug, PartialEq)]
 pub enum Job {
     /// A device asks to pair.
-    Pair { id: String, name: String, code: String },
+    Pair { id: String, name: String, code: String, seconds: u64 },
     Say { title: String, text: String },
     /// A file arrived.
     File { from: String, path: PathBuf },

@@ -108,7 +108,7 @@ async fn a_device_cannot_say_yes_for_the_person() {
     fake.say("kdeconnect.pair", json!({ "pair": true })).await;
     let d = pc.until(&me.id, "asked", |d| d["pairing"] == "asks").await;
     assert_eq!((&d["paired"], &d["code"]), (&json!(false), &json!(code)));
-    assert_eq!(job(&mut jobs).await, Job::Pair { id: me.id.clone(), name: "Phone".into(), code: code.clone() });
+    assert_eq!(job(&mut jobs).await, Job::Pair { id: me.id.clone(), name: "Phone".into(), code: code.clone(), seconds: 25 });
     fake.say("kdeconnect.share.request", json!({ "url": "https://toren.org" })).await;
     pc.core.answer(&me.id, &code, false).unwrap();
     assert!(!fake.hear().await.flag("pair"));

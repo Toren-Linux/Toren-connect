@@ -107,7 +107,7 @@ private fun Other(text: String, modifier: Modifier = Modifier, onClick: () -> Un
     OutlinedButton(onClick, modifier, shape = sharp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { Text(text) }
 
 @Composable
-fun Home(visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit, onAllow: (Array<String>) -> Unit) {
+fun Home(visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit, onAllow: (Array<String>) -> Unit, onConnect: () -> Unit) {
     val paired = Link.computers.filter { it.paired }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -124,11 +124,20 @@ fun Home(visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit,
                 Text("Your computer is looking for this phone", style = MaterialTheme.typography.titleLarge)
                 Main("Found it", Modifier.padding(top = 12.dp)) { Ring.stop(context) }
             }
-            if (paired.isEmpty()) Welcome()
+            if (paired.isEmpty()) if (Link.own != null) Mine(onConnect) else Welcome()
             for (c in paired) One(c, visits, onFiles, onSlides, onAllow)
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/** An app that a computer made for itself. */
+@Composable
+private fun Mine(onConnect: () -> Unit) = Card(marked = true) {
+    Text("Connect your computer", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Text("Your computer made this app for itself. It works with that computer only.")
+    Main("Connect", Modifier.fillMaxWidth().padding(vertical = 10.dp), onClick = onConnect)
+    Text("Refused? The computer has forgotten this app, or it is over an hour old. Make a new one there: Settings, then Phone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -262,7 +271,7 @@ private fun Switches(c: Computer, visits: Int, onAllow: (Array<String>) -> Unit)
     if (forget) AlertDialog(
         onDismissRequest = { forget = false },
         title = { Text("Forget ${c.name}?") },
-        text = { Text("To connect again you have to scan a new code.") },
+        text = { Text("To connect again you need a new " + (if (Link.own != null) "app from the computer." else "code.")) },
         confirmButton = {
             TextButton({
                 forget = false
@@ -321,10 +330,15 @@ fun ScanDialog(s: Scan, onYes: () -> Unit, onNo: () -> Unit) = AlertDialog(
     title = { Text("Connect to ${s.name}?") },
     text = {
         when {
-            s.busy -> Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(28.dp))
-                Text("Connecting…", Modifier.padding(start = 16.dp))
+            s.busy -> Column {
+                val code = Link.computers.firstNotNullOfOrNull { it.code }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(28.dp))
+                    Text(if (code != null && Link.own != null) "Now say yes on the computer. It has to show this code:" else "Connecting…", Modifier.padding(start = 16.dp))
+                }
+                if (code != null && Link.own != null) Text(code, Modifier.fillMaxWidth().padding(top = 18.dp), textAlign = TextAlign.Center, fontFamily = FontFamily.Monospace, fontSize = 28.sp, letterSpacing = 4.sp, color = MaterialTheme.colorScheme.primary)
             }
+            s.error != null && Link.own != null -> Text("It did not work: ${s.error}. Check that both are on the same Wi-Fi and that “Connect to phones” is on. If the computer refused, make a new app there: Settings, then Phone.")
             s.error != null -> Text("It did not work: ${s.error}. Check that both are on the same Wi-Fi or have Bluetooth on, and that the code is still on the screen.")
             else -> Text("Only connect to a computer you know. It can see your notifications and send you files.")
         }

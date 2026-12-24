@@ -59,7 +59,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // no other app may draw over the question whether to connect
         if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
-        if (savedInstanceState == null) opened(intent)
+        if (savedInstanceState == null) {
+            opened(intent)
+            // a new app asks for its own computer straight away
+            if (scan == null && Link.ask("list").optJSONArray("devices").objects().none { it.optBoolean("paired") }) mine()
+        }
         setContent {
             Look {
                 val to = Link.computers.firstOrNull { it.id == slides }
@@ -77,6 +81,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onSlides = { slides = it.id },
                         onAllow = { wanted -> allow(wanted) {} },
+                        onConnect = ::mine,
                     )
                 }
                 scan?.let { s -> ScanDialog(s, onYes = { connect(s) }, onNo = { scan = null }) }
@@ -103,10 +108,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun opened(i: Intent) {
-        val link = i.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        read(i.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return)
+    }
+
+    private fun mine() {
+        read(Link.own ?: return)
+    }
+
+    private fun read(link: String) {
         val r = Link.ask("read", "link" to link)
         val error = r.optString("error")
-        if (error.isNotEmpty()) return Link.toast("This code is not complete. Scan it again.")
+        if (error.isNotEmpty()) return Link.toast(if (Link.own != null) error else "This code is not complete. Scan it again.")
         scan = Scan(link, r.getString("name"), if (r.isNull("radio")) null else r.getString("radio"))
     }
 

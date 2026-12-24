@@ -13,6 +13,7 @@ pub mod identity;
 pub mod invite;
 pub mod jobs;
 pub mod lan;
+pub mod make;
 #[cfg(feature = "desktop")]
 pub mod media;
 pub mod mux;
@@ -39,6 +40,9 @@ pub struct Config {
     pub broadcast: bool,
     pub bluetooth: bool,
     pub notify: bool,
+    /// Also pair by comparing codes, as KDE's app does. Off: only an app that
+    /// this computer made, or a phone that scanned its code, gets in.
+    pub codes: bool,
     /// This is the phone: it has the other half of every feature.
     pub phone: bool,
 }
@@ -67,6 +71,7 @@ impl Config {
             broadcast: true,
             bluetooth: true,
             notify: true,
+            codes: var("TOREN_CONNECT_CODES").is_some(),
             phone: false,
         })
     }

@@ -2,6 +2,7 @@
 
 use crate::Config;
 use crate::identity::{Me, Paired, SWITCHES, Store, check_code};
+use crate::make::{self, Ticket};
 use crate::mux::Mux;
 use crate::jobs::{Fetch, Job, Note, plain, web_link};
 use crate::invite::{self, Invite, Offer};
@@ -64,6 +65,8 @@ struct Pairing {
     code: String,
     /// The device said yes, or already acts as if we were paired.
     settled: bool,
+    /// It is an app that this computer made.
+    app: bool,
     /// Tells this pairing from an earlier one with the same code.
     turn: u64,
 }
@@ -98,17 +101,13 @@ struct State {
     door: Option<Instant>,
     /// On a phone: the computer whose code was scanned.
     wanted: Option<String>,
+    /// The certificate of who turned us away in its name.
+    refused: Option<Vec<u8>>,
 }
 
 impl State {
     fn inviting(&self) -> bool {
         self.invite.as_ref().is_some_and(|i| i.until > Instant::now())
-    }
-
-    /// Whether to talk to a device that is not paired. A computer does while
-    /// the person is adding one, a phone only to the computer it scanned.
-    fn welcomes(&self, id: &str, phone: bool) -> bool {
-        if phone { self.wanted.as_deref() == Some(id) } else { self.inviting() || self.door.is_some_and(|t| t > Instant::now()) }
     }
 
     /// Wi-Fi and our own app prove the key while connecting. KDE Connect does
@@ -166,7 +165,7 @@ impl Core {
             me,
             lan: OnceLock::new(),
             look: Notify::new(),
-            state: Mutex::new(State { store, here: HashMap::new(), next: 0, invite: None, door: None, wanted: None }),
+            state: Mutex::new(State { store, here: HashMap::new(), next: 0, invite: None, door: None, wanted: None, refused: None }),
             changed: watch::channel(0).0,
             receiving: Arc::new(Semaphore::new(16)),
             jobs,
@@ -187,6 +186,20 @@ impl Core {
 
     fn touch(&self) {
         self.changed.send_modify(|n| *n += 1);
+    }
+
+    /// The person may be asked by a device that has no code of ours.
+    fn hears_questions(&self, s: &State) -> bool {
+        self.cfg.codes && !s.inviting() && s.door.is_some_and(|t| t > Instant::now())
+    }
+
+    /// Whether to talk to a device that is not paired. A computer does while
+    /// the person is adding one, a phone only to the computer it scanned.
+    fn welcomes(&self, s: &State, id: &str) -> bool {
+        if self.me.phone {
+            return s.wanted.as_deref() == Some(id);
+        }
+        s.inviting() || self.hears_questions(s) || Ticket::read(&self.cfg.data).is_some()
     }
 
     /// The person looks for devices to pair.
@@ -258,7 +271,7 @@ impl Core {
         let id = peer.id.clone();
         let stranger = {
             let s = self.state();
-            !s.store.devices.contains_key(&id) && !s.welcomes(&id, self.me.phone)
+            !s.store.devices.contains_key(&id) && !self.welcomes(&s, &id)
         };
         if stranger {
             // It may think that we are paired. It proved its key, or came over
@@ -348,6 +361,8 @@ impl Core {
             }
         };
         let result = tokio::select! {
+            // hear a last word before noticing that nobody listens any more
+            biased;
             r = read => r,
             r = write => r,
             () = stop.notified() => Ok(()),
@@ -568,8 +583,12 @@ impl Core {
                 s.store.save()?;
                 self.end_pairing(&mut s, &peer.id, "The device ended the pairing");
             }
+            if self.me.phone && s.wanted.as_deref() == Some(&peer.id) {
+                s.refused = s.here.get(&peer.id).map(|d| d.cert.clone());
+            }
             return Ok(());
         }
+        let mut app = false;
         // It scanned our QR code and proves it. Only where it has also
         // proven its key.
         if let (Some(proof), Some(time), true) = (p.text("proof"), p.number("timestamp"), l.route.proven()) {
@@ -585,12 +604,17 @@ impl Core {
                 }
                 return Ok(());
             }
-            eprintln!("{} shows an old or wrong code", peer.name);
+            // An app that was made here. It came over the network, so somebody
+            // may have copied it on the way: the person says which phone it is.
+            app = !self.me.phone && Ticket::read(&self.cfg.data).is_some_and(|t| invite::proves(proof, &t, &d.cert, &self.me.cert, time));
+            if !app {
+                eprintln!("{} shows an old or wrong code", peer.name);
+            }
         }
         // Only a computer whose code was scanned pairs with a phone. And a
         // computer hears questions only while the person expects one: not while
         // a code is on the screen, where one could pass for the phone that scans.
-        let expected = !self.me.phone && (trusted || (!s.inviting() && s.welcomes(&peer.id, false)));
+        let expected = !self.me.phone && (trusted || app || self.hears_questions(&s));
         if same.is_none() && !expected {
             eprintln!("{} was turned away", peer.name);
             answer(&s, &peer.id, link, false);
@@ -618,12 +642,13 @@ impl Core {
             s.store.devices.remove(&peer.id);
             s.store.save()?;
         }
-        self.begin(&mut s, &peer.id, Pairing { ours: false, link, code: code.clone(), settled: false, turn: 0 }, 25);
+        let seconds = if app { make::ANSWER.as_secs() } else { 25 };
+        self.begin(&mut s, &peer.id, Pairing { ours: false, link, code: code.clone(), settled: false, app, turn: 0 }, seconds);
         if let Some(d) = s.here.get_mut(&peer.id) {
             d.asked = Some(Instant::now());
         }
         drop(s);
-        self.job(Job::Pair { id: peer.id.clone(), name: peer.name.clone(), code });
+        self.job(Job::Pair { id: peer.id.clone(), name: peer.name.clone(), code, seconds });
         Ok(())
     }
 
@@ -637,8 +662,8 @@ impl Core {
         }
         let d = s.here.get(id).context("gone")?;
         let (name, code) = (d.peer.name.clone(), d.pairing.as_ref().context("nobody asked")?.code.clone());
-        self.begin(s, id, Pairing { ours: false, link, code: code.clone(), settled: true, turn: 0 }, COMPARE);
-        self.job(Job::Pair { id: id.into(), name, code });
+        self.begin(s, id, Pairing { ours: false, link, code: code.clone(), settled: true, app: false, turn: 0 }, COMPARE);
+        self.job(Job::Pair { id: id.into(), name, code, seconds: 25 });
         Ok(())
     }
 
@@ -691,6 +716,9 @@ impl Core {
 
     /// Ask a device to pair. Returns the code to compare.
     pub async fn ask(self: &Arc<Self>, id: &str) -> Result<String> {
+        if !self.cfg.codes {
+            bail!("pairing by comparing codes is off. Make an app for the phone instead: toren-connect app");
+        }
         // A device that is still waiting for an answer to its own request would
         // take ours for a yes, before anyone compared a code. Let that run out.
         let wait = {
@@ -710,7 +738,7 @@ impl Core {
         let time = packet::now().as_secs() as i64;
         let code = check_code(&self.me.cert, &d.cert, time)?;
         tx.try_send(Packet::new(PAIR, json!({ "pair": true, "timestamp": time })).line()).context("the device does not answer")?;
-        self.begin(&mut s, id, Pairing { ours: true, link, code: code.clone(), settled: false, turn: 0 }, 30);
+        self.begin(&mut s, id, Pairing { ours: true, link, code: code.clone(), settled: false, app: false, turn: 0 }, 30);
         drop(s);
         self.touch();
         Ok(code)
@@ -719,7 +747,10 @@ impl Core {
     /// Pair with the computer whose code was scanned. The caller also tries
     /// to reach it over Bluetooth.
     pub async fn scan(self: &Arc<Self>, code: &invite::Scanned) -> Result<()> {
-        self.state().wanted = Some(code.id.clone());
+        {
+            let mut s = self.state();
+            (s.wanted, s.refused) = (Some(code.id.clone()), None);
+        }
         let r = self.scanned(code).await;
         let mut s = self.state();
         s.wanted = None;
@@ -740,6 +771,11 @@ impl Core {
             changes.borrow_and_update();
             let found = {
                 let s = self.state();
+                match &s.refused {
+                    Some(cert) if code.matches(cert) => bail!("the computer did not accept the code"),
+                    Some(_) => bail!("another device answered with a different key"),
+                    None => {}
+                }
                 s.here.get(&code.id).map(|d| (d.cert.clone(), d.pairing.is_some(), d.links.iter().find(|l| l.route.proven()).map(|l| (l.id, l.tx.clone())), s.trusted_link(&code.id).is_some()))
             };
             match found {
@@ -754,26 +790,35 @@ impl Core {
                 }
                 // even when we still know it: it may have forgotten us
                 Some((cert, _, Some((link, tx)), _)) if !asked => {
-                    asked = true;
                     let time = packet::now().as_secs() as i64;
                     let proof = invite::proof(&code.secret, &self.me.cert, &cert, time);
                     let mut s = self.state();
                     if s.store.devices.remove(&code.id).is_some() {
                         s.store.save()?;
                     }
-                    tx.try_send(Packet::new(PAIR, json!({ "pair": true, "timestamp": time, "proof": proof })).line()).context("the computer does not answer")?;
-                    let word = check_code(&self.me.cert, &cert, time)?;
-                    self.begin(&mut s, &code.id, Pairing { ours: true, link, code: word, settled: false, turn: 0 }, 30);
+                    // a connection that is just closing: ask again on the next
+                    asked = tx.try_send(Packet::new(PAIR, json!({ "pair": true, "timestamp": time, "proof": proof })).line()).is_ok();
+                    if asked {
+                        let word = check_code(&self.me.cert, &cert, time)?;
+                        self.begin(&mut s, &code.id, Pairing { ours: true, link, code: word, settled: false, app: code.app, turn: 0 }, if code.app { make::ANSWER.as_secs() + 5 } else { 30 });
+                    }
                 }
                 Some((_, false, _, false)) if asked => bail!("the computer did not accept the code"),
+                // the connection broke before an answer came: ask again on the next
+                None if asked && !self.state().store.devices.contains_key(&code.id) => asked = false,
                 _ => {}
             }
-            if start.elapsed() > Duration::from_secs(40) {
+            let patience = if asked && code.app { make::ANSWER + Duration::from_secs(45) } else { Duration::from_secs(40) };
+            if start.elapsed() > patience {
                 bail!("{} does not answer", code.name);
             }
             if !asked && called.is_none_or(|t| t.elapsed() > Duration::from_secs(3)) {
                 called = Some(Instant::now());
                 lan::call(self, &code.addresses).await;
+                if code.app {
+                    // it may have got another address since the app was made
+                    lan::announce(self).await;
+                }
             }
             let _ = timeout(Duration::from_millis(500), changes.changed()).await;
         }
@@ -785,6 +830,10 @@ impl Core {
         let mut s = self.state();
         let p = s.here.get(id).and_then(|d| d.pairing.as_ref()).filter(|p| !p.ours && p.code == code).context("the device is not asking any more")?;
         let (link, settled) = (p.link, p.settled);
+        if p.app {
+            // it lets in one phone; and after a no, the next app gets a new secret
+            Ticket::end(&self.cfg.data);
+        }
         if yes {
             // a second yes would read as a new question
             if !settled && !answer(&s, id, link, true) {
@@ -809,6 +858,8 @@ impl Core {
             bail!("the device is not paired");
         }
         s.store.save()?;
+        // an app that is still on its way must not bring it back
+        Ticket::end(&self.cfg.data);
         if let Some(d) = s.here.get_mut(id) {
             d.battery = None;
             for l in d.links.iter() {
@@ -876,6 +927,10 @@ impl Core {
         if let Ok(mut r) = self.radio.lock() {
             *r = address;
         }
+    }
+
+    pub fn radio(&self) -> Option<String> {
+        self.radio.lock().ok().and_then(|r| r.clone())
     }
 
     pub fn end_invite(&self, secret: &[u8]) {

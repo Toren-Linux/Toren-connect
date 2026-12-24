@@ -26,14 +26,15 @@ const MAX_REQUEST: usize = 16 * 1024;
 const SLOW: Duration = Duration::from_secs(20);
 const FILE: &str = "toren-connect.apk";
 
-/// The app that came with Toren, or one that was put beside our own data.
+/// The app as it came with Toren, for nobody in particular yet, or one that was
+/// put beside our own data.
 pub fn find(data: &Path) -> Result<PathBuf> {
     let places = [Path::new("/usr/share/toren-connect").join(FILE), data.join(FILE)];
     places.into_iter().find(|p| p.is_file()).context("the phone app is not on this computer")
 }
 
 /// The address phones reach this computer at: the one it uses itself.
-fn address() -> Result<Ipv4Addr> {
+pub fn address() -> Result<Ipv4Addr> {
     let used = || -> std::io::Result<IpAddr> {
         // nothing is sent; this only asks which way it would go
         let s = UdpSocket::bind("0.0.0.0:0")?;
@@ -54,10 +55,6 @@ pub struct Share {
 }
 
 impl Share {
-    pub async fn new(app: PathBuf) -> Result<Share> {
-        Self::at(app, address()?).await
-    }
-
     pub async fn at(app: PathBuf, ip: Ipv4Addr) -> Result<Share> {
         let mut start = [0; 2];
         tokio::fs::File::open(&app).await?.read_exact(&mut start).await?;
@@ -176,12 +173,12 @@ const PAGE: &str = r#"<!doctype html>
 </style>
 <main>
   <h1>Toren Connect</h1>
-  <p>The Android app, straight from your computer.</p>
+  <p>Made by your computer, for your computer only. It works on one phone.</p>
   <a href="@APP@">Download the app</a>
   <ol>
     <li>If the browser warns about the file, choose Keep.</li>
     <li>Open the file and allow installing it.</li>
-    <li>On the computer, open Settings, Phone, and click Show code under Add a phone. Scan that one too.</li>
+    <li>Open Toren Connect, tap Connect, and say yes on the computer.</li>
   </ol>
 </main>
 </html>

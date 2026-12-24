@@ -39,7 +39,7 @@ pub fn new(me: &Me, addresses: &[Ipv4Addr], radio: Option<&str>) -> anyhow::Resu
     Ok((Invite { secret, until: Instant::now() + LASTS, used }, Offer { secret, link, used: heard }))
 }
 
-fn link(me: &Me, addresses: &[Ipv4Addr], radio: Option<&str>, secret: &[u8]) -> String {
+pub fn link(me: &Me, addresses: &[Ipv4Addr], radio: Option<&str>, secret: &[u8]) -> String {
     let key = B64.encode(digest::digest(&digest::SHA256, &me.cert));
     let at: Vec<String> = addresses.iter().map(ToString::to_string).collect();
     let mut name = String::new();
@@ -62,6 +62,9 @@ pub struct Scanned {
     pub addresses: Vec<Ipv4Addr>,
     /// The Bluetooth address of the computer.
     pub radio: Option<String>,
+    /// It is not from a screen but from inside an app that was made for the
+    /// computer. The person there still has to say yes.
+    pub app: bool,
 }
 
 impl Scanned {
@@ -85,6 +88,7 @@ impl Scanned {
             secret: bytes("s", 16)?,
             addresses: part("a").unwrap_or_default().split(',').filter_map(|a| a.parse().ok()).take(4).collect(),
             radio: b.map(|b| b.to_uppercase().as_bytes().chunks(2).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join(":")),
+            app: part("t") == Some("app"),
         })
     }
 }

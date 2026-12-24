@@ -36,6 +36,7 @@ pub fn config(dir: &std::path::Path, name: &str, udp_port: u16, announce: Vec<So
         broadcast: false,
         bluetooth: false,
         notify: false,
+        codes: true,
         phone: false,
     }
 }

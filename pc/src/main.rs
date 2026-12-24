@@ -2,17 +2,17 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Value, json};
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
-use toren_connect::{Config, bluetooth, control, core::Core, desktop, invite, jobs, lan, share};
+use toren_connect::{Config, bluetooth, control, core::Core, desktop, identity, invite, jobs, lan, make, share};
 
 const HELP: &str = "toren-connect: your phone and this computer, together
 
 Usage:
   toren-connect daemon                run the service
   toren-connect list [--json]         the devices, and the phone's battery
-  toren-connect app                   show a code to install the phone app from
-                                      this computer, over your own network
-  toren-connect qr                    pair by scanning a code with the phone (safest)
-  toren-connect pair [DEVICE]         pair by comparing a code, for KDE's app
+  toren-connect app                   make an app for your phone that works with
+                                      this computer only, and show where to get it
+  toren-connect qr                    pair an iPhone by scanning a code
+  toren-connect pair [DEVICE]         say yes to a phone that asks
   toren-connect unpair [DEVICE]       forget a device
   toren-connect send [--to DEVICE] FILE|LINK...
   toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
@@ -22,7 +22,7 @@ Usage:
   toren-connect --version
 
 DEVICE is a name or an id, and can be left out when there is only one.
-On the phone: Toren Connect, or KDE's app with: toren-connect pair
+KDE's app only gets in when the service runs with TOREN_CONNECT_CODES=1.
 ";
 
 const NOTHING_FOUND: &str = "No device found.
@@ -141,7 +141,7 @@ async fn list(as_json: bool) -> Result<()> {
         return Ok(());
     }
     if all.is_empty() {
-        println!("No devices yet. To add your phone: toren-connect qr");
+        println!("No devices yet. To add your phone: toren-connect app");
     }
     for d in &all {
         let over = |k: &str| d[k].as_array().into_iter().flatten().map(|r| if r == "wifi" { "Wi-Fi" } else { "Bluetooth" }).collect::<Vec<_>>().join(" and ");
@@ -216,13 +216,38 @@ async fn pair(name: Option<&str>) -> Result<()> {
     }
 }
 
-/// Share the phone app for as long as this runs. Works without the service.
+struct Made(std::path::PathBuf);
+
+impl Drop for Made {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Make an app for this computer and hand it to a phone for as long as this
+/// runs. The service lets the phone in.
 async fn app(as_json: bool) -> Result<()> {
     // Settings and the welcome tour start this; it must not outlive them
     if as_json {
         nix::sys::prctl::set_pdeathsig(nix::sys::signal::Signal::SIGTERM)?;
     }
-    let share = share::Share::new(share::find(&Config::from_env()?.data)?).await?;
+    let cfg = Config::from_env()?;
+    // where Bluetooth is, if the service runs and knows
+    let radio = match connect().await {
+        Ok(mut c) => c.ask(json!({ "do": "radio" }), |_| {}).await.ok().and_then(|v| v["radio"].as_str().map(String::from)),
+        Err(_) => None,
+    };
+    let at = match std::env::var("TOREN_CONNECT_ADDRESS") {
+        Ok(a) => vec![a.parse()?], // the test with an emulator reaches us elsewhere
+        Err(_) => invite::addresses(),
+    };
+    let ticket = make::Ticket::issue(&cfg.data)?;
+    let made = make::app(&cfg.data, &share::find(&cfg.data)?, &cfg.name, &at, radio.as_deref())?;
+    // in memory, for this user only, and gone with us
+    let file = Made(cfg.socket.with_file_name(format!("toren-connect-app-{}.apk", std::process::id())));
+    identity::write_private(&file.0, &made)?;
+    drop(made);
+    let share = share::Share::at(file.0.clone(), share::address()?).await?;
     let rows = invite::squares(&share.link)?;
     if as_json {
         println!("{}", json!({ "link": share.link, "rows": rows }));
@@ -230,9 +255,23 @@ async fn app(as_json: bool) -> Result<()> {
         println!("{}\nScan this with the phone's camera, on the same network as this computer.\nOr open {}\nUse a network you trust. Ctrl+C stops it.", invite::draw(&rows), share.link);
     }
     let told = move || if as_json { println!("{}", json!({ "fetched": true })) } else { println!("A phone has the app.") };
-    match tokio::time::timeout(Duration::from_secs(3600), share.serve(told)).await {
-        Ok(r) => r,
-        Err(_) => Ok(()),
+    use tokio::signal::unix::{SignalKind, signal};
+    let (mut stop, mut ctrl_c) = (signal(SignalKind::terminate())?, signal(SignalKind::interrupt())?);
+    // shorter than the secret in the app is good
+    tokio::select! {
+        r = share.serve(told) => r,
+        _ = stop.recv() => Ok(()),
+        _ = ctrl_c.recv() => Ok(()),
+        () = tokio::time::sleep(Duration::from_secs(2400)) => Ok(()),
+        // a phone uses it, or the person said no: that app is worth nothing now
+        () = async {
+            while make::Ticket::read(&cfg.data) == Some(ticket) {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+            }
+        } => {
+            println!("{}", if as_json { json!({ "used": true }).to_string() } else { "That app has been used. Run this again for another phone.".into() });
+            Ok(())
+        }
     }
 }
 

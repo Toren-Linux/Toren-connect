@@ -6,12 +6,15 @@ name: Toren Linux build
 # Assets of the rolling "toren-linux" release:
 #   toren-connect-x86_64.latest       "<commit> <sha256 of the .gz>", uploaded last
 #   toren-connect-<commit>-x86_64.gz  the binary for that commit
+#   toren-connect-app.latest          "<commit> <sha256 of the .apk>"
+#   toren-connect-<commit>.apk        the Android app, unsigned: nobody can install
+#                                     it until a computer makes it its own
 # packaging/xbps/build-app.sh in Toren-Linux reads them.
 
 on:
   push:
     branches: [main]
-    paths: [pc/**, .github/workflows/toren-linux.yml]
+    paths: [pc/**, phone/**, android/**, .github/workflows/toren-linux.yml]
   workflow_dispatch:
 
 concurrency:
@@ -44,6 +47,17 @@ jobs:
           cargo build --release --locked
           ./target/release/toren-connect --version
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build the Android app
+        working-directory: android
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+          ./engine.sh arm64-v8a armeabi-v7a
+          ./gradlew --console=plain assembleRelease
+
       - name: Publish
         run: |
           commit=$(git rev-parse HEAD)
@@ -53,9 +67,16 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 ||
             gh release create "$TAG" --prerelease --target "$commit" --title "Toren Linux build" \
               --notes "The toren-connect binary Toren Linux downloads. Rebuilt after every change to pc/."
-          gh release upload "$TAG" "$asset" --clobber
+          app=toren-connect-$commit.apk
+          cp android/build/outputs/apk/release/*-unsigned.apk "$app"
+          echo "$commit $(sha256sum "$app" | cut -d' ' -f1)" > toren-connect-app.latest
+          gh release upload "$TAG" "$app" "$asset" --clobber
+          gh release upload "$TAG" toren-connect-app.latest --clobber
           gh release upload "$TAG" toren-connect-x86_64.latest --clobber
           # Keep the three newest binaries: an update may be fetching the previous one.
           gh release view "$TAG" --json assets \
             --jq '[.assets[] | select(.name | endswith("-x86_64.gz"))] | sort_by(.createdAt) | reverse | .[3:][].name' |
+            while read -r old; do gh release delete-asset "$TAG" "$old" --yes; done
+          gh release view "$TAG" --json assets \
+            --jq '[.assets[] | select(.name | endswith(".apk"))] | sort_by(.createdAt) | reverse | .[3:][].name' |
             while read -r old; do gh release delete-asset "$TAG" "$old" --yes; done

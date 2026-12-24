@@ -114,7 +114,7 @@ pub fn check_code(cert_a: &[u8], cert_b: &[u8], timestamp: i64) -> Result<String
     Ok(hex(&h.finish().as_ref()[..4]).to_uppercase())
 }
 
-fn public_key(cert: &[u8]) -> Result<Vec<u8>> {
+pub fn public_key(cert: &[u8]) -> Result<Vec<u8>> {
     let der = rustls::pki_types::CertificateDer::from(cert);
     let cert = webpki::EndEntityCert::try_from(&der).map_err(|e| anyhow::anyhow!("a certificate cannot be read: {e:?}"))?;
     Ok(cert.subject_public_key_info().to_vec())
@@ -204,7 +204,7 @@ impl Store {
 }
 
 /// Write a file only this user can read, all of it or nothing.
-fn write_private(file: &Path, data: &[u8]) -> Result<()> {
+pub fn write_private(file: &Path, data: &[u8]) -> Result<()> {
     let tmp = file.with_extension("new");
     let _ = fs::remove_file(&tmp);
     let mut f = fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp).with_context(|| format!("cannot write {}", tmp.display()))?;

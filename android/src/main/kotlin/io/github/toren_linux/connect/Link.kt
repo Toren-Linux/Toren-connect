@@ -29,6 +29,8 @@ data class Computer(
     val bluetooth: Boolean,
     /** Its Bluetooth address, when it was in the code. */
     val radio: String?,
+    /** Both screens show it while the person there is asked. */
+    val code: String?,
     val battery: Int?,
     val charging: Boolean,
     val switches: Map<String, Boolean>,
@@ -63,6 +65,10 @@ object Link {
     private lateinit var app: Context
     private var started = false
 
+    /** The code inside an app that a computer made for itself. This app talks to no other computer. */
+    var own: String? = null
+        private set
+
     /** For the screens. */
     var computers by mutableStateOf<List<Computer>>(emptyList())
         private set
@@ -82,7 +88,8 @@ object Link {
             started = true
         }
         app = context.applicationContext
-        val config = json("data" to File(app.filesDir, "link").path, "downloads" to inbox().path, "name" to name())
+        own = runCatching { app.assets.open("computer").bufferedReader().use { it.readText() } }.getOrNull()
+        val config = json("data" to File(app.filesDir, "link").path, "downloads" to inbox().path, "name" to name(), "computer" to own)
         val error = JSONObject(Engine.start(config.toString())).optString("error")
         if (error.isNotEmpty()) {
             problem = error
@@ -184,6 +191,7 @@ private fun computer(d: JSONObject): Computer {
         wifi = "wifi" in links,
         bluetooth = "bluetooth" in links,
         radio = d.text("radio"),
+        code = d.text("code"),
         battery = battery?.optInt("charge"),
         charging = battery?.optBoolean("charging") == true,
         switches = listOf("notifications", "clipboard", "media", "calls").associateWith { d.optBoolean(it) },

@@ -33,7 +33,7 @@ docker network create $net >/dev/null
 docker run -d --name tc-kde -h kdebox --network $net $image \
     bash -c 'dbus-daemon --session --address=$DBUS_SESSION_BUS_ADDRESS --fork; exec $(command -v kdeconnectd || echo /usr/lib/kdeconnectd)' >/dev/null
 sleep 2
-docker run -d --name tc-us -h torenbox --network $net -v "$bin:/usr/bin/toren-connect:ro" $image toren-connect daemon >/dev/null
+docker run -d --name tc-us -h torenbox --network $net -e TOREN_CONNECT_CODES=1 -v "$bin:/usr/bin/toren-connect:ro" $image toren-connect daemon >/dev/null
 
 us() { docker exec tc-us "$@"; }
 kde() { docker exec tc-kde "$@"; }

@@ -99,6 +99,7 @@ async fn handle(core: &Arc<Core>, q: &Value) -> Result<Value> {
     let id = q["id"].as_str().unwrap_or_default();
     match q["do"].as_str().unwrap_or_default() {
         "list" => return Ok(json!({ "devices": core.list() })),
+        "radio" => return Ok(json!({ "radio": core.radio() })),
         "look" => {
             core.open_door();
             core.look.notify_one();

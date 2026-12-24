@@ -49,15 +49,21 @@ jobs:
         working-directory: android
       - run: ./gradlew --console=plain assembleDebug assembleRelease lintDebug
         working-directory: android
-      - run: cp build/outputs/apk/debug/*.apk ../toren-connect-test.apk && ls -la ../*.apk build/outputs/apk/release
+      - run: cp build/outputs/apk/debug/*.apk ../toren-connect-test.apk && cp build/outputs/apk/release/*-unsigned.apk ../toren-connect.apk && ls -la ../*.apk
         working-directory: android
       # the emulator has another kind of processor
-      - run: rm -r src/main/jniLibs && ./engine.sh x86_64 && ./gradlew --console=plain assembleDebug && cp build/outputs/apk/debug/*.apk ../emulator.apk
+      - run: rm -r src/main/jniLibs && ./engine.sh x86_64 && ./gradlew --console=plain assembleRelease && cp build/outputs/apk/release/*-unsigned.apk ../emulator.apk
         working-directory: android
       - uses: actions/upload-artifact@v4
         with:
           name: android-test-apk
           path: toren-connect-test.apk
+          if-no-files-found: error
+      # for no computer yet: toren-connect makes it into one that can be installed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-base
+          path: toren-connect.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:

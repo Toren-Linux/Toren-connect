@@ -1,14 +1,15 @@
 #!/bin/bash
 # The app in an emulator against the real service on this machine.
 # Pictures of the screens end up in shots/.
-#   emulator.sh APP.apk TOREN-CONNECT
+#   emulator.sh UNSIGNED.apk TOREN-CONNECT
 set -euo pipefail
-apk=$1 bin=$2 app=io.github.toren_linux.connect.test
+apk=$1 bin=$2 app=io.github.toren_linux.connect
 mkdir -p shots
 home=$(mktemp -d) run=$(mktemp -d)
 # a session bus of its own, to see what the service tells the desktop
 { read -r DBUS_SESSION_BUS_ADDRESS; read -r bus; } < <(dbus-daemon --session --fork --print-address=1 --print-pid=1)
 export DBUS_SESSION_BUS_ADDRESS
+export TOREN_CONNECT_ADDRESS=10.0.2.2 # this machine, from inside the emulator
 pc() { HOME=$home XDG_RUNTIME_DIR=$run "$bin" "$@"; }
 is() { pc list --json | jq -e ".[0] | $1" > /dev/null; }
 fail() {
@@ -46,7 +47,36 @@ tap() {
 	done
 	fail "no button \"$1\""
 }
+mkdir -p "$home/.local/share/toren-connect"
+cp "$apk" "$home/.local/share/toren-connect/toren-connect.apk"
+apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+# The computer makes an app for itself, and a phone fetches it as from the code
+# on the screen. It is offered until somebody uses it.
+make() {
+	rm -f share.txt
+	pc app --json > share.txt &
+	for _ in $(seq 40); do grep -q rows share.txt && break; sleep 0.25; done
+	curl -fsS -o "$1" "$(head -1 share.txt | jq -r .link)/toren-connect.apk" || fail "fetching the app"
+	"$apksigner" verify --verbose --print-certs --min-sdk-version 29 "$1" | grep -E 'scheme v2|DN' || fail "the signature is wrong"
+}
+# the person at the computer answers; the phone has to show the same code
+answer() {
+	for _ in $(seq 30); do is '.pairing == "asks"' && break; sleep 1; done
+	is '.pairing == "asks" and .paired == false' || fail "nobody asks"
+	shot "$2"
+	code=$(pc list --json | jq -r '.[0].code')
+	adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+	adb shell cat /sdcard/ui.xml | grep -qF "text=\"$code\"" || fail "the phone does not show the code $code"
+	pc list --json | jq -c "{do: \"answer\", id: .[0].id, code: .[0].code, yes: $1}" | XDG_RUNTIME_DIR=$run python3 -c '
+import os, socket, sys
+s = socket.socket(socket.AF_UNIX)
+s.connect(os.environ["XDG_RUNTIME_DIR"] + "/toren-connect.sock")
+s.sendall(sys.stdin.read().encode())
+print(s.makefile().readline())'
+}
+connected() { for _ in $(seq 40); do is '.paired and (.connected | length > 0) and .battery != null' && return; sleep 1; done; fail "not paired"; }
 HOME=$home XDG_RUNTIME_DIR=$run "$bin" daemon > pc.log 2>&1 &
+service=$!
 dbus-monitor "interface='org.freedesktop.Notifications'" > desktop.log 2>&1 &
 # the desktop is told something with this text
 told() {
@@ -60,7 +90,8 @@ trap 'kill $(jobs -p) $bus 2> /dev/null' EXIT
 # that port busy in the emulator; the app takes the next, and that is forwarded.
 # the slow emulator's own apps may hang; their question must not cover ours
 adb shell settings put global hide_error_dialogs 1
-adb install -g "$apk"
+make first.apk
+adb install -g first.apk
 adb shell toybox nc -l -p 1716 > /dev/null 2>&1 < /dev/null &
 sleep 1
 adb forward tcp:1717 tcp:1717
@@ -79,25 +110,12 @@ done
 online || fail "the emulator has no network"
 adb shell cmd uimode night yes
 adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
-shot 1-welcome
-# what the QR code says; it works as long as the asker stays
-XDG_RUNTIME_DIR=$run python3 -u - > qr.txt <<'PY' &
-import os, socket
-s = socket.socket(socket.AF_UNIX)
-s.connect(os.environ["XDG_RUNTIME_DIR"] + "/toren-connect.sock")
-s.sendall(b'{"do":"invite"}\n')
-for line in s.makefile():
-    print(line)
-PY
-for _ in $(seq 20); do grep -q '#v=1' qr.txt && break; sleep 0.5; done
-link=$(grep -oE '#v=1[^" ]*' qr.txt | head -1)
-# from inside the emulator this machine is 10.0.2.2
-link="torenconnect://pair$(echo "$link" | sed -E 's/&a=[^&]*/\&a=10.0.2.2/')"
-adb shell "am start -W -a android.intent.action.VIEW -d '$link'"
-shot 2-scan
+shot 1-made
 tap Connect
-for _ in $(seq 40); do is '.paired and (.connected | length > 0) and .battery != null' && break; sleep 1; done
-is '.paired and (.connected | length > 0) and .battery != null' || fail "not paired"
+answer true 2-code
+connected
+for _ in $(seq 10); do grep -q '"used":true' share.txt && break; sleep 1; done
+grep -q '"used":true' share.txt || fail "the used app is still offered"
 shot 3-connected
 
 # a file each way
@@ -137,9 +155,30 @@ adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 for _ in $(seq 20); do is '.connected | length > 0' && break; sleep 1; done
 is '.connected | length > 0' || fail "not connected again"
 adb shell cmd uimode night no; shot 8-light
+
+# revoked: that app is worth nothing now, and a new one takes its place
+pc unpair
+tap Connect # the app shows it again, on its own page
+tap Connect # yes, connect
+for _ in $(seq 30); do
+	adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+	adb shell cat /sdcard/ui.xml | grep -q 'did not accept' && break
+	sleep 1
+done
+adb shell cat /sdcard/ui.xml | grep -q 'did not accept' || fail "the revoked app was not refused"
+shot 10-revoked
+[ "$(pc list --json | jq '[.[] | select(.paired or .pairing)] | length')" = 0 ] || fail "the revoked app got in"
+make second.apk
+cmp -s first.apk second.apk && fail "it is the same app"
+adb shell am force-stop $app
+adb install -r -g second.apk || fail "the new app does not replace the old one"
+adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
+tap Connect
+answer true 11-again
+connected
 adb shell cmd uimode night yes
 # what it says when the computer is gone
-kill %1; for _ in $(seq 40); do
+kill $service; for _ in $(seq 40); do
 	adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
 	adb shell cat /sdcard/ui.xml | grep -qF 'Look again' && break
 	sleep 1

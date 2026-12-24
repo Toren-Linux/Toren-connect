@@ -49,17 +49,36 @@ impl Mux {
         w.write_all(&frame(VERSION, &[0; 16], &[0, 1, 0, 1])).await?;
         let m = mux.clone();
         tokio::spawn(async move {
+            let stop = Notify::new();
             let write = async {
-                while let Some(b) = lines.recv().await {
+                loop {
+                    let b = tokio::select! {
+                        b = lines.recv() => b,
+                        () = stop.notified() => {
+                            // what was said before hanging up still goes out
+                            lines.close();
+                            continue;
+                        }
+                    };
+                    let Some(b) = b else { return Ok::<_, anyhow::Error>(()) };
                     w.write_all(&b).await?;
                     w.flush().await?;
                 }
-                Ok::<_, anyhow::Error>(())
+            };
+            let hang_up = async {
+                m.closed.notified().await;
+                stop.notify_one();
+                tokio::time::sleep(Duration::from_secs(2)).await;
             };
             tokio::select! {
                 r = m.listen(&mut r) => if let Err(e) = r { eprintln!("bluetooth: {e:#}") },
-                _ = write => {}
-                () = m.closed.notified() => {}
+                _ = async {
+                    // the other side may have said why before it hung up
+                    if write.await.is_err() {
+                        tokio::time::sleep(Duration::from_secs(1)).await;
+                    }
+                } => {}
+                () = hang_up => {}
             }
             // dropping the senders ends every stream
             lines.close();
@@ -139,9 +158,7 @@ impl Mux {
     }
 
     async fn incoming(&self, id: Id, mut rx: mpsc::UnboundedReceiver<Vec<u8>>, w: &mut WriteHalf<DuplexStream>) {
-        if self.out.send(frame(ASK, &id, &(BUFFER as u16).to_be_bytes())).await.is_err() {
-            return;
-        }
+        let _ = self.out.send(frame(ASK, &id, &(BUFFER as u16).to_be_bytes())).await;
         while let Some(b) = rx.recv().await {
             if w.write_all(&b).await.is_err() {
                 return;
@@ -150,9 +167,8 @@ impl Mux {
                 Some(c) if c.data.is_some() => c.asked += b.len(),
                 _ => continue, // closed: hand over what had already arrived
             }
-            if self.out.send(frame(ASK, &id, &(b.len() as u16).to_be_bytes())).await.is_err() {
-                return;
-            }
+            // when the connection is gone, what had arrived is still handed over
+            let _ = self.out.send(frame(ASK, &id, &(b.len() as u16).to_be_bytes())).await;
         }
     }
 
@@ -275,6 +291,21 @@ mod tests {
         assert_eq!(parse_uuid(&uuid_text(MAIN)), Some(MAIN));
         assert_eq!(parse_uuid("a0d0"), None);
         assert_eq!(parse_uuid(&"é".repeat(16)), None);
+    }
+
+    #[tokio::test]
+    async fn the_last_words_arrive() {
+        for _ in 0..50 {
+            let (a, b) = duplex(700);
+            let ((ma, mut a), (_mb, mut b)) = tokio::try_join!(Mux::start(a), Mux::start(b)).unwrap();
+            a.write_all(b"no\n").await.unwrap();
+            a.shutdown().await.unwrap();
+            let _ = a.read(&mut [0]).await;
+            ma.close();
+            let mut got = String::new();
+            b.read_to_string(&mut got).await.unwrap();
+            assert_eq!(got, "no\n");
+        }
     }
 
     #[tokio::test]

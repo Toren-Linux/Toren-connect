@@ -14,7 +14,7 @@ Connects your phone to a Linux desktop. Made for [Toren Linux](https://github.co
 
 | | Android | iPhone |
 |---|---|---|
-| Connect by scanning a QR code | yes | yes |
+| Connect | with an app your computer makes | by scanning a QR code |
 | Wi-Fi | yes | yes, while the app is open |
 | Bluetooth, without any Wi-Fi | yes | no, Apple does not allow it |
 | Files, links and text, both ways | yes | yes |
@@ -33,10 +33,13 @@ A phone can never type, click or run commands on the computer. The slideshow rem
 
 - Everything is encrypted (TLS), over Wi-Fi and over Bluetooth. There is no server and no account: phone and computer talk directly.
 - Each device has a key of its own. Once paired, only that exact key gets in; a copied name, id or certificate does not.
-- The app pairs only by scanning the code on the computer. The code holds the fingerprint of the computer's key and a secret that works once, for 10 minutes.
-- `toren-connect app` hands the Android app to a phone over your own network, for as long as its code is on the screen. That one download is not encrypted, so use a network you trust.
+- Every computer makes its own Android app (`toren-connect app`), signed with a key that only it has. Inside is the fingerprint of the computer's key and a secret that lets in one phone, once, within an hour. The app talks to no other computer.
+- When that phone knocks, both screens show a code and the person at the computer says yes. So a copied app is of no use.
+- Remove the phone on the computer and its app is worth nothing. Connecting again takes a new app.
+- An iPhone app cannot be made like that. It scans a code on the computer instead, which works once, for 10 minutes.
+- The app goes to the phone over your own network, for as long as its code is on the screen. That one download is not encrypted, so somebody on the same network could swap it: use a network you trust.
 - Devices that are not paired are turned away, except for a few minutes while you are adding one on the computer.
 - A phone can never type, click or run commands. The only keys are "next page" and "previous page", and they are off until you allow them.
-- KDE's app pairs by comparing a short code instead. That is weaker while pairing, so do it on a network you trust.
+- KDE's app is turned away, unless the service runs with `TOREN_CONNECT_CODES=1`. It pairs by comparing a short code, which is weaker.
 
 All of it is our own code under the [MIT license](LICENSE). It speaks the network protocol of [KDE Connect](https://kdeconnect.kde.org), so the service also works with KDE's apps. It contains no code from them, and is not made by KDE.

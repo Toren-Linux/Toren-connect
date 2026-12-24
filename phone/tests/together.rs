@@ -10,7 +10,8 @@ use tokio::sync::mpsc;
 use toren_connect::core::Core;
 use toren_connect::jobs::Job;
 use toren_connect::tls::Role;
-use toren_connect::{Config, lan, rfcomm};
+use toren_connect::make::Ticket;
+use toren_connect::{Config, invite, lan, rfcomm};
 use toren_phone::Phone;
 
 struct Pc {
@@ -34,6 +35,7 @@ fn pc() -> Pc {
         broadcast: false,
         bluetooth: false,
         notify: true,
+        codes: false,
         phone: false,
     })
     .unwrap();
@@ -43,8 +45,13 @@ fn pc() -> Pc {
 }
 
 fn phone() -> (Phone, TempDir) {
+    app(None)
+}
+
+/// The app; or one that a computer made, with what is inside it.
+fn app(computer: Option<&str>) -> (Phone, TempDir) {
     let dir = tempfile::tempdir().unwrap();
-    let cfg = json!({ "data": dir.path().join("data"), "downloads": dir.path().join("in"), "name": "Pocket" });
+    let cfg = json!({ "data": dir.path().join("data"), "downloads": dir.path().join("in"), "name": "Pocket", "computer": computer });
     (Phone::with(&cfg, Ipv4Addr::LOCALHOST, 0, false).unwrap(), dir)
 }
 
@@ -186,4 +193,70 @@ fn a_code_of_another_computer_does_not_connect() {
         }
         assert_eq!(h.join().unwrap()["error"], "the computer did not accept the code");
     });
+}
+
+impl Pc {
+    /// What is inside an app that this computer makes now.
+    fn note(&self) -> String {
+        invite::link(&self.core.me, &[], None, &Ticket::issue(&self.core.cfg.data).unwrap()) + "&t=app"
+    }
+    /// Open the app; the person at the computer answers, if they are asked.
+    fn open(&self, phone: &Phone, link: &str, yes: bool) -> (Value, bool) {
+        std::thread::scope(|s| {
+            let h = s.spawn(|| scan(phone, self, link));
+            let id = &phone.core.me.id;
+            let mut asked = false;
+            while !h.is_finished() {
+                let d = self.core.list().as_array().unwrap().iter().find(|d| d["id"] == **id && d["pairing"] == "asks").cloned();
+                if let Some(d) = d
+                    && !asked
+                {
+                    let code = d["code"].as_str().unwrap();
+                    assert_eq!(d["paired"], false, "not before somebody said yes");
+                    assert_eq!(phone.core.list()[0]["code"], code, "both show the same code");
+                    self.core.answer(id, code, yes).unwrap();
+                    asked = true;
+                }
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            (h.join().unwrap(), asked)
+        })
+    }
+}
+
+/// The app is made by one computer, for one phone, until it is revoked.
+#[test]
+fn an_app_belongs_to_the_computer_that_made_it() {
+    const REFUSED: &str = "the computer did not accept the code";
+    let (pc, other) = (pc(), pc());
+    let link = pc.note();
+    let (mine, _a) = app(Some(&link));
+    // it looks at no other computer
+    for q in ["read", "scan"] {
+        let e = mine.ask(&json!({ "do": q, "link": other.note() }));
+        assert!(e["error"].as_str().unwrap().starts_with("this app was made for another computer"), "{e}");
+    }
+    assert_eq!(pc.open(&mine, &link, true), (json!({}), true));
+    assert_eq!(pc.phone()["paired"], true);
+
+    // a copy of the app on another phone comes too late, and nobody is asked
+    let (copy, _b) = app(Some(&link));
+    assert_eq!(pc.open(&copy, &link, true), (json!({ "error": REFUSED }), false));
+
+    // revoked: the app is worth nothing, also once a new one was made
+    pc.core.unpair(&mine.core.me.id).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(mine.core.list().as_array().unwrap().iter().all(|d| d["paired"] == false), "the phone knows");
+    assert!(!pc.open(&mine, &link, true).1);
+    let new = pc.note();
+    assert_ne!(new, link);
+    assert_eq!(pc.open(&mine, &link, true), (json!({ "error": REFUSED }), false));
+
+    // the new one works, unless the person says no: then it is used up too
+    let (next, _c) = app(Some(&new));
+    assert_eq!(pc.open(&next, &new, false), (json!({ "error": REFUSED }), true));
+    assert!(!pc.open(&next, &new, true).1);
+    let last = pc.note();
+    let (last_app, _d) = app(Some(&last));
+    assert_eq!(pc.open(&last_app, &last, true), (json!({}), true));
 }

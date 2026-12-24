@@ -86,9 +86,9 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
     }
     let Some(bus) = bus else { return Ok(()) };
     match job {
-        Job::Pair { id, name, code } => {
+        Job::Pair { id, name, code, seconds } => {
             let text = format!("Pair only if the phone shows this code: {code}");
-            let n = notify(bus, 0, "Toren Connect", phone, &format!("{name} wants to pair"), &text, &[("yes", "Pair"), ("no", "No")], 2, 25_000).await?;
+            let n = notify(bus, 0, "Toren Connect", phone, &format!("{name} wants to pair"), &text, &[("yes", "Pair"), ("no", "No")], 2, seconds as i32 * 1000).await?;
             keep(on_screen, n, Shown::Pair { id, code });
         }
         Job::Say { title, text } => {
