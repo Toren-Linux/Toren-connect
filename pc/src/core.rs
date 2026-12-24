@@ -801,6 +801,9 @@ impl Core {
                     if asked {
                         let word = check_code(&self.me.cert, &cert, time)?;
                         self.begin(&mut s, &code.id, Pairing { ours: true, link, code: word, settled: false, app: code.app, turn: 0 }, if code.app { make::ANSWER.as_secs() + 5 } else { 30 });
+                        drop(s);
+                        // the screen shows the code
+                        self.touch();
                     }
                 }
                 Some((_, false, _, false)) if asked => bail!("the computer did not accept the code"),

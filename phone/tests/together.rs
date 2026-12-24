@@ -238,6 +238,9 @@ fn an_app_belongs_to_the_computer_that_made_it() {
     }
     assert_eq!(pc.open(&mine, &link, true), (json!({}), true));
     assert_eq!(pc.phone()["paired"], true);
+    // and its screen heard of the code, not only who looked it up
+    let shown = std::iter::from_fn(|| mine.next(Duration::from_millis(200))).any(|e| e["devices"][0]["code"].is_string());
+    assert!(shown, "the app was not told the code");
 
     // a copy of the app on another phone comes too late, and nobody is asked
     let (copy, _b) = app(Some(&link));
