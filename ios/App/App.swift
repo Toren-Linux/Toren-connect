@@ -30,15 +30,11 @@ struct Home: View {
 
     var body: some View {
         let paired = link.computers.filter(\.paired)
-        let near = link.computers.filter { !$0.paired }
         NavigationStack {
             List {
                 if let p = link.problem { Section { Text("The connection could not start: \(p)").foregroundStyle(.red) } }
-                ForEach(near.filter { $0.pairing == "asks" }) { Asks(c: $0) }
                 if paired.isEmpty { Welcome() }
                 ForEach(paired) { One(c: $0) }
-                let others = near.filter { $0.pairing != "asks" }
-                if !others.isEmpty { Section("Nearby") { ForEach(others) { Near(c: $0) } } }
             }
             .navigationTitle("Toren Connect")
             .refreshable { link.look() }
@@ -63,43 +59,6 @@ struct Welcome: View {
             Label("On the computer, open Settings and then Phone.", systemImage: "1.circle.fill")
             Label("Turn on “Connect to phones”, then click “Show code”.", systemImage: "2.circle.fill")
             Label("Point the camera at the code and open the link.", systemImage: "3.circle.fill")
-        }
-    }
-}
-
-struct Asks: View {
-    @EnvironmentObject var link: Link
-    let c: Computer
-
-    var body: some View {
-        Section {
-            Text("\(c.name) wants to pair").font(.headline)
-            Text("Pair only if the computer shows the same code.")
-            Text(c.code ?? "").font(.title.monospaced())
-            Button("Pair") { answer(true) }
-            Button("No", role: .cancel) { answer(false) }
-        }
-    }
-
-    private func answer(_ yes: Bool) { link.ask("answer", ["id": c.id, "code": c.code ?? "", "yes": yes]) }
-}
-
-struct Near: View {
-    @EnvironmentObject var link: Link
-    let c: Computer
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(c.name)
-                if c.pairing == "waiting" {
-                    Text("Say yes on the computer if it shows \(c.code ?? "")").font(.caption).foregroundStyle(.secondary)
-                } else if let n = c.note {
-                    Text(n).font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            Spacer()
-            if c.pairing == "waiting" { ProgressView() } else { Button("Pair") { link.ask("pair", ["id": c.id]) } }
         }
     }
 }

@@ -29,10 +29,6 @@ struct Computer: Decodable, Identifiable {
     var name: String
     var paired: Bool
     var connected: [String]
-    /// "asks" when the computer wants to pair, "waiting" when we asked.
-    var pairing: String?
-    var code: String?
-    var note: String?
     var battery: Battery?
     var players: [Player]?
     var sound: Sound?
