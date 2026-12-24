@@ -13,7 +13,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -25,6 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 
 /** A code that was scanned and that the person has not said yes to yet. */
 data class Scan(val link: String, val name: String, val radio: String?, val busy: Boolean = false, val error: String? = null)
@@ -52,6 +57,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // no other app may draw over the question whether to connect
+        if (Build.VERSION.SDK_INT >= 31) window.setHideOverlayWindows(true)
         if (savedInstanceState == null) opened(intent)
         setContent {
             Look {
@@ -119,7 +126,6 @@ class MainActivity : ComponentActivity() {
         // without Bluetooth it still works over Wi-Fi
         allow(wanted.toTypedArray()) {
             LinkService.start(this)
-            if (s.radio != null) Link.background { Radio.call(s.radio) }
             Link.later("scan", "link" to s.link) { error ->
                 if (scan?.link != s.link) return@later
                 if (error == null) {
@@ -128,6 +134,11 @@ class MainActivity : ComponentActivity() {
                 } else {
                     scan = s.copy(error = error)
                 }
+            }
+            // after the scan began: until then the engine turns everyone away
+            if (s.radio != null) Link.background {
+                Thread.sleep(300)
+                Radio.call(s.radio)
             }
         }
     }
@@ -147,6 +158,21 @@ class MainActivity : ComponentActivity() {
     private fun isVolume(key: Int) = key == KeyEvent.KEYCODE_VOLUME_DOWN || key == KeyEvent.KEYCODE_VOLUME_UP
 }
 
+private val letters = FontFamily(Font(R.font.grotesk_regular), Font(R.font.grotesk_medium, FontWeight.Medium), Font(R.font.grotesk_bold, FontWeight.Bold)).let { f ->
+    Typography().run {
+        copy(
+            headlineMedium = headlineMedium.copy(fontFamily = f),
+            headlineSmall = headlineSmall.copy(fontFamily = f),
+            titleLarge = titleLarge.copy(fontFamily = f),
+            titleMedium = titleMedium.copy(fontFamily = f),
+            bodyLarge = bodyLarge.copy(fontFamily = f),
+            bodyMedium = bodyMedium.copy(fontFamily = f),
+            bodySmall = bodySmall.copy(fontFamily = f),
+            labelLarge = labelLarge.copy(fontFamily = f),
+        )
+    }
+}
+
 @androidx.compose.runtime.Composable
 fun Look(content: @androidx.compose.runtime.Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
@@ -156,7 +182,9 @@ fun Look(content: @androidx.compose.runtime.Composable () -> Unit) {
         dark -> darkColorScheme(primary = Color(0xffb9aeff), background = Color(0xff121015), surface = Color(0xff121015))
         else -> lightColorScheme(primary = Color(0xff5b4bc4))
     }
-    MaterialTheme(colorScheme = colors) { Surface(color = colors.background, content = content) }
+    // the phone's colours on near black, as on the computer
+    val look = if (dark) colors.copy(background = Color(0xff0b0a0e), surface = Color(0xff0b0a0e), surfaceContainerLow = Color(0xff121116), surfaceContainer = Color(0xff17161c), surfaceContainerHigh = Color(0xff1c1b22)) else colors
+    MaterialTheme(look, Shapes(sharp, sharp, sharp, sharp, sharp), letters) { Surface(color = look.background, content = content) }
 }
 
 fun settings(c: android.content.Context, action: String, own: Boolean) {
@@ -166,5 +194,14 @@ fun settings(c: android.content.Context, action: String, own: Boolean) {
         c.startActivity(i)
     } catch (_: android.content.ActivityNotFoundException) {
         Link.toast("This phone has no page for that")
+    }
+}
+
+/** The phone's own camera reads the code, so this app needs no permission for it. */
+fun camera(c: android.content.Context) {
+    try {
+        c.startActivity(Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: android.content.ActivityNotFoundException) {
+        Link.toast("Open your camera app and point it at the code")
     }
 }

@@ -12,7 +12,6 @@ import android.net.Uri
 /** Every notification this app shows. */
 object Alerts {
     const val SERVICE = 1
-    private const val PAIR = 2
     private const val PROGRESS = 3
     private const val RING = 4
     private var next = 100
@@ -23,7 +22,7 @@ object Alerts {
         listOf(
             NotificationChannel("link", "Connection", NotificationManager.IMPORTANCE_MIN),
             NotificationChannel("news", "Files and messages", NotificationManager.IMPORTANCE_DEFAULT),
-            NotificationChannel("ask", "Pairing and ringing", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) },
+            NotificationChannel("ask", "Find this phone", NotificationManager.IMPORTANCE_HIGH).apply { setSound(null, null) },
         ),
     )
 
@@ -45,14 +44,6 @@ object Alerts {
     fun update(c: Context, text: String) = manager(c).notify(SERVICE, service(c, text))
 
     fun say(c: Context, title: String, text: String) = manager(c).notify(next++, build(c, "news", title, text).build())
-
-    fun pair(c: Context, id: String, name: String, code: String) {
-        val n = build(c, "ask", "$name wants to pair", "Pair only if the computer shows this code: $code").setTimeoutAfter(25_000)
-            .addAction(button(c, 1, "Pair", "yes", "id" to id, "code" to code)).addAction(button(c, 2, "No", "no", "id" to id, "code" to code))
-        manager(c).notify(PAIR, n.build())
-    }
-
-    fun pairDone(c: Context) = manager(c).cancel(PAIR)
 
     fun link(c: Context, link: String) {
         val open = PendingIntent.getActivity(c, next, Intent(Intent.ACTION_VIEW, Uri.parse(link)), PendingIntent.FLAG_IMMUTABLE)
@@ -82,10 +73,6 @@ object Alerts {
 class Buttons : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            "yes", "no" -> {
-                Link.later("answer", "id" to intent.getStringExtra("id"), "code" to intent.getStringExtra("code"), "yes" to (intent.action == "yes"))
-                Alerts.pairDone(context)
-            }
             "found" -> Ring.stop(context)
         }
     }

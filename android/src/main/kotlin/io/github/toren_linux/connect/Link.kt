@@ -31,10 +31,6 @@ data class Computer(
     val radio: String?,
     val battery: Int?,
     val charging: Boolean,
-    /** "asks" when the computer wants to pair, "waiting" when we asked. */
-    val pairing: String?,
-    val code: String?,
-    val note: String?,
     val switches: Map<String, Boolean>,
     val players: List<Player>,
     val sound: Sound?,
@@ -111,7 +107,7 @@ object Link {
 
     private fun name(): String = Settings.Global.getString(app.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
-    /** Ask the engine. Never on the main thread for "scan" and "pair". */
+    /** Ask the engine. Never on the main thread for "scan". */
     fun ask(what: String, vararg fields: Pair<String, Any?>): JSONObject = JSONObject(Engine.ask(json("do" to what, *fields).toString()))
 
     /** Ask in the background. `done` hears the problem, or null, on the main thread. */
@@ -152,7 +148,6 @@ object Link {
         val name = e.optString("name")
         when (e.getString("event")) {
             "devices" -> update(e.optJSONArray("devices"))
-            "pair" -> Alerts.pair(app, e.getString("id"), name, e.getString("code"))
             "say" -> Alerts.say(app, e.getString("title"), e.getString("text"))
             "file" -> Files.arrived(app, e.getString("from"), File(e.getString("path")))
             "copy" -> Clip.set(app, e.getString("text"))
@@ -191,9 +186,6 @@ private fun computer(d: JSONObject): Computer {
         radio = d.text("radio"),
         battery = battery?.optInt("charge"),
         charging = battery?.optBoolean("charging") == true,
-        pairing = d.text("pairing"),
-        code = d.text("code"),
-        note = d.text("note"),
         switches = listOf("notifications", "clipboard", "media", "calls").associateWith { d.optBoolean(it) },
         players = d.optJSONArray("players").objects().map {
             Player(it.getString("player"), it.optString("title"), it.optString("artist"), it.optBoolean("playing"), if (it.isNull("volume")) null else it.optInt("volume"), it.optBoolean("next"), it.optBoolean("previous"))

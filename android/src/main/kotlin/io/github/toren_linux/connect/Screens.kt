@@ -3,7 +3,10 @@ package io.github.toren_linux.connect
 import android.os.Build
 import android.provider.Settings
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,29 +22,33 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -51,100 +58,118 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.selection.toggleable
+import kotlinx.coroutines.delay
 
-private val round = RoundedCornerShape(28.dp)
+/** Toren's look: straight edges, thin lines, and marks on the corners of what is chosen. */
+val sharp = RoundedCornerShape(2.dp)
 
 @Composable
 private fun Pic(@DrawableRes id: Int, label: String? = null, modifier: Modifier = Modifier.size(24.dp)) = Icon(painterResource(id), label, modifier)
 
+private fun Modifier.corners(color: Color) = drawWithContent {
+    drawContent()
+    val long = 14.dp.toPx()
+    val thick = 2.dp.toPx()
+    for (right in listOf(false, true)) for (low in listOf(false, true)) {
+        drawRect(color, Offset(if (right) size.width - long else 0f, if (low) size.height - thick else 0f), Size(long, thick))
+        drawRect(color, Offset(if (right) size.width - thick else 0f, if (low) size.height - long else 0f), Size(thick, long))
+    }
+}
+
 @Composable
-private fun Card(color: Color = MaterialTheme.colorScheme.surfaceContainer, content: @Composable ColumnScope.() -> Unit) =
-    Surface(Modifier.fillMaxWidth(), shape = round, color = color) { Column(Modifier.padding(20.dp), content = content) }
+private fun Card(title: String? = null, marked: Boolean = false, color: Color = MaterialTheme.colorScheme.surfaceContainerLow, content: @Composable ColumnScope.() -> Unit) = Surface(
+    Modifier.fillMaxWidth().then(if (marked) Modifier.corners(MaterialTheme.colorScheme.primary) else Modifier),
+    shape = sharp,
+    color = color,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+) {
+    Column(Modifier.padding(18.dp)) {
+        if (title != null) Label(title)
+        content()
+    }
+}
+
+/** The small heading of a card, with a line to its end. */
+@Composable
+private fun Label(text: String) = Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Box(Modifier.size(6.dp).background(MaterialTheme.colorScheme.primary))
+    Text(text.uppercase(), Modifier.padding(horizontal = 10.dp), fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)))
+}
+
+@Composable
+private fun Main(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) = Button(onClick, modifier, shape = sharp) { Text(text) }
+
+@Composable
+private fun Other(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    OutlinedButton(onClick, modifier, shape = sharp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) { Text(text) }
 
 @Composable
 fun Home(visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit, onAllow: (Array<String>) -> Unit) {
-    val all = Link.computers
-    val (paired, near) = all.partition { it.paired }
+    val paired = Link.computers.filter { it.paired }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 600.dp).verticalScroll(rememberScrollState()).safeDrawingPadding().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), tint = MaterialTheme.colorScheme.onPrimary)
-                Text("Toren Connect", Modifier.padding(start = 14.dp), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                Icon(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
+                Text("Toren Connect", Modifier.padding(start = 8.dp), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             }
-            Link.problem?.let { Card(MaterialTheme.colorScheme.errorContainer) { Text("The connection could not start: $it") } }
-            if (Ring.ringing) Card(MaterialTheme.colorScheme.errorContainer) {
+            Link.problem?.let { Card(color = MaterialTheme.colorScheme.errorContainer) { Text("The connection could not start: $it") } }
+            if (Ring.ringing) Card(color = MaterialTheme.colorScheme.errorContainer) {
                 val context = LocalContext.current
                 Text("Your computer is looking for this phone", style = MaterialTheme.typography.titleLarge)
-                Button({ Ring.stop(context) }, Modifier.padding(top = 12.dp)) { Text("Found it") }
+                Main("Found it", Modifier.padding(top = 12.dp)) { Ring.stop(context) }
             }
-            for (c in near) if (c.pairing == "asks") Asks(c)
             if (paired.isEmpty()) Welcome()
             for (c in paired) One(c, visits, onFiles, onSlides, onAllow)
-            val others = near.filter { it.pairing != "asks" }
-            if (others.isNotEmpty()) Near(others)
             Spacer(Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun Welcome() = Card {
-    Text("Connect your computer", style = MaterialTheme.typography.titleLarge)
-    Spacer(Modifier.height(12.dp))
+private fun Welcome() = Card(marked = true) {
+    val context = LocalContext.current
+    Text("Connect your computer", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     listOf("On the computer, open Settings and then Phone.", "Turn on “Connect to phones”, then click “Show code”.", "Point this phone's camera at the code and open the link.").forEachIndexed { i, t ->
-        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-                Text("${i + 1}", color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
-            }
-            Text(t, Modifier.padding(start = 14.dp))
+        Row(Modifier.padding(vertical = 9.dp)) {
+            Text("0${i + 1}", Modifier.padding(top = 2.dp), fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(t, Modifier.padding(start = 16.dp))
         }
     }
-    Text("Without Settings, run “toren-connect qr” in a terminal.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun Asks(c: Computer) = Card(MaterialTheme.colorScheme.primaryContainer) {
-    Text("${c.name} wants to pair", style = MaterialTheme.typography.titleLarge)
-    Text("Pair only if the computer shows the same code.", Modifier.padding(vertical = 6.dp))
-    Text(c.code.orEmpty(), style = MaterialTheme.typography.headlineMedium, fontFamily = FontFamily.Monospace)
-    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button({ Link.later("answer", "id" to c.id, "code" to c.code, "yes" to true) }) { Text("Pair") }
-        TextButton({ Link.later("answer", "id" to c.id, "code" to c.code, "yes" to false) }) { Text("No") }
-    }
-}
-
-@Composable
-private fun Near(list: List<Computer>) = Card {
-    Text("Nearby", style = MaterialTheme.typography.titleMedium)
-    for (c in list) Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Pic(R.drawable.computer)
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val below = if (c.pairing == "waiting") "Say yes on the computer if it shows ${c.code}" else c.note
-            if (below != null) Text(below, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (c.pairing == "waiting") CircularProgressIndicator(Modifier.size(24.dp)) else TextButton({ Link.later("pair", "id" to c.id) }) { Text("Pair") }
-    }
+    Main("Open the camera", Modifier.fillMaxWidth().padding(vertical = 10.dp)) { camera(context) }
+    Text("Without Settings, run “toren-connect qr” in a terminal.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 private fun One(c: Computer, visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit, onAllow: (Array<String>) -> Unit) {
-    Card(if (c.connected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
+    Card(marked = c.connected) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Pic(R.drawable.computer, modifier = Modifier.size(40.dp))
+            Icon(painterResource(R.drawable.computer), null, Modifier.size(40.dp), tint = if (c.connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.padding(start = 16.dp)) {
-                Text(c.name, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(c.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val how = when {
                     c.wifi -> "Connected over Wi-Fi"
                     c.bluetooth -> "Connected over Bluetooth"
                     else -> "Not connected"
                 }
                 val battery = c.battery?.let { " · $it%" + if (c.charging) ", charging" else "" }.orEmpty()
-                Text(how + battery, style = MaterialTheme.typography.bodyMedium)
+                Text(how + battery, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (!c.connected) {
+            var looking by remember { mutableStateOf(false) }
+            Text("Is the computer on, and is “Connect to phones” switched on there? Both need the same Wi-Fi" + if (c.radio != null) ", or Bluetooth." else ".", Modifier.padding(top = 14.dp))
+            Other(if (looking) "Looking…" else "Look again", Modifier.padding(top = 10.dp)) { looking = true }
+            if (looking) LaunchedEffect(Unit) {
+                Link.later("look") {}
+                Radio.hurry()
+                delay(5000)
+                looking = false
             }
         }
         if (c.connected) {
@@ -157,7 +182,7 @@ private fun One(c: Computer, visits: Int, onFiles: (Computer) -> Unit, onSlides:
         }
     }
     val sound = c.sound
-    if (c.connected && c.allows("media") && (sound != null || c.players.isNotEmpty())) Card {
+    if (c.connected && c.allows("media") && (sound != null || c.players.isNotEmpty())) Card("Playing there") {
         c.players.sortedBy { !it.playing }.take(3).forEach { Playing(c, it) }
         if (sound != null) Volume(c, sound)
     }
@@ -165,7 +190,7 @@ private fun One(c: Computer, visits: Int, onFiles: (Computer) -> Unit, onSlides:
 }
 
 @Composable
-private fun Act(label: String, @DrawableRes icon: Int, modifier: Modifier, onClick: () -> Unit) = Surface(onClick, modifier, shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)) {
+private fun Act(label: String, @DrawableRes icon: Int, modifier: Modifier, onClick: () -> Unit) = Surface(onClick, modifier, shape = sharp, color = MaterialTheme.colorScheme.surfaceContainerHigh, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
     Column(Modifier.padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Pic(icon)
         Text(label, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1)
@@ -180,10 +205,11 @@ private fun Playing(c: Computer, p: Player) = Row(Modifier.fillMaxWidth().paddin
         Text(if (p.title.isEmpty()) "Nothing is playing" else p.artist.ifEmpty { p.name }, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     IconButton({ press("Previous") }, enabled = p.previous) { Pic(R.drawable.previous, "Previous") }
-    FilledIconButton({ press("PlayPause") }) { Pic(if (p.playing) R.drawable.pause else R.drawable.play, if (p.playing) "Pause" else "Play") }
+    FilledIconButton({ press("PlayPause") }, shape = sharp) { Pic(if (p.playing) R.drawable.pause else R.drawable.play, if (p.playing) "Pause" else "Play") }
     IconButton({ press("Next") }, enabled = p.next) { Pic(R.drawable.next, "Next") }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Volume(c: Computer, s: Sound) = Row(verticalAlignment = Alignment.CenterVertically) {
     var held by remember { mutableStateOf<Float?>(null) }
@@ -200,12 +226,24 @@ private fun Volume(c: Computer, s: Sound) = Row(verticalAlignment = Alignment.Ce
         onValueChangeFinished = { held = null },
         valueRange = 0f..100f,
         modifier = Modifier.weight(1f),
+        thumb = { Box(Modifier.size(4.dp, 26.dp).background(MaterialTheme.colorScheme.primary)) },
+        track = { state ->
+            val on = MaterialTheme.colorScheme.primary
+            val off = MaterialTheme.colorScheme.outlineVariant
+            Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+                val count = 40
+                for (i in 0..count) {
+                    val x = (size.width - 2.dp.toPx()) * i / count
+                    drawRect(if (i * 100f / count <= state.value) on else off, Offset(x, 0f), Size(2.dp.toPx(), size.height))
+                }
+            }
+        },
     )
-    Text("${(held?.toInt() ?: s.percent)}%", Modifier.widthIn(min = 48.dp), textAlign = TextAlign.End)
+    Text("${(held?.toInt() ?: s.percent)}%", Modifier.widthIn(min = 48.dp), textAlign = TextAlign.End, fontFamily = FontFamily.Monospace)
 }
 
 @Composable
-private fun Switches(c: Computer, visits: Int, onAllow: (Array<String>) -> Unit) = Card {
+private fun Switches(c: Computer, visits: Int, onAllow: (Array<String>) -> Unit) = Card("Shared with this computer") {
     val context = LocalContext.current
     val notes = remember(visits) { Notes.allowed(context) }
     val calls = remember(visits) { Calls.allowed(context) }
@@ -246,15 +284,25 @@ private fun Toggle(c: Computer, key: String, title: String, text: String) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(on, onCheckedChange = null)
+        Tick(on)
     }
+}
+
+/** A square switch. The row around it is what is pressed. */
+@Composable
+private fun Tick(on: Boolean) {
+    val c = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(46.dp, 26.dp).background(if (on) c.primary else c.surfaceContainerHighest, sharp).border(1.dp, if (on) c.primary else c.outline, sharp).padding(5.dp),
+        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+    ) { Box(Modifier.size(16.dp).background(if (on) c.onPrimary else c.outline)) }
 }
 
 /** Android grants some things only on its own pages, and hides them for apps that are not from a store. */
 @Composable
 private fun Permit(label: String, onClick: () -> Unit, text: String? = null, restricted: Boolean = false) = Column(Modifier.padding(bottom = 6.dp)) {
     val context = LocalContext.current
-    Button(onClick) { Text(label) }
+    Main(label, onClick = onClick)
     if (text != null) Text(text, style = MaterialTheme.typography.bodySmall)
     if (restricted && Build.VERSION.SDK_INT >= 33) {
         Text(
@@ -281,7 +329,7 @@ fun ScanDialog(s: Scan, onYes: () -> Unit, onNo: () -> Unit) = AlertDialog(
             else -> Text("Only connect to a computer you know. It can see your notifications and send you files.")
         }
     },
-    confirmButton = { if (!s.busy) Button(onYes) { Text(if (s.error == null) "Connect" else "Try again") } },
+    confirmButton = { if (!s.busy) Main(if (s.error == null) "Connect" else "Try again", onClick = onYes) },
     dismissButton = { TextButton(onNo) { Text("Cancel") } },
 )
 
@@ -294,13 +342,13 @@ fun Slides(c: Computer, onBack: () -> Unit, onTurn: (Boolean) -> Unit) = Column(
             Text(if (c.connected) "The volume keys work too" else "Not connected", style = MaterialTheme.typography.bodySmall)
         }
     }
-    Surface({ onTurn(true) }, Modifier.fillMaxWidth().weight(3f), shape = round, color = MaterialTheme.colorScheme.primaryContainer, enabled = c.connected) {
+    Surface({ onTurn(true) }, Modifier.fillMaxWidth().weight(3f).alpha(if (c.connected) 1f else 0.4f).corners(MaterialTheme.colorScheme.primary), shape = sharp, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.primary, enabled = c.connected) {
         Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Pic(R.drawable.forward, modifier = Modifier.size(96.dp))
             Text("Next", style = MaterialTheme.typography.headlineMedium)
         }
     }
-    Surface({ onTurn(false) }, Modifier.fillMaxWidth().weight(1f), shape = round, color = MaterialTheme.colorScheme.surfaceContainer, enabled = c.connected) {
+    Surface({ onTurn(false) }, Modifier.fillMaxWidth().weight(1f).alpha(if (c.connected) 1f else 0.4f), shape = sharp, color = MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)), enabled = c.connected) {
         Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Pic(R.drawable.back, modifier = Modifier.size(40.dp))
             Text("Previous", style = MaterialTheme.typography.titleMedium)
