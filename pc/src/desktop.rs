@@ -289,16 +289,26 @@ async fn slide(key: Option<i64>) -> Result<()> {
         Some(9) => "Next",
         _ => bail!("the phone sent a key that is not allowed"),
     };
+    // Hyprland with a Lua config takes only the first form, an older one only the second.
+    let new = hyprctl(&[&format!(r#"hl.dsp.send_shortcut({{ mods = "", key = "{key}", window = "activewindow" }})"#)]).await?;
+    if new == "ok" {
+        return Ok(());
+    }
+    if hyprctl(&["sendshortcut", &format!(", {key}, activewindow")]).await? == "ok" {
+        return Ok(());
+    }
+    bail!("the key was not pressed: {new}")
+}
+
+/// Asks Hyprland to do something, and gives its answer: "ok" when it did.
+async fn hyprctl(what: &[&str]) -> Result<String> {
     let mut c = Command::new("hyprctl");
-    c.args(["dispatch", "sendshortcut", &format!(", {key}, activewindow")]);
     if std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_none() {
         c.args(["--instance", "0"]);
     }
+    c.arg("dispatch").args(what);
     let out = timeout(Duration::from_secs(3), c.stdin(Stdio::null()).kill_on_drop(true).output()).await.context("hyprctl hangs")?.context("the slideshow remote needs Hyprland")?;
-    if !out.status.success() || !out.stdout.starts_with(b"ok") {
-        bail!("the key was not pressed: {}", String::from_utf8_lossy(&out.stdout).trim());
-    }
-    Ok(())
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 /// Only web pages: a phone may not start anything else here.
@@ -377,6 +387,15 @@ pub fn changed_text() -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Presses a real key, so it only runs when asked for, on a Hyprland desktop.
+    #[tokio::test]
+    #[ignore]
+    async fn the_slideshow_keys_are_pressed() {
+        slide(Some(9)).await.unwrap();
+        slide(Some(8)).await.unwrap();
+        assert!(slide(Some(1)).await.is_err());
+    }
 
     #[test]
     fn text_from_a_phone_is_only_text() {
