@@ -20,11 +20,14 @@ object Ring {
     private val main = Handler(Looper.getMainLooper())
     private var silence: (() -> Unit)? = null
     private var volume = 0
+
+    /** Only the one that started it can stop it: every screen gets another from Android. */
+    private var shaking: Vibrator? = null
     var ringing by mutableStateOf(false)
         private set
 
     fun toggle(c: Context) {
-        main.post { if (ringing) stop(c) else start(c) }
+        main.post { if (ringing) stop(c) else start(c.applicationContext) }
     }
 
     private fun start(c: Context) {
@@ -34,7 +37,8 @@ object Ring {
         ringing = true
         Alerts.ring(c)
         silence = sound(c, RingtoneManager.TYPE_ALARM) ?: sound(c, RingtoneManager.TYPE_RINGTONE) ?: tone()
-        c.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0))
+        shaking = c.getSystemService(Vibrator::class.java)
+        shaking?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0))
         main.postAtTime({ stop(c) }, this, android.os.SystemClock.uptimeMillis() + 60_000)
     }
 
@@ -71,7 +75,8 @@ object Ring {
         main.removeCallbacksAndMessages(this)
         silence?.invoke()
         silence = null
-        c.getSystemService(Vibrator::class.java)?.cancel()
+        shaking?.cancel()
+        shaking = null
         c.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_ALARM, volume, 0)
         Alerts.ringDone(c)
     }

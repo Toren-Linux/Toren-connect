@@ -148,7 +148,13 @@ sleep 1
 adb shell dumpsys notification --noredact > notes.txt
 grep -q 'looking for this phone' notes.txt || fail "it does not ring"
 shot 6-ring
-pc ring
+shakes() { adb shell dumpsys vibrator_manager | tr -d '\r' | grep -iE -A2 'current ?vibration' | head -8; }
+echo "while it rings:"; shakes
+tap 'Found it' # from the screen, not the way it was started
+sleep 1
+echo "after it was found:"; shakes
+adb shell dumpsys notification --noredact > notes.txt
+grep -q 'looking for this phone' notes.txt && fail "it still rings"
 adb shell input swipe 500 1600 500 400 300; shot 7-switches
 
 # it finds the computer again by itself after a restart
