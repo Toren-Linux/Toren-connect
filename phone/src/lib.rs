@@ -58,6 +58,8 @@ impl Phone {
             codes: false,
             phone: true,
         })?;
+        // how new this app is; the computer says when it has a newer one
+        let version = cfg["version"].as_u64();
         let (tell, events) = mpsc::channel(256);
         rt.block_on(lan::start(&core))?;
         let mut jobs = core.take_jobs().context("started twice")?;
@@ -75,6 +77,9 @@ impl Phone {
                         let here = c.connected();
                         for id in here.difference(&known) {
                             c.ask_media(id);
+                            if let Some(v) = version {
+                                let _ = c.send(id, packet::APP, json!({ "version": v }));
+                            }
                         }
                         known = here;
                         json!({ "event": "devices", "devices": c.list() })
@@ -108,6 +113,8 @@ impl Phone {
         match text("do") {
             "list" => return Ok(json!({ "devices": core.list() })),
             "look" => self.rt.block_on(lan::announce(core)),
+            // the newer app comes as an event
+            "update" => core.ask_app(id)?,
             "unpair" => core.unpair(id)?,
             "allow" => core.allow(id, text("what"), q["on"] == true)?,
             // look at a code before asking the person
@@ -198,6 +205,8 @@ fn event(j: Job) -> Value {
     match j {
         Job::Say { title, text } => json!({ "event": "say", "title": title, "text": text }),
         Job::File { from, path } => json!({ "event": "file", "from": from, "path": path }),
+        Job::App(Ok(path)) => json!({ "event": "app", "path": path }),
+        Job::App(Err(e)) => json!({ "event": "app", "error": e }),
         Job::Copy(t) => json!({ "event": "copy", "text": t }),
         Job::Open(l) => json!({ "event": "open", "link": l }),
         Job::Message { id, name, kind, body } => json!({ "event": "message", "id": id, "name": name, "type": kind, "body": body }),

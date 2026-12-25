@@ -51,7 +51,7 @@ fn phone() -> (Phone, TempDir) {
 /// The app; or one that a computer made, with what is inside it.
 fn app(computer: Option<&str>) -> (Phone, TempDir) {
     let dir = tempfile::tempdir().unwrap();
-    let cfg = json!({ "data": dir.path().join("data"), "downloads": dir.path().join("in"), "name": "Pocket", "computer": computer });
+    let cfg = json!({ "data": dir.path().join("data"), "downloads": dir.path().join("in"), "name": "Pocket", "computer": computer, "version": 5 });
     (Phone::with(&cfg, Ipv4Addr::LOCALHOST, 0, false).unwrap(), dir)
 }
 
@@ -274,4 +274,51 @@ fn an_app_belongs_to_the_computer_that_made_it() {
     assert_eq!(pc.open(&last_app, &last, true), (json!({}), true));
     pc.core.forget_all().unwrap();
     assert_eq!(pc.core.list().as_array().unwrap().iter().filter(|d| d["paired"] == true).count(), 0, "a connected one too");
+}
+
+/// An app file that is as small as it gets: one empty file, with this name.
+fn base(name: &str) -> Vec<u8> {
+    let n = [name.len() as u8, 0, 0, 0];
+    let about = [&[10u8, 0, 0, 0, 0, 0, 0, 0, 0x21, 0][..], &[0; 12], &n].concat();
+    let files = [&b"PK\x03\x04"[..], &about, name.as_bytes()].concat();
+    let list = [&b"PK\x01\x02"[..], &[10, 0], &about, &[0; 14], name.as_bytes()].concat();
+    let end = [&b"PK\x05\x06"[..], &[0; 4], &[1, 0, 1, 0], &(list.len() as u32).to_le_bytes(), &(files.len() as u32).to_le_bytes(), &[0, 0]].concat();
+    [files, list, end].concat()
+}
+
+/// A paired phone hears of a newer app and gets it from its computer.
+#[test]
+fn the_computer_brings_a_newer_app() {
+    let pc = pc();
+    let link = pc.note();
+    let (phone, _d) = app(Some(&link));
+    assert_eq!(pc.open(&phone, &link, true), (json!({}), true));
+    let (id, me) = (pc.core.me.id.clone(), phone.core.me.id.clone());
+    let is = |n: u64| std::fs::write(pc.core.cfg.data.join("toren-connect.apk"), base(&format!("assets/version-{n}"))).unwrap();
+    // newer than any that is installed on the machine of the test
+    is(4_000_000);
+    pc.rt.block_on(pc.core.offer_apps());
+    let e = event(&phone, "message");
+    assert_eq!((&e["type"], &e["body"]["newest"]), (&json!("toren.app"), &json!(4_000_000)));
+
+    // nothing is taken that the person did not ask for
+    let push = |name: &str| {
+        let p = toren_connect::packet::Packet::new("toren.app", json!({ "version": 9 }));
+        pc.rt.block_on(async { tokio::time::timeout(Duration::from_secs(2), pc.core.send_with(&me, p, name.as_bytes(), name.len() as u64, &tokio::sync::watch::channel(0).0)).await }).ok();
+    };
+    push("not asked for");
+    assert!(std::iter::from_fn(|| phone.next(Duration::from_millis(300))).all(|e| e["event"] != "app"));
+
+    assert_eq!(phone.ask(&json!({ "do": "update", "id": id })), json!({}));
+    let e = event(&phone, "app");
+    let got = std::fs::read(e["path"].as_str().unwrap_or_else(|| panic!("{e}"))).unwrap();
+    assert_eq!(toren_connect::make::version(&got), 4_000_000);
+    // it belongs to the same computer, and lets nobody in
+    assert!(got.windows(id.len()).any(|w| w == id.as_bytes()));
+    assert!(Ticket::read(&pc.core.cfg.data).is_none());
+    assert_eq!(pc.phone()["paired"], true);
+
+    // once: another needs another question
+    push("a second one");
+    assert!(std::iter::from_fn(|| phone.next(Duration::from_millis(300))).all(|e| e["event"] != "app"));
 }

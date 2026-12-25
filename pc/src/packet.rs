@@ -24,6 +24,8 @@ pub const VOLUME_REQUEST: &str = "kdeconnect.systemvolume.request";
 pub const KEY: &str = "kdeconnect.mousepad.request";
 pub const RING: &str = "kdeconnect.findmyphone.request";
 pub const SIGNAL: &str = "kdeconnect.connectivity_report";
+/// Ours: which app the phone has, that there is a newer one, and that one.
+pub const APP: &str = "toren.app";
 pub const PING: &str = "kdeconnect.ping";
 
 /// The longest line taken from a device that is not paired, and from one that is.

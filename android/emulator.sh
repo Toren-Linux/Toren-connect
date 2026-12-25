@@ -1,9 +1,9 @@
 #!/bin/bash
 # The app in an emulator against the real service on this machine.
 # Pictures of the screens end up in shots/.
-#   emulator.sh UNSIGNED.apk TOREN-CONNECT
+#   emulator.sh UNSIGNED.apk NEWER.apk TOREN-CONNECT
 set -euo pipefail
-apk=$1 bin=$2 app=io.github.toren_linux.connect
+apk=$1 newer=$2 bin=$3 app=io.github.toren_linux.connect
 mkdir -p shots
 home=$(mktemp -d) run=$(mktemp -d)
 # a session bus of its own, to see what the service tells the desktop
@@ -75,8 +75,11 @@ s.sendall(sys.stdin.read().encode())
 print(s.makefile().readline())'
 }
 connected() { for _ in $(seq 40); do is '.paired and (.connected | length > 0) and .battery != null' && return; sleep 1; done; fail "not paired"; }
-HOME=$home XDG_RUNTIME_DIR=$run "$bin" daemon > pc.log 2>&1 &
-service=$!
+service() {
+	HOME=$home XDG_RUNTIME_DIR=$run "$bin" daemon >> pc.log 2>&1 &
+	service=$!
+}
+service
 dbus-monitor "interface='org.freedesktop.Notifications'" > desktop.log 2>&1 &
 # the desktop is told something with this text
 told() {
@@ -176,6 +179,33 @@ adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
 tap Connect
 answer true 11-again
 connected
+
+# the computer gets a newer app and brings it to the phone, which stays paired
+version() { adb shell dumpsys package $app | grep -oE 'versionCode=[0-9]+' | head -1; }
+old=$(version)
+cp "$newer" "$home/.local/share/toren-connect/toren-connect.apk"
+kill $service; wait $service || true; service
+adb shell appops set $app REQUEST_INSTALL_PACKAGES allow
+adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
+for _ in $(seq 40); do
+	adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+	adb shell cat /sdcard/ui.xml | grep -qF 'Update ready' && break
+	sleep 1
+done
+shot 12-update
+tap Update # in the app
+for _ in $(seq 20); do grep -q 'sent the new app' pc.log && break; sleep 1; done
+grep -q 'sent the new app' pc.log || fail "the computer did not send the new app"
+sleep 3; shot 13-android-asks
+[ "$(version)" != "$old" ] || tap Update # Android asks
+for _ in $(seq 30); do [ "$(version)" != "$old" ] && break; sleep 1; done
+[ "$(version)" != "$old" ] || fail "the new app was not installed"
+echo "$old, now $(version)"
+sleep 3
+adb shell am start -W -n $app/io.github.toren_linux.connect.MainActivity
+connected
+shot 14-updated
+[ "$(pc list --json | jq '[.[] | select(.pairing)] | length')" = 0 ] || fail "it had to pair again"
 adb shell cmd uimode night yes
 # what it says when the computer is gone
 kill $service; for _ in $(seq 40); do

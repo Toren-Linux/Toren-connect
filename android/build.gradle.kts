@@ -10,6 +10,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
 }
 
+// Raise it whenever phones should get a new app: computers offer it to them.
+// The test makes a second, newer one with -Pnewer.
+val appVersion = 5 + if (hasProperty("newer")) 1 else 0
+
+// an empty file whose name tells the computer how new the app is
+val about = layout.buildDirectory.dir("about").get().asFile
+about.deleteRecursively()
+about.mkdirs()
+File(about, "version-$appVersion").createNewFile()
+
 android {
     namespace = "io.github.toren_linux.connect"
     compileSdk = 37
@@ -17,10 +27,11 @@ android {
         applicationId = "io.github.toren_linux.connect"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = appVersion
+        versionName = "0.5.0"
     }
     buildFeatures.compose = true
+    sourceSets["main"].assets.directories += about.path
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

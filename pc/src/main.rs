@@ -101,6 +101,13 @@ async fn daemon() -> Result<()> {
     if core.cfg.bluetooth {
         tokio::spawn(bluetooth::run(core.clone()));
     }
+    let c = core.clone();
+    tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(Duration::from_secs(600)).await;
+            c.offer_apps().await;
+        }
+    });
     eprintln!("ready as {}", core.me.name);
     serving.await?
 }

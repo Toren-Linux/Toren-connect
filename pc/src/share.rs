@@ -29,8 +29,10 @@ const FILE: &str = "toren-connect.apk";
 /// The app as it came with Toren, for nobody in particular yet, or one that was
 /// put beside our own data.
 pub fn find(data: &Path) -> Result<PathBuf> {
-    let places = [Path::new("/usr/share/toren-connect").join(FILE), data.join(FILE)];
-    places.into_iter().find(|p| p.is_file()).context("the phone app is not on this computer")
+    // the newer one; the system's if they are the same
+    let places = [data.join(FILE), Path::new("/usr/share/toren-connect").join(FILE)];
+    let version = |p: &PathBuf| std::fs::read(p).map_or(0, |a| crate::make::version(&a));
+    places.into_iter().filter(|p| p.is_file()).max_by_key(version).context("the phone app is not on this computer")
 }
 
 /// The address phones reach this computer at: the one it uses itself.

@@ -36,6 +36,7 @@ A phone can never type, click or run commands on the computer. The slideshow rem
 - Every computer makes its own Android app (`toren-connect app`), signed with a key that only it has. Inside is the fingerprint of the computer's key and a secret that lets in one phone, once, within an hour. The app talks to no other computer.
 - When that phone knocks, both screens show a code and the person at the computer says yes. So a copied app is of no use.
 - Remove the phone on the computer and its app is worth nothing. Connecting again takes a new app. `toren-connect forget` does that for every phone; Toren Linux runs it when “Connect to phones” is switched off.
+- A newer app comes from the computer too, over the encrypted connection. The phone says “Update ready”, takes only what the person asked for, and Android takes only what is signed with that computer's key. The phone stays paired.
 - An iPhone app cannot be made like that. It scans a code on the computer instead, which works once, for 10 minutes.
 - The app goes to the phone over your own network, for as long as its code is on the screen. That one download is not encrypted, so somebody on the same network could swap it: use a network you trust.
 - Devices that are not paired are turned away, except for a few minutes while you are adding one on the computer.

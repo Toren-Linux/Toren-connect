@@ -117,19 +117,30 @@ fn open(apk: &[u8]) -> Result<Zip<'_>> {
     Ok(Zip { files, list: &apk[at..end], count })
 }
 
-fn has(list: &[u8], name: &str) -> Result<bool> {
-    let mut at = 0;
+/// The app says how new it is in the name of an empty file.
+const VERSION: &str = "assets/version-";
+
+fn names(list: &[u8]) -> Result<Vec<&[u8]>> {
+    let (mut at, mut names) = (0, vec![]);
     while at < list.len() {
         if !list[at..].starts_with(ENTRY) {
             bail!("the app file is damaged");
         }
         let n = u16_at(list, at + 28)?;
-        if list.get(at + 46..at + 46 + n).context("the app file is damaged")? == name.as_bytes() {
-            return Ok(true);
-        }
+        names.push(list.get(at + 46..at + 46 + n).context("the app file is damaged")?);
         at += 46 + n + u16_at(list, at + 30)? + u16_at(list, at + 32)?;
     }
-    Ok(false)
+    Ok(names)
+}
+
+fn has(list: &[u8], name: &str) -> Result<bool> {
+    Ok(names(list)?.contains(&name.as_bytes()))
+}
+
+/// Higher is newer. 0 when it does not say.
+pub fn version(apk: &[u8]) -> u64 {
+    let read = |n: &[u8]| std::str::from_utf8(n).ok()?.strip_prefix(VERSION)?.parse().ok();
+    open(apk).and_then(|z| names(z.list)).ok().and_then(|n| n.into_iter().find_map(read)).unwrap_or(0)
 }
 
 fn crc(data: &[u8]) -> u32 {
@@ -205,6 +216,13 @@ pub fn app(data: &Path, base: &Path, name: &str, addresses: &[std::net::Ipv4Addr
     make(&std::fs::read(base).with_context(|| format!("cannot read {}", base.display()))?, link.as_bytes(), &Signer::load(data)?)
 }
 
+/// A newer app for a phone that is paired already. The secret in it was never
+/// good for anything, so it is no way in for anybody who gets hold of it.
+pub fn update(data: &Path, base: &[u8], me: &Me, addresses: &[std::net::Ipv4Addr], radio: Option<&str>) -> Result<Vec<u8>> {
+    let link = crate::invite::link(me, addresses, radio, &random::<16>()) + "&t=app";
+    make(base, link.as_bytes(), &Signer::load(data)?)
+}
+
 /// How long the person may take to answer after opening a new app.
 pub const ANSWER: Duration = Duration::from_secs(120);
 
@@ -214,10 +232,14 @@ mod tests {
 
     /// A zip with one stored file, as small as it gets.
     fn base() -> Vec<u8> {
-        let (name, data) = (b"a.txt", b"hello");
+        zip(b"a.txt")
+    }
+
+    fn zip(name: &[u8]) -> Vec<u8> {
+        let data = b"hello";
         let mut about = vec![10, 0, 0, 0, 0, 0, 0, 0, 0x21, 0];
         about.extend(crc(data).to_le_bytes());
-        about.extend([5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0]);
+        about.extend([5, 0, 0, 0, 5, 0, 0, 0, name.len() as u8, 0, 0, 0]);
         let files = [&b"PK\x03\x04"[..], &about, name, data].concat();
         let list = [ENTRY, &[10, 0], &about, &[0; 14], name].concat();
         let end = [END, &[0; 4], &[1, 0, 1, 0], &(list.len() as u32).to_le_bytes(), &(files.len() as u32).to_le_bytes(), &[0, 0]].concat();
@@ -238,6 +260,17 @@ mod tests {
         for bad in [&b""[..], b"PK", &base()[1..], &[&base()[..], b"x"].concat()] {
             assert!(make(bad, b"x", &key).is_err());
         }
+    }
+
+    #[test]
+    fn an_app_says_how_new_it_is() {
+        let d = tempfile::tempdir().unwrap();
+        let new = zip(b"assets/version-12");
+        assert_eq!((version(&new), version(&base()), version(b"no app")), (12, 0, 0));
+        assert_eq!(version(&zip(b"assets/version-12x")), 0);
+        let me = Me::load(d.path(), "Desk").unwrap();
+        assert_eq!(version(&update(d.path(), &new, &me, &[], None).unwrap()), 12);
+        assert!(Ticket::read(d.path()).is_none(), "an update lets nobody in");
     }
 
     #[test]

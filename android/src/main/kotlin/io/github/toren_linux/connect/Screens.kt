@@ -125,10 +125,20 @@ fun Home(visits: Int, onFiles: (Computer) -> Unit, onSlides: (Computer) -> Unit,
                 Main("Found it", Modifier.padding(top = 12.dp)) { Ring.stop(context) }
             }
             if (paired.isEmpty()) if (Link.own != null) Mine(onConnect) else Welcome()
+            if (paired.any { it.id == Update.from }) Newer()
             for (c in paired) One(c, visits, onFiles, onSlides, onAllow)
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/** The computer has a newer version of this app. */
+@Composable
+private fun Newer() = Card(marked = true) {
+    val context = LocalContext.current
+    Text("Update ready", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Text("Your computer has a newer version of this app. You stay connected to it.")
+    Main(if (Update.busy) "Getting it…" else "Update", Modifier.fillMaxWidth().padding(top = 10.dp)) { Update.get(context) }
 }
 
 /** An app that a computer made for itself. */

@@ -55,6 +55,7 @@ object Kind {
     const val VOLUME_REQUEST = "kdeconnect.systemvolume.request"
     const val KEY = "kdeconnect.mousepad.request"
     const val RING = "kdeconnect.findmyphone.request"
+    const val APP = "toren.app"
     const val SIGNAL = "kdeconnect.connectivity_report"
 }
 
@@ -89,7 +90,7 @@ object Link {
         }
         app = context.applicationContext
         own = runCatching { app.assets.open("computer").bufferedReader().use { it.readText() } }.getOrNull()
-        val config = json("data" to File(app.filesDir, "link").path, "downloads" to inbox().path, "name" to name(), "computer" to own)
+        val config = json("data" to File(app.filesDir, "link").path, "downloads" to inbox().path, "name" to name(), "computer" to own, "version" to Update.version(app))
         val error = JSONObject(Engine.start(config.toString())).optString("error")
         if (error.isNotEmpty()) {
             problem = error
@@ -157,6 +158,7 @@ object Link {
             "devices" -> update(e.optJSONArray("devices"))
             "say" -> Alerts.say(app, e.getString("title"), e.getString("text"))
             "file" -> Files.arrived(app, e.getString("from"), File(e.getString("path")))
+            "app" -> if (e.has("path")) Update.arrived(app, File(e.getString("path"))) else Update.ended("The new app did not arrive")
             "copy" -> Clip.set(app, e.getString("text"))
             "open" -> Alerts.link(app, e.getString("link"))
             "progress" -> Alerts.progress(app, name, e.getLong("sent"), e.getLong("size"))
@@ -166,6 +168,7 @@ object Link {
 
     private fun message(id: String, kind: String, body: JSONObject) {
         when (kind) {
+            Kind.APP -> if (body.has("newest")) Update.offered(app, id, body.getLong("newest")) else if (body.has("problem")) Update.ended(body.getString("problem"))
             Kind.RING -> Ring.toggle(app)
             Kind.NOTE_REQUEST, Kind.NOTE_ACTION, Kind.NOTE_REPLY -> Notes.running?.asked(kind, body)
             Kind.MEDIA_REQUEST -> Music.asked(id, body)

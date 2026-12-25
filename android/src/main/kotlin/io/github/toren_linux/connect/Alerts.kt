@@ -14,6 +14,7 @@ object Alerts {
     const val SERVICE = 1
     private const val PROGRESS = 3
     private const val RING = 4
+    private const val NEWER = 5
     private var next = 100
 
     private fun manager(c: Context) = c.getSystemService(NotificationManager::class.java)
@@ -45,6 +46,8 @@ object Alerts {
 
     fun say(c: Context, title: String, text: String) = manager(c).notify(next++, build(c, "news", title, text).build())
 
+    fun newer(c: Context) = manager(c).notify(NEWER, build(c, "news", "Update ready", "Your computer has a newer version of this app. Tap to get it.").build())
+
     fun link(c: Context, link: String) {
         val open = PendingIntent.getActivity(c, next, Intent(Intent.ACTION_VIEW, Uri.parse(link)), PendingIntent.FLAG_IMMUTABLE)
         manager(c).notify(next++, build(c, "news", "Link from the computer", link).setContentIntent(open).build())
@@ -74,6 +77,7 @@ class Buttons : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             "found" -> Ring.stop(context)
+            "install" -> Update.answered(context, intent)
         }
     }
 }

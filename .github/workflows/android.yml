@@ -52,7 +52,7 @@ jobs:
       - run: cp build/outputs/apk/debug/*.apk ../toren-connect-test.apk && cp build/outputs/apk/release/*-unsigned.apk ../toren-connect.apk && ls -la ../*.apk
         working-directory: android
       # the emulator has another kind of processor
-      - run: rm -r src/main/jniLibs && ./engine.sh x86_64 && ./gradlew --console=plain assembleRelease && cp build/outputs/apk/release/*-unsigned.apk ../emulator.apk
+      - run: rm -r src/main/jniLibs && ./engine.sh x86_64 && ./gradlew --console=plain assembleRelease && cp build/outputs/apk/release/*-unsigned.apk ../emulator.apk && ./gradlew --console=plain assembleRelease -Pnewer && cp build/outputs/apk/release/*-unsigned.apk ../newer.apk
         working-directory: android
       - uses: actions/upload-artifact@v4
         with:
@@ -68,7 +68,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: emulator-apk
-          path: emulator.apk
+          path: |
+            emulator.apk
+            newer.apk
           retention-days: 2
 
   emulator:
@@ -95,7 +97,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: timeout -k 10 720 android/emulator.sh emulator.apk pc/target/debug/toren-connect
+          script: timeout -k 10 900 android/emulator.sh emulator.apk newer.apk pc/target/debug/toren-connect
       - uses: actions/upload-artifact@v4
         if: always()
         with:

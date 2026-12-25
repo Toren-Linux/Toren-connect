@@ -136,7 +136,7 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
                 notify(bus, 0, "Toren Connect", "call-stop", &format!("Missed call on {name}"), &escape(&who), &[], 1, -1).await?;
             }
         }
-        Job::Copy(_) | Job::Open(_) | Job::Message { .. } => {}
+        Job::App(_) | Job::Copy(_) | Job::Open(_) | Job::Message { .. } => {}
     }
     Ok(())
 }

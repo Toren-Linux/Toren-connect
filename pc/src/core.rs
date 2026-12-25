@@ -29,6 +29,10 @@ const DOOR: Duration = Duration::from_secs(300);
 /// How long the person may take to compare the codes after a device said yes.
 const COMPARE: u64 = 60;
 
+/// What a newer app is called on its way to the phone, and how big it may be.
+const APP_FILE: &str = "toren-connect.apk";
+const MAX_APP: i64 = 100 << 20;
+
 /// How a device is connected.
 #[derive(Clone)]
 pub enum Route {
@@ -87,6 +91,8 @@ struct Device {
     media: BTreeMap<String, Value>,
     volume: Vec<Value>,
     note: Option<String>,
+    /// How new the app on it is, if it is ours and said so.
+    app: Option<u64>,
     /// When it last asked to pair, and got no answer.
     asked: Option<Instant>,
 }
@@ -141,6 +147,10 @@ pub struct Core {
     state: Mutex<State>,
     changed: watch::Sender<u64>,
     receiving: Arc<Semaphore>,
+    /// One newer app is made at a time.
+    making: Semaphore,
+    /// On a phone: until when the newer app it asked for may come.
+    awaits_app: Mutex<Option<Instant>>,
     jobs: mpsc::Sender<Job>,
     todo: Mutex<Option<mpsc::Receiver<Job>>>,
     clip: Mutex<Clip>,
@@ -168,6 +178,8 @@ impl Core {
             state: Mutex::new(State { store, here: HashMap::new(), next: 0, invite: None, door: None, wanted: None, refused: None }),
             changed: watch::channel(0).0,
             receiving: Arc::new(Semaphore::new(16)),
+            making: Semaphore::new(1),
+            awaits_app: Mutex::default(),
             jobs,
             todo: Mutex::new(Some(todo)),
             clip: Mutex::default(),
@@ -316,7 +328,7 @@ impl Core {
                     s.store.save()?;
                 }
             }
-            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, warned: false, signal: vec![], media: BTreeMap::new(), volume: vec![], note: None, asked: None });
+            let d = s.here.entry(id.clone()).or_insert_with(|| Device { peer: peer.clone(), cert: cert.clone(), links: vec![], pairing: None, battery: None, warned: false, signal: vec![], media: BTreeMap::new(), volume: vec![], note: None, app: None, asked: None });
             d.peer = peer.clone();
             // a new connection of the same kind takes the place of the old one
             d.links.retain(|l| {
@@ -479,6 +491,29 @@ impl Core {
                     self.copy_here(text);
                 }
             }
+            packet::APP if !self.me.phone => {
+                let (id, core) = (peer.id.clone(), self.clone());
+                if let (Some(d), Some(v)) = (s.here.get_mut(&id), p.number("version").and_then(|v| u64::try_from(v).ok())) {
+                    d.app = Some(v);
+                    tokio::spawn(async move { core.offer_app(&id).await });
+                } else if p.flag("get") {
+                    tokio::spawn(async move {
+                        if let Err(e) = core.give_app(&id).await {
+                            eprintln!("the new app was not sent: {e:#}");
+                            let _ = core.send(&id, packet::APP, json!({ "problem": "The computer could not send the app" }));
+                        }
+                    });
+                }
+            }
+            packet::APP if !p.transfer.is_empty() => {
+                drop(s);
+                // only the one that the person just asked for
+                if self.awaits_app.lock().unwrap_or_else(|e| e.into_inner()).take().is_none_or(|t| t < Instant::now()) {
+                    return self.discard(route, &p);
+                }
+                let (core, cert, route) = (self.clone(), cert.to_vec(), route.clone());
+                tokio::spawn(async move { core.job(Job::App(core.take_app(&cert, &route, &p).await.map_err(|e| format!("{e:#}")))) });
+            }
             packet::PING => {
                 drop(s);
                 self.say(&format!("Ping from {}", peer.name), &plain(p.text("message").unwrap_or("The connection works."), 200));
@@ -527,6 +562,61 @@ impl Core {
                 }
             }
         }
+    }
+
+    /// The app that phones get from here, and how new it is.
+    async fn newest_app(&self) -> Result<(Vec<u8>, u64)> {
+        let data = self.cfg.data.clone();
+        tokio::task::spawn_blocking(move || {
+            let app = std::fs::read(crate::share::find(&data)?)?;
+            let version = make::version(&app);
+            Ok((app, version))
+        })
+        .await?
+    }
+
+    /// Tell a phone when there is a newer app than it has.
+    async fn offer_app(&self, id: &str) {
+        let has = self.state().here.get(id).and_then(|d| d.app);
+        if let (Some(has), Ok((_, newest))) = (has, self.newest_app().await)
+            && newest > has
+        {
+            let _ = self.send(id, packet::APP, json!({ "newest": newest }));
+        }
+    }
+
+    /// An update of this computer may bring a new app while phones are here.
+    pub async fn offer_apps(&self) {
+        for id in self.connected() {
+            self.offer_app(&id).await;
+        }
+    }
+
+    async fn give_app(&self, id: &str) -> Result<()> {
+        let _one = self.making.try_acquire().context("another one is being made")?;
+        let has = self.state().here.get(id).and_then(|d| d.app).context("the phone did not say which app it has")?;
+        let (base, newest) = self.newest_app().await?;
+        if newest <= has {
+            bail!("the phone has the newest app");
+        }
+        let (data, me, radio) = (self.cfg.data.clone(), self.me.clone(), self.radio());
+        let app = tokio::task::spawn_blocking(move || make::update(&data, &base, &me, &invite::addresses(), radio.as_deref())).await??;
+        let size = app.len() as u64;
+        self.send_with(id, Packet::new(packet::APP, json!({ "version": newest })), &app[..], size, &watch::channel(0).0).await?;
+        eprintln!("sent the new app, version {newest}");
+        Ok(())
+    }
+
+    /// On a phone: ask the computer for its newer app.
+    pub fn ask_app(&self, id: &str) -> Result<()> {
+        let _ = std::fs::remove_file(self.cfg.downloads.join(APP_FILE));
+        *self.awaits_app.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + Duration::from_secs(60));
+        self.send(id, packet::APP, json!({ "get": true }))
+    }
+
+    async fn take_app(&self, cert: &[u8], route: &Route, p: &Packet) -> Result<std::path::PathBuf> {
+        let size = p.payload_size.filter(|s| (1..=MAX_APP).contains(s)).context("this is not an app")?;
+        files::receive(&mut self.payload(cert, route, p).await?, size, &self.cfg.downloads, APP_FILE).await
     }
 
     async fn receive(&self, cert: &[u8], route: &Route, p: &Packet) -> Result<std::path::PathBuf> {

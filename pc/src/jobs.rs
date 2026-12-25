@@ -12,6 +12,8 @@ pub enum Job {
     Say { title: String, text: String },
     /// A file arrived.
     File { from: String, path: PathBuf },
+    /// On a phone: the newer app it asked for, or why there is none.
+    App(Result<PathBuf, String>),
     /// A notification of the phone.
     Phone(Box<Note>),
     /// The phone took a notification back.
