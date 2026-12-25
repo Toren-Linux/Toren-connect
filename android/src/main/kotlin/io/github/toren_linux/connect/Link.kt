@@ -56,6 +56,7 @@ object Kind {
     const val KEY = "kdeconnect.mousepad.request"
     const val RING = "kdeconnect.findmyphone.request"
     const val APP = "toren.app"
+    const val FIND = "toren.find"
     const val SIGNAL = "kdeconnect.connectivity_report"
 }
 
@@ -72,6 +73,9 @@ object Link {
 
     /** For the screens. */
     var computers by mutableStateOf<List<Computer>>(emptyList())
+        private set
+    /** The computer that rings because we look for it. */
+    var ringing by mutableStateOf<String?>(null)
         private set
     var problem by mutableStateOf<String?>(null)
         private set
@@ -147,7 +151,11 @@ object Link {
         val now = list.objects().map(::computer).sortedWith(compareBy({ !it.paired }, { !it.connected }, { it.name }))
         val before = latest.filter { it.connected }.map { it.id }
         latest = now
-        main.post { computers = now }
+        main.post {
+            computers = now
+            // it stops by itself, but cannot tell us
+            if (now.none { it.id == ringing && it.connected }) ringing = null
+        }
         for (c in now) if (c.connected && c.id !in before) arrivals.forEach { it(c) }
         changes.forEach { it() }
     }
@@ -169,6 +177,7 @@ object Link {
     private fun message(id: String, kind: String, body: JSONObject) {
         when (kind) {
             Kind.APP -> if (body.has("newest")) Update.offered(app, id, body.getLong("newest")) else if (body.has("problem")) Update.ended(body.getString("problem"))
+            Kind.FIND -> main.post { ringing = if (body.optBoolean("ringing")) id else null }
             Kind.RING -> Ring.toggle(app)
             Kind.NOTE_REQUEST, Kind.NOTE_ACTION, Kind.NOTE_REPLY -> Notes.running?.asked(kind, body)
             Kind.MEDIA_REQUEST -> Music.asked(id, body)

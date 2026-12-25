@@ -198,6 +198,9 @@ private fun One(c: Computer, visits: Int, onFiles: (Computer) -> Unit, onSlides:
                 Act("Clipboard", R.drawable.clipboard, Modifier.weight(1f)) { Clip.send(context, listOf(c)) }
                 Act("Slideshow", R.drawable.slides, Modifier.weight(1f)) { onSlides(c) }
             }
+            val rings = Link.ringing == c.id
+            Other(if (rings) "Stop ringing" else "Find my laptop", Modifier.fillMaxWidth().padding(top = 10.dp)) { Link.send(c.id, Kind.FIND, "ring" to !rings) }
+            if (rings) Text("It rings for up to a minute, also when it is muted.", Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
         }
     }
     val sound = c.sound

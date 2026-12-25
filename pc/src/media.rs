@@ -296,7 +296,7 @@ fn watch_sound() -> Result<(Child, Lines<BufReader<ChildStdout>>)> {
     Ok((child, BufReader::new(out).lines()))
 }
 
-async fn pactl(args: &[&str]) -> Result<Vec<u8>> {
+pub async fn pactl(args: &[&str]) -> Result<Vec<u8>> {
     let mut c = Command::new("pactl");
     c.args(args).env("LC_ALL", "C").stdin(Stdio::null()).kill_on_drop(true);
     let out = timeout(Duration::from_secs(5), c.output()).await.context("the sound server does not answer")??;

@@ -25,6 +25,7 @@ Connects your phone to a Linux desktop. Made for [Toren Linux](https://github.co
 | Calls: who it is, mute, pause the music | yes | no |
 | Shared clipboard | yes | yes |
 | Slideshow remote | yes | yes |
+| Find the computer: it rings, also when muted, while it is awake | yes | no |
 | Find the phone | yes | yes, while the app is open |
 
 A phone can never type, click or run commands on the computer. The slideshow remote can only press Page Down and Page Up, and is off until you turn it on.

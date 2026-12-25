@@ -143,6 +143,13 @@ told 'Missed call on'
 tap Slideshow
 shot 5-slides
 adb shell input keyevent KEYCODE_BACK
+# the other way round: the phone looks for the computer
+tap 'Find my laptop'
+told 'is looking for this computer'
+shot 15-find
+tap 'Stop ringing'
+for _ in $(seq 10); do grep -q 'it stopped ringing' pc.log && break; sleep 1; done
+grep -q 'it stopped ringing' pc.log || fail "the computer still rings"
 pc ring
 sleep 1
 adb shell dumpsys notification --noredact > notes.txt

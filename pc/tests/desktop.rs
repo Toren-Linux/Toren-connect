@@ -99,9 +99,24 @@ fn the_desktop_shows_notifications_and_answers() {
     let mut bus = Bus(Command::new("dbus-daemon").args(["--session", "--nofork", "--print-address"]).stdout(Stdio::piped()).spawn().expect("needs dbus-daemon"));
     let mut address = String::new();
     std::io::BufReader::new(bus.0.stdout.take().unwrap()).read_line(&mut address).unwrap();
+    // pretend sound: a test must not make a noise or touch the volume
+    let bin = tempfile::tempdir().unwrap();
+    let log = bin.path().join("log");
+    let sink = json!([{ "name": "own", "mute": true, "channel_map": "mono", "volume": { "mono": { "value": 7 } }, "active_port": "s", "ports": [{ "name": "s", "type": "Speaker", "availability": "available" }] }]);
+    let pactl = format!("#!/bin/sh\ncase $1 in\nsubscribe) exec sleep 60 ;;\nset-*) echo \"$*\" >> {} ;;\nget-*) echo own ;;\n*) echo '{sink}' ;;\nesac\n", log.display());
+    for (name, does) in [("pactl", pactl), ("paplay", format!("#!/bin/sh\necho play >> {}\nexec cat > /dev/null\n", log.display()))] {
+        std::fs::write(bin.path().join(name), does).unwrap();
+        std::fs::set_permissions(bin.path().join(name), std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    }
     // SAFETY: no other thread runs yet
-    unsafe { std::env::set_var("DBUS_SESSION_BUS_ADDRESS", address.trim()) };
+    unsafe {
+        std::env::set_var("DBUS_SESSION_BUS_ADDRESS", address.trim());
+        std::env::set_var("PATH", format!("{}:{}", bin.path().display(), std::env::var("PATH").unwrap()));
+    }
     tokio::runtime::Runtime::new().unwrap().block_on(talk());
+    // both times: loud, and then as it was
+    let once = "set-sink-volume own 65536\nset-sink-mute own 0\nplay\nset-sink-volume own 7\nset-sink-mute own 1\n";
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), once.repeat(2));
 }
 
 async fn talk() {
@@ -196,6 +211,25 @@ async fn talk() {
     hear_kind(&mut phone, "kdeconnect.telephony.request_mute").await;
     phone.say("kdeconnect.telephony", json!({ "event": "ringing", "isCancel": true })).await;
     assert_eq!(did().await, "play");
+
+    // the phone looks for this computer: it stops from here, and from the phone
+    let rings = async |phone: &mut Phone| hear_kind(phone, "toren.find").await.flag("ringing");
+    for from_here in [true, false] {
+        phone.say("toren.find", json!({ "ring": true })).await;
+        let n = 8 + u32::from(!from_here);
+        let Told::Show { title, buttons, .. } = next().await else { panic!() };
+        assert_eq!((title.as_str(), buttons[1].as_str()), ("Phone is looking for this computer", "Found it"));
+        assert!(rings(&mut phone).await);
+        // until the sound plays
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if from_here {
+            signal("ActionInvoked", (n, "found".into(), 0)).await;
+        } else {
+            phone.say("toren.find", json!({ "ring": false })).await;
+            assert_eq!(next().await, Told::Close(n));
+        }
+        assert!(!rings(&mut phone).await);
+    }
 
     // music on the phone shows in the list, and its buttons go there
     phone.say("kdeconnect.mpris", json!({ "playerList": ["Radio"] })).await;

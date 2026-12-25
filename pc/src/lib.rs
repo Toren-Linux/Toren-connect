@@ -20,6 +20,8 @@ pub mod mux;
 pub mod packet;
 pub mod rfcomm;
 #[cfg(feature = "desktop")]
+pub mod ring;
+#[cfg(feature = "desktop")]
 pub mod share;
 pub mod tls;
 

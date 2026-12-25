@@ -4,7 +4,7 @@
 
 use crate::core::Core;
 use crate::jobs::{Job, Note, plain, web_link};
-use crate::{media, packet};
+use crate::{media, packet, ring};
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -14,7 +14,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{Child, Command};
-use tokio::sync::mpsc;
+use tokio::sync::{Notify, mpsc};
 use tokio::time::timeout;
 use zbus::zvariant::Value;
 
@@ -24,6 +24,8 @@ enum Shown {
     File(PathBuf),
     Phone { id: String, key: String, buttons: Vec<String>, clearable: bool, reply: Option<String> },
     Call(String),
+    /// This computer rings. Taking it off the screen ends that.
+    Ring(Arc<Notify>),
 }
 
 /// The desktop has a field to write an answer in.
@@ -82,6 +84,11 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
         Job::Copy(text) => return copy(&text).await,
         Job::Open(link) => return open(&link),
         Job::Message { kind, body, .. } if kind == packet::KEY => return slide(body.get("specialKey").and_then(|k| k.as_i64())).await,
+        // also without a notification: the sound is what matters
+        Job::Message { id, name, kind, body } if kind == packet::FIND => {
+            find_me(core, bus, on_screen, id, &name, body.get("ring") == Some(&true.into())).await;
+            return Ok(());
+        }
         _ => {}
     }
     let Some(bus) = bus else { return Ok(()) };
@@ -139,6 +146,38 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
         Job::App(_) | Job::Copy(_) | Job::Open(_) | Job::Message { .. } => {}
     }
     Ok(())
+}
+
+/// A phone looks for this computer, or found it.
+async fn find_me(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnScreen, id: String, name: &str, ring: bool) {
+    let rings = lock(on_screen).values().find_map(|w| if let Shown::Ring(s) = w { Some(s.clone()) } else { None });
+    match (rings, ring) {
+        (Some(stop), false) => return stop.notify_one(),
+        (None, true) => {}
+        _ => {
+            let _ = core.send(&id, packet::FIND, serde_json::json!({ "ringing": ring }));
+            return;
+        }
+    }
+    eprintln!("{name} looks for this computer");
+    let title = format!("{name} is looking for this computer");
+    let n = match bus {
+        Some(b) => notify(b, 0, "Toren Connect", "phone", &title, "It rings for up to a minute.", &[("found", "Found it")], 2, 0).await.unwrap_or(0),
+        None => 0,
+    };
+    let stop = Arc::new(Notify::new());
+    keep(on_screen, n, Shown::Ring(stop.clone()));
+    let _ = core.send(&id, packet::FIND, serde_json::json!({ "ringing": true }));
+    let (core, bus, on_screen) = (core.clone(), bus.cloned(), on_screen.clone());
+    tokio::spawn(async move {
+        ring::ring(&stop).await;
+        eprintln!("it stopped ringing");
+        let shown = lock(&on_screen).remove(&n).is_some();
+        if let Some(b) = bus.filter(|_| shown && n != 0) {
+            let _ = b.call_method(Some(NAME), PATH, Some(NAME), "CloseNotification", &(n,)).await;
+        }
+        let _ = core.send(&id, packet::FIND, serde_json::json!({ "ringing": false }));
+    });
 }
 
 fn lock(s: &OnScreen) -> std::sync::MutexGuard<'_, HashMap<u32, Shown>> {
@@ -202,6 +241,9 @@ async fn listen(core: &Arc<Core>, on_screen: &OnScreen) -> Result<zbus::Connecti
                 "NotificationClosed" => {
                     let Ok((n, why)) = m.body().deserialize::<(u32, u32)>() else { continue };
                     let gone = lock(&on_screen).remove(&n);
+                    if let Some(Shown::Ring(stop)) = &gone {
+                        stop.notify_one();
+                    }
                     // 2: the person dismissed it. Running out is not that.
                     if let (Some(Shown::Phone { id, key, clearable: true, .. }), 2) = (gone, why) {
                         core.dismiss(&id, &key);
@@ -235,6 +277,7 @@ fn pressed(core: &Arc<Core>, what: Shown, key: &str) {
         Shown::Call(id) => {
             let _ = core.send(&id, packet::CALL_MUTE, serde_json::json!({}));
         }
+        Shown::Ring(stop) => stop.notify_one(),
         Shown::Pair { .. } => {}
     }
 }
