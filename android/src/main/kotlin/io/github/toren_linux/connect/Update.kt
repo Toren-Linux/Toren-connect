@@ -61,7 +61,7 @@ object Update {
     fun arrived(c: Context, app: File) {
         try {
             val about = c.packageManager.getPackageArchiveInfo(app.path, 0)
-            if (about?.packageName != c.packageName || about.longVersionCode <= version(c)) return ended("The computer sent something else")
+            if (about == null || about.packageName != c.packageName || about.longVersionCode <= version(c)) return ended("The computer sent something else")
             install(c, app)
         } catch (e: Exception) {
             Log.e("update", "cannot install", e)
