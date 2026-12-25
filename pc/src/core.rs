@@ -29,8 +29,7 @@ const DOOR: Duration = Duration::from_secs(300);
 /// How long the person may take to compare the codes after a device said yes.
 const COMPARE: u64 = 60;
 
-/// What a newer app is called on its way to the phone, and how big it may be.
-const APP_FILE: &str = "toren-connect.apk";
+/// How big a newer app may be.
 const MAX_APP: i64 = 100 << 20;
 
 /// How a device is connected.
@@ -568,7 +567,7 @@ impl Core {
     async fn newest_app(&self) -> Result<(Vec<u8>, u64)> {
         let data = self.cfg.data.clone();
         tokio::task::spawn_blocking(move || {
-            let app = std::fs::read(crate::share::find(&data)?)?;
+            let app = std::fs::read(make::find(&data)?)?;
             let version = make::version(&app);
             Ok((app, version))
         })
@@ -609,14 +608,14 @@ impl Core {
 
     /// On a phone: ask the computer for its newer app.
     pub fn ask_app(&self, id: &str) -> Result<()> {
-        let _ = std::fs::remove_file(self.cfg.downloads.join(APP_FILE));
+        let _ = std::fs::remove_file(self.cfg.downloads.join(make::FILE));
         *self.awaits_app.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now() + Duration::from_secs(60));
         self.send(id, packet::APP, json!({ "get": true }))
     }
 
     async fn take_app(&self, cert: &[u8], route: &Route, p: &Packet) -> Result<std::path::PathBuf> {
         let size = p.payload_size.filter(|s| (1..=MAX_APP).contains(s)).context("this is not an app")?;
-        files::receive(&mut self.payload(cert, route, p).await?, size, &self.cfg.downloads, APP_FILE).await
+        files::receive(&mut self.payload(cert, route, p).await?, size, &self.cfg.downloads, make::FILE).await
     }
 
     async fn receive(&self, cert: &[u8], route: &Route, p: &Packet) -> Result<std::path::PathBuf> {

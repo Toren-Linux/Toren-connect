@@ -244,7 +244,7 @@ async fn app(as_json: bool) -> Result<()> {
         Err(_) => invite::addresses(),
     };
     let ticket = make::Ticket::issue(&cfg.data)?;
-    let made = make::app(&cfg.data, &share::find(&cfg.data)?, &cfg.name, &at, radio.as_deref())?;
+    let made = make::app(&cfg.data, &make::find(&cfg.data)?, &cfg.name, &at, radio.as_deref())?;
     // in memory and without a name, so it is gone with us however we end
     let name = cfg.socket.with_file_name(format!("toren-connect-app-{}.apk", std::process::id()));
     identity::write_private(&name, &made)?;

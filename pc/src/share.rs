@@ -9,6 +9,7 @@
 
 use crate::identity::{hex, random};
 use crate::lan::{listen, nearby};
+use crate::make::FILE;
 use anyhow::{Context, Result, bail};
 use std::net::{IpAddr, Ipv4Addr, UdpSocket};
 use std::path::{Path, PathBuf};
@@ -24,16 +25,6 @@ const FIRST_PORT: u16 = 1730;
 /// The longest request that is read. Browsers send about 1 KB.
 const MAX_REQUEST: usize = 16 * 1024;
 const SLOW: Duration = Duration::from_secs(20);
-const FILE: &str = "toren-connect.apk";
-
-/// The app as it came with Toren, for nobody in particular yet, or one that was
-/// put beside our own data.
-pub fn find(data: &Path) -> Result<PathBuf> {
-    // the newer one; the system's if they are the same
-    let places = [data.join(FILE), Path::new("/usr/share/toren-connect").join(FILE)];
-    let version = |p: &PathBuf| std::fs::read(p).map_or(0, |a| crate::make::version(&a));
-    places.into_iter().filter(|p| p.is_file()).max_by_key(version).context("the phone app is not on this computer")
-}
 
 /// The address phones reach this computer at: the one it uses itself.
 pub fn address() -> Result<Ipv4Addr> {
@@ -250,7 +241,7 @@ mod tests {
     async fn only_an_app_is_shared() {
         let d = tempfile::tempdir().unwrap();
         let f = d.path().join(FILE);
-        assert!(find(d.path()).is_err() || Path::new("/usr/share/toren-connect").exists());
+        assert!(crate::make::find(d.path()).is_err() || Path::new("/usr/share/toren-connect").exists());
         std::fs::write(&f, "hello").unwrap();
         assert!(Share::at(f, Ipv4Addr::LOCALHOST).await.is_err());
     }

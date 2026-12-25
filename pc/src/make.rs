@@ -11,9 +11,11 @@ use base64::{Engine, engine::general_purpose::STANDARD as B64};
 use ring::digest::{SHA256, digest};
 use ring::signature::{ECDSA_P256_SHA256_ASN1_SIGNING, EcdsaKeyPair};
 use serde_json::{Value, json};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+/// What the app is called, here and on its way to a phone.
+pub const FILE: &str = "toren-connect.apk";
 /// Where the app finds out whose it is.
 pub const NOTE: &str = "assets/computer";
 /// How long a new app may take to be opened on a phone.
@@ -207,6 +209,15 @@ pub fn make(base: &[u8], note: &[u8], by: &Signer) -> Result<Vec<u8>> {
     out.extend(&list);
     out.extend(end(at));
     Ok(out)
+}
+
+/// The app as it came with Toren, for nobody in particular yet, or one that was
+/// put beside our own data.
+pub fn find(data: &Path) -> Result<PathBuf> {
+    // the newer one; the system's if they are the same
+    let places = [data.join(FILE), Path::new("/usr/share/toren-connect").join(FILE)];
+    let age = |p: &PathBuf| std::fs::read(p).map_or(0, |a| version(&a));
+    places.into_iter().filter(|p| p.is_file()).max_by_key(age).context("the phone app is not on this computer")
 }
 
 /// The app for this computer, with a secret for the next phone.
