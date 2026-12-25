@@ -163,10 +163,12 @@ const PAGE: &str = r#"<!doctype html>
   a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   ol { margin: 22px 0 0; padding: 0 0 0 22px; color: #b5b1c0; }
   li { margin: 8px 0; }
+  .own { border-left: 3px solid #ffb454; padding: 10px 14px; background: #1d1a14; color: #eceaf2; }
 </style>
 <main>
   <h1>Toren Connect</h1>
   <p>Made by your computer, for your computer only. It works on one phone.</p>
+  <p class="own"><strong>Only on your own network.</strong> Use your home Wi-Fi or this phone's hotspot. On public or shared Wi-Fi, stop here: somebody there could swap the app for a fake one.</p>
   <a href="@APP@">Download the app</a>
   <ol>
     <li>If the browser warns about the file, choose Keep.</li>
@@ -209,6 +211,7 @@ mod tests {
 
         let page = String::from_utf8(ask(at, &format!("GET /{secret} HTTP/1.1\r\nHost: x\r\n\r\n")).await).unwrap();
         assert!(page.starts_with("HTTP/1.1 200") && page.contains(&format!("href=\"/{secret}/{FILE}\"")));
+        assert!(page.find("Only on your own network").unwrap() < page.find("Download the app").unwrap(), "the warning comes before the button");
         let got = ask(at, &format!("GET /{secret}/{FILE} HTTP/1.1\r\n\r\n")).await;
         let body = got.windows(4).position(|w| w == b"\r\n\r\n").unwrap() + 4;
         assert!(got[body..] == bytes, "the app arrived changed");

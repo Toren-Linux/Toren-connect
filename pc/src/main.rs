@@ -256,7 +256,7 @@ async fn app(as_json: bool) -> Result<()> {
     if as_json {
         println!("{}", json!({ "link": share.link, "rows": rows }));
     } else {
-        println!("{}\nScan this with the phone's camera, on the same network as this computer.\nOr open {}\nUse a network you trust. Ctrl+C stops it.", invite::draw(&rows), share.link);
+        println!("{}\nScan this with the phone's camera, on the same network as this computer.\nOr open {}\nOnly on your home Wi-Fi or your phone's hotspot, never on public or shared Wi-Fi: somebody there could swap the app for a fake one.\nCtrl+C stops it.", invite::draw(&rows), share.link);
     }
     let told = move || if as_json { println!("{}", json!({ "fetched": true })) } else { println!("A phone has the app.") };
     use tokio::signal::unix::{SignalKind, signal};
