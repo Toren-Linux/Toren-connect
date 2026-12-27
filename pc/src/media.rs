@@ -15,7 +15,7 @@ use tokio::io::{AsyncBufReadExt, BufReader, Lines};
 use tokio::process::{Child, ChildStdout, Command};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 use zbus::{MatchRule, MessageStream};
 
 pub enum Ask {
@@ -238,9 +238,9 @@ fn settled(state: &Value) -> Value {
 async fn watch_players() -> Result<(zbus::Connection, MessageStream)> {
     let bus = zbus::Connection::session().await?;
     // the bus tells of players that come and go; both kinds arrive in one stream
-    let owners = MatchRule::builder().msg_type(zbus::message::Type::Signal).interface("org.freedesktop.DBus")?.member("NameOwnerChanged")?.arg0ns("org.mpris.MediaPlayer2")?.build();
+    let owners = MatchRule::builder().msg_type(zbus::message::Type::Signal).interface("org.freedesktop.DBus").member("NameOwnerChanged").arg0ns("org.mpris.MediaPlayer2").build()?;
     zbus::fdo::DBusProxy::new(&bus).await?.add_match_rule(owners).await?;
-    let props = MatchRule::builder().msg_type(zbus::message::Type::Signal).interface("org.freedesktop.DBus.Properties")?.path(OBJECT)?.build();
+    let props = MatchRule::builder().msg_type(zbus::message::Type::Signal).interface("org.freedesktop.DBus.Properties").path(OBJECT).build()?;
     zbus::fdo::DBusProxy::new(&bus).await?.add_match_rule(props).await?;
     // a connection of its own for listening, so our own calls do not wake us
     let calls = zbus::Connection::session().await?;
@@ -269,14 +269,14 @@ async fn players(bus: &zbus::Connection) -> Result<BTreeMap<String, Player>> {
 }
 
 async fn player(bus: &zbus::Connection, name: &str) -> Result<Value> {
-    let props = zbus::fdo::PropertiesProxy::builder(bus).destination(name)?.path(OBJECT)?.build().await?;
+    let props = zbus::fdo::PropertiesProxy::builder(bus).destination(name).path(OBJECT).build().await?;
     let identity = props.get("org.mpris.MediaPlayer2".try_into()?, "Identity").await.ok().and_then(|v| String::try_from(v).ok());
     let all = props.get_all(PLAYER.try_into()?).await?;
     let flag = |k: &str| all.get(k).and_then(|v| v.downcast_ref::<bool>().ok()).unwrap_or(false);
-    let meta: HashMap<String, OwnedValue> = all.get("Metadata").and_then(|v| v.try_clone().ok()).and_then(|v| v.try_into().ok()).unwrap_or_default();
+    let meta: HashMap<String, OwnedVariant> = all.get("Metadata").and_then(|v| v.try_clone().ok()).and_then(|v| v.try_into().ok()).unwrap_or_default();
     let text = |k: &str| meta.get(k).and_then(|v| v.downcast_ref::<String>().ok()).unwrap_or_default();
     let artist: Vec<String> = meta.get("xesam:artist").and_then(|v| v.try_clone().ok()).and_then(|v| v.try_into().ok()).unwrap_or_default();
-    let micro = |v: Option<&OwnedValue>| v.and_then(|v| v.downcast_ref::<i64>().ok().or_else(|| v.downcast_ref::<u64>().ok().map(|n| n as i64))).unwrap_or(0) / 1000;
+    let micro = |v: Option<&OwnedVariant>| v.and_then(|v| v.downcast_ref::<i64>().ok().or_else(|| v.downcast_ref::<u64>().ok().map(|n| n as i64))).unwrap_or(0) / 1000;
     let volume = all.get("Volume").and_then(|v| v.downcast_ref::<f64>().ok()).unwrap_or(1.0);
     Ok(json!({
         "player": identity.as_deref().and_then(packet::clean_name).unwrap_or_else(|| name[PREFIX.len()..].to_string()),

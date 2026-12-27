@@ -16,7 +16,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{Child, Command};
 use tokio::sync::{Notify, mpsc};
 use tokio::time::timeout;
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 /// What a notification on the screen stands for.
 enum Shown {
@@ -202,7 +202,7 @@ const PATH: &str = "/org/freedesktop/Notifications";
 #[allow(clippy::too_many_arguments)]
 async fn notify(bus: &zbus::Connection, old: u32, app: &str, icon: &str, title: &str, text: &str, buttons: &[(&str, &str)], urgency: u8, wait: i32) -> Result<u32> {
     let actions: Vec<&str> = buttons.iter().flat_map(|(k, l)| [*k, *l]).collect();
-    let mut hints: HashMap<&str, Value> = HashMap::new();
+    let mut hints: HashMap<&str, Variant> = HashMap::new();
     hints.insert("urgency", urgency.into());
     if icon.starts_with('/') {
         hints.insert("image-path", icon.into());

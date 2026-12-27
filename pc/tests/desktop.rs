@@ -11,7 +11,7 @@ use std::time::Duration;
 use tokio::sync::mpsc;
 use toren_connect::desktop;
 use toren_connect::identity::Me;
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 
 #[derive(Debug, PartialEq)]
 enum Told {
@@ -27,7 +27,7 @@ struct Server {
 #[zbus::interface(name = "org.freedesktop.Notifications")]
 impl Server {
     #[allow(clippy::too_many_arguments)]
-    fn notify(&mut self, app: String, old: u32, _icon: String, title: String, text: String, buttons: Vec<String>, _hints: HashMap<String, OwnedValue>, wait: i32) -> u32 {
+    fn notify(&mut self, app: String, old: u32, _icon: String, title: String, text: String, buttons: Vec<String>, _hints: HashMap<String, OwnedVariant>, wait: i32) -> u32 {
         self.told.send(Told::Show { old, app, title, text, buttons, wait }).unwrap();
         if old == 0 {
             self.last += 1;
@@ -70,7 +70,7 @@ impl Player {
         true
     }
     #[zbus(property)]
-    fn metadata(&self) -> HashMap<String, zbus::zvariant::Value<'static>> {
+    fn metadata(&self) -> HashMap<String, zbus::Variant<'static>> {
         [("xesam:title".to_string(), "Song".into()), ("xesam:artist".to_string(), vec!["Ana", "Bo"].into())].into()
     }
 }
@@ -113,7 +113,7 @@ fn the_desktop_shows_notifications_and_answers() {
         std::env::set_var("DBUS_SESSION_BUS_ADDRESS", address.trim());
         std::env::set_var("PATH", format!("{}:{}", bin.path().display(), std::env::var("PATH").unwrap()));
     }
-    tokio::runtime::Runtime::new().unwrap().block_on(talk());
+    tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(talk());
     // both times: loud, and then as it was
     let once = "set-sink-volume own 65536\nset-sink-mute own 0\nplay\nset-sink-volume own 7\nset-sink-mute own 1\n";
     assert_eq!(std::fs::read_to_string(&log).unwrap(), once.repeat(2));
@@ -121,8 +121,8 @@ fn the_desktop_shows_notifications_and_answers() {
 
 async fn talk() {
     let (told, mut hear) = mpsc::unbounded_channel();
-    let server = zbus::connection::Builder::session().unwrap().name("org.freedesktop.Notifications").unwrap();
-    let server = server.serve_at("/org/freedesktop/Notifications", Server { told, last: 0 }).unwrap().build().await.unwrap();
+    let server = zbus::connection::Builder::session().name("org.freedesktop.Notifications");
+    let server = server.serve_at("/org/freedesktop/Notifications", Server { told, last: 0 }).build().await.unwrap();
     let signal = async |name: &str, body: (u32, String, u32)| {
         let path = "/org/freedesktop/Notifications";
         // a person is slower than the answer to Notify
@@ -138,8 +138,8 @@ async fn talk() {
     let mut next = async || tokio::time::timeout(Duration::from_secs(5), hear.recv()).await.expect("nothing shown").unwrap();
 
     let (did, mut done) = mpsc::unbounded_channel();
-    let _player = zbus::connection::Builder::session().unwrap().name("org.mpris.MediaPlayer2.tunes").unwrap();
-    let _player = _player.serve_at("/org/mpris/MediaPlayer2", Player(did, true)).unwrap().serve_at("/org/mpris/MediaPlayer2", Root).unwrap().build().await.unwrap();
+    let _player = zbus::connection::Builder::session().name("org.mpris.MediaPlayer2.tunes");
+    let _player = _player.serve_at("/org/mpris/MediaPlayer2", Player(did, true)).serve_at("/org/mpris/MediaPlayer2", Root).build().await.unwrap();
 
     let pc = pc("pc", vec![]).await;
     tokio::spawn(desktop::run(pc.core.clone(), pc.core.take_jobs().unwrap()));

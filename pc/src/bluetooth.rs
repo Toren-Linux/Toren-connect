@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::net::UnixStream;
 use tokio::time::timeout;
-use zbus::zvariant::{self, ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 const CHANNEL: u16 = 24;
 const OUR_CHANNEL: u16 = 25;
@@ -35,7 +35,7 @@ impl Profile {
 
     async fn request_disconnection(&self, _device: OwnedObjectPath) {}
 
-    async fn new_connection(&self, #[zbus(connection)] bus: &zbus::Connection, device: OwnedObjectPath, fd: zvariant::OwnedFd, _properties: HashMap<String, OwnedValue>) {
+    async fn new_connection(&self, #[zbus(connection)] bus: &zbus::Connection, device: OwnedObjectPath, fd: zbus::OwnedFd, _properties: HashMap<String, OwnedVariant>) {
         let ours = self.calling.lock().is_ok_and(|c| c.as_ref() == Some(&device));
         let (core, bus, own) = (self.core.clone(), bus.clone(), self.own);
         tokio::spawn(async move {
@@ -70,7 +70,7 @@ async fn session(core: &Arc<Core>) -> Result<()> {
     let calling = Arc::new(Mutex::new(None));
     bus.object_server().at(PROFILE, Profile { core: core.clone(), calling: calling.clone(), own: false }).await?;
     bus.object_server().at(OUR_PROFILE, Profile { core: core.clone(), calling: Arc::default(), own: true }).await?;
-    let mut o: HashMap<&str, Value> = HashMap::new();
+    let mut o: HashMap<&str, Variant> = HashMap::new();
     o.insert("Name", "Toren Connect".into());
     // only phones the computer is bonded with, and always encrypted
     o.insert("RequireAuthentication", true.into());
@@ -79,7 +79,7 @@ async fn session(core: &Arc<Core>) -> Result<()> {
     o.insert("Channel", CHANNEL.into());
     o.insert("ServiceRecord", record(SERVICE, CHANNEL).into());
     manager.call_method("RegisterProfile", &(ObjectPath::try_from(PROFILE)?, SERVICE, o)).await.context("cannot offer the connection")?;
-    let mut o: HashMap<&str, Value> = HashMap::new();
+    let mut o: HashMap<&str, Variant> = HashMap::new();
     o.insert("Name", "Toren Connect app".into());
     // the app and the computer prove their keys to each other instead
     o.insert("RequireAuthentication", false.into());
@@ -110,7 +110,7 @@ async fn session(core: &Arc<Core>) -> Result<()> {
 
 /// The phones this computer is bonded with.
 async fn phones(bus: &zbus::Connection) -> Result<Vec<(OwnedObjectPath, String)>> {
-    let m = zbus::fdo::ObjectManagerProxy::builder(bus).destination("org.bluez")?.path("/")?.build().await?;
+    let m = zbus::fdo::ObjectManagerProxy::builder(bus).destination("org.bluez").path("/").build().await?;
     let mut out = Vec::new();
     for (path, interfaces) in m.get_managed_objects().await? {
         let Some(d) = interfaces.iter().find(|(k, _)| k.as_str() == "org.bluez.Device1").map(|(_, v)| v) else { continue };
@@ -141,7 +141,7 @@ async fn connected(core: &Arc<Core>, bus: &zbus::Connection, device: OwnedObject
 
 /// The Bluetooth address of this computer, if it is switched on.
 async fn radio(bus: &zbus::Connection) -> Option<String> {
-    let m = zbus::fdo::ObjectManagerProxy::builder(bus).destination("org.bluez").ok()?.path("/").ok()?.build().await.ok()?;
+    let m = zbus::fdo::ObjectManagerProxy::builder(bus).destination("org.bluez").path("/").build().await.ok()?;
     m.get_managed_objects().await.ok()?.into_values().find_map(|interfaces| {
         let a = interfaces.iter().find(|(k, _)| k.as_str() == "org.bluez.Adapter1")?.1;
         let on = a.get("Powered")?.downcast_ref::<bool>().ok()?;
