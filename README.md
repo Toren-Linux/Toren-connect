@@ -41,6 +41,7 @@ A phone can never type, click or run commands on the computer. The slideshow rem
 - An iPhone app cannot be made like that. It scans a code on the computer instead, which works once, for 10 minutes.
 - The app goes to the phone over your own network, for as long as its code is on the screen. That one download is not encrypted, so somebody on the same network could swap it: use a network you trust.
 - Devices that are not paired are turned away, except for a few minutes while you are adding one on the computer.
+- Incoming files are refused before writing if they would leave less than 1 GiB (or 5% of a smaller disk) free, and stopped and removed if free space drops that low while they arrive.
 - A phone can never type, click or run commands. The only keys are "next page" and "previous page", and they are off until you allow them.
 - KDE's app is turned away, unless the service runs with `TOREN_CONNECT_CODES=1`. It pairs by comparing a short code, which is weaker.
 

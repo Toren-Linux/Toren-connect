@@ -466,7 +466,7 @@ impl Core {
                         }
                         Err(e) => {
                             eprintln!("{name} from {} failed: {e:#}", peer.name);
-                            core.say(&format!("A file from {} did not arrive", peer.name), &name);
+                            core.say(&format!("A file from {} did not arrive", peer.name), &format!("{name}: {}", plain(&e.to_string(), 200)));
                         }
                     }
                     drop(permit);
