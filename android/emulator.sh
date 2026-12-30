@@ -75,8 +75,27 @@ s.sendall(sys.stdin.read().encode())
 print(s.makefile().readline())'
 }
 connected() { for _ in $(seq 40); do is '.paired and (.connected | length > 0) and .battery != null' && return; sleep 1; done; fail "not paired"; }
+# There is no Hyprland here: these two answer as it and the recorder would.
+fake=$(mktemp -d)
+cat > "$fake/hyprctl" << 'EOF'
+#!/bin/bash
+echo "hyprctl $*" >> "$FAKE/calls"
+case "$*" in
+*"output create"*) touch "$FAKE/there" ;;
+*"output remove"*) rm -f "$FAKE/there" ;;
+*eval*) grep -oE '[0-9]+x[0-9]+@' <<< "$*" | head -1 | tr -d @ > "$FAKE/size" ;;
+*monitors*) [ ! -e "$FAKE/there" ] || echo "Monitor toren-screen (ID 1):" ;;
+esac
+EOF
+cat > "$fake/wf-recorder" << 'EOF'
+#!/bin/bash
+echo "wf-recorder $*" >> "$FAKE/calls"
+case "$*" in *vaapi*) exit 1 ;; esac
+exec ffmpeg -v error -y -re -f lavfi -i "testsrc2=size=$(cat "$FAKE/size"):rate=30" -c:v libx264 -pix_fmt yuv420p -preset ultrafast -tune zerolatency -g 3600 -flush_packets 1 -f flv "${@: -1}"
+EOF
+chmod +x "$fake"/*
 service() {
-	HOME=$home XDG_RUNTIME_DIR=$run "$bin" daemon >> pc.log 2>&1 &
+	FAKE=$fake PATH=$fake:$PATH HOME=$home XDG_RUNTIME_DIR=$run "$bin" daemon >> pc.log 2>&1 &
 	service=$!
 }
 service
@@ -143,6 +162,22 @@ told 'Missed call on'
 tap Slideshow
 shot 5-slides
 adb shell input keyevent KEYCODE_BACK
+# the phone as a second screen: first the person at the computer is asked
+tap 'Use as second screen'
+told 'as a second screen?'
+shot 16-screen-asks
+[ ! -e "$fake/there" ] || fail "a screen before anybody allowed it"
+pc allow screen on
+for _ in $(seq 20); do grep -q 'is a screen of' pc.log && break; sleep 1; done
+grep -q 'is a screen of' pc.log || fail "allowing it did not start it"
+sleep 8
+shot 17-screen
+adb shell input keyevent KEYCODE_BACK
+for _ in $(seq 15); do grep -q 'pictures shown' pc.log && break; sleep 1; done
+grep 'second screen:' pc.log || true
+[ "$(grep -oE '[0-9]+ pictures shown' pc.log | tail -1 | cut -d' ' -f1)" -gt 30 ] || { cat "$fake/calls"; fail "the pictures were not shown"; }
+sleep 1
+[ ! -e "$fake/there" ] || fail "the screen stayed on the computer"
 # the other way round: the phone looks for the computer
 tap 'Find my laptop'
 told 'is looking for this computer'

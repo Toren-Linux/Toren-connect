@@ -28,6 +28,8 @@ pub const SIGNAL: &str = "kdeconnect.connectivity_report";
 pub const FIND: &str = "toren.find";
 /// Ours: which app the phone has, that there is a newer one, and that one.
 pub const APP: &str = "toren.app";
+/// Ours: the phone wants to be a screen of this computer; and the pictures.
+pub const SCREEN: &str = "toren.screen";
 pub const PING: &str = "kdeconnect.ping";
 
 /// The longest line taken from a device that is not paired, and from one that is.

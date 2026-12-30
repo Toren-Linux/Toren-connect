@@ -15,6 +15,7 @@ It goes with the [Toren Connect app](../android), and also works with the KDE Co
 - show who calls, mute the ringer, and pause the music during the call
 - answer messages from the notification, if the desktop has a field for that
 - turn the pages of a slideshow from the phone, if you turn that on (Hyprland only)
+- be one more screen for a phone or tablet that you allow (Hyprland and `wf-recorder` only)
 
     toren-connect daemon                run the service
     toren-connect list [--json]         the devices, and the phone's battery
@@ -25,7 +26,7 @@ It goes with the [Toren Connect app](../android), and also works with the KDE Co
     toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
     toren-connect ring [DEVICE]         make the phone ring, to find it
     toren-connect ping [DEVICE]         test the connection
-    toren-connect allow notifications|clipboard|media|calls|slides on|off [DEVICE]
+    toren-connect allow notifications|clipboard|media|calls|slides|screen on|off [DEVICE]
 
 Files from the phone go to your Downloads folder. The clipboard needs `wl-clipboard` and a Wayland desktop; the volume needs `pactl`. Android lets an app read the clipboard only when you ask for it, so from phone to computer you tap "Send clipboard" in the app.
 

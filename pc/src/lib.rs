@@ -22,6 +22,8 @@ pub mod rfcomm;
 #[cfg(feature = "desktop")]
 pub mod ring;
 #[cfg(feature = "desktop")]
+pub mod screen;
+#[cfg(feature = "desktop")]
 pub mod share;
 pub mod tls;
 

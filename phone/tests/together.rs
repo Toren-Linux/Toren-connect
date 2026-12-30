@@ -22,6 +22,10 @@ struct Pc {
 }
 
 fn pc() -> Pc {
+    pc_at(0)
+}
+
+fn pc_at(udp_port: u16) -> Pc {
     let dir = tempfile::tempdir().unwrap();
     let rt = tokio::runtime::Runtime::new().unwrap();
     let core = Core::new(Config {
@@ -30,7 +34,7 @@ fn pc() -> Pc {
         socket: dir.path().join("socket"),
         name: "Desk".into(),
         bind: Ipv4Addr::LOCALHOST,
-        udp_port: 0,
+        udp_port,
         announce: vec![],
         broadcast: false,
         bluetooth: false,
@@ -321,4 +325,145 @@ fn the_computer_brings_a_newer_app() {
     // once: another needs another question
     push("a second one");
     assert!(std::iter::from_fn(|| phone.next(Duration::from_millis(300))).all(|e| e["event"] != "app"));
+}
+
+fn free_port() -> u16 {
+    std::net::UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+}
+
+/// The phone says to the computer that it is here, which then connects.
+fn network(phone: &Phone, pc: &Pc, udp: u16) {
+    let mut here = phone.core.me.hello();
+    here.body.insert("tcpPort".into(), phone.core.lan.get().unwrap().port.into());
+    std::net::UdpSocket::bind("127.0.0.1:0").unwrap().send_to(&here.line(), ("127.0.0.1", udp)).unwrap();
+    for _ in 0..50 {
+        if pc.phone()["connected"].to_string().contains("wifi") {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    panic!("not connected");
+}
+
+/// Over the network, unlike the others: the pictures never go over Bluetooth.
+#[test]
+fn a_phone_is_a_screen_only_when_allowed() {
+    let udp = free_port();
+    let mut pc = pc_at(udp);
+    let (phone, _dir) = phone();
+    let offer = pc.core.invite().unwrap();
+    let id = pc.core.me.id.clone();
+    assert_eq!(scan(&phone, &pc, &offer.link), json!({}));
+    let device = pc.phone()["id"].as_str().unwrap().to_string();
+    assert_eq!(pc.phone()["screen"], false, "off until the person allows it");
+
+    let size = json!({ "width": 2000, "height": 1200, "scale": 2 });
+    let core = pc.core.clone();
+    let asked = |pc: &mut Pc| loop {
+        if let Job::Message { kind, body, .. } = pc.job()
+            && kind == "toren.screen"
+        {
+            return body;
+        }
+    };
+    // the computer says no, and the phone hears why
+    std::thread::scope(|s| {
+        let r = s.spawn(|| phone.screen(&id, &size));
+        assert_eq!(asked(&mut pc)["width"], 2000);
+        core.send(&device, "toren.screen", json!({ "problem": "no such luck" })).unwrap();
+        assert_eq!(r.join().unwrap().unwrap_err().to_string(), "no such luck");
+    });
+    // only Bluetooth is there
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let e = pc.rt.block_on(core.stream_to(&device, toren_connect::packet::Packet::new("toren.screen", json!({})))).unwrap_err();
+            assert!(e.to_string().contains("same Wi-Fi"), "{e}");
+        });
+    });
+    network(&phone, &pc, udp);
+    std::thread::scope(|s| {
+        let r = s.spawn(|| phone.screen(&id, &size));
+        asked(&mut pc);
+        let mut far = pc.rt.block_on(core.stream_to(&device, toren_connect::packet::Packet::new("toren.screen", json!({})))).unwrap();
+        let mut end = std::os::unix::net::UnixStream::from(r.join().unwrap().unwrap());
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let picture: Vec<u8> = (0..400_000u32).map(|i| (i % 251) as u8).collect();
+        let (mut got, mut back) = (vec![0; picture.len()], [0; 8]);
+        std::thread::scope(|t| {
+            t.spawn(|| end.read_exact(&mut got).unwrap());
+            pc.rt.block_on(async {
+                far.write_all(&picture).await.unwrap();
+                far.flush().await.unwrap();
+            });
+        });
+        assert!(got == picture);
+        end.write_all(&7u64.to_le_bytes()).unwrap();
+        pc.rt.block_on(far.read_exact(&mut back)).unwrap();
+        assert_eq!(u64::from_le_bytes(back), 7);
+        // the app closes it: the computer notices
+        drop(end);
+        assert!(!matches!(pc.rt.block_on(async { tokio::time::timeout(Duration::from_secs(5), far.read(&mut back)).await }).unwrap(), Ok(1..)));
+    });
+}
+
+/// On a real desktop: cargo test the_real_desktop -- --ignored --nocapture
+#[test]
+#[ignore = "adds a screen to the desktop it runs on"]
+fn the_real_desktop_is_shown() {
+    let udp = free_port();
+    let pc = pc_at(udp);
+    let (phone, dir) = phone();
+    let offer = pc.core.invite().unwrap();
+    assert_eq!(scan(&phone, &pc, &offer.link), json!({}));
+    network(&phone, &pc, udp);
+    let device = pc.phone()["id"].as_str().unwrap().to_string();
+    pc.core.allow(&device, "screen", true).unwrap();
+    let size = json!({ "width": 2001, "height": 1201, "scale": 2 });
+    let shows = {
+        let (core, device, size) = (pc.core.clone(), device.clone(), size.as_object().unwrap().clone());
+        pc.rt.spawn(async move {
+            // the phone asks first
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            toren_connect::screen::show(core, device, "Pocket".into(), size).await;
+        })
+    };
+    let start = Instant::now();
+    let mut end = std::os::unix::net::UnixStream::from(phone.screen(&pc.core.me.id, &size).unwrap());
+    println!("connected after {:?}", start.elapsed());
+    let (mut film, mut kinds, mut late) = (vec![], vec![], vec![]);
+    let mut head = [0; 13];
+    let mut slow = 0;
+    while start.elapsed() < Duration::from_secs(13) {
+        end.read_exact(&mut head).unwrap();
+        let mut body = vec![0; u32::from_le_bytes(head[..4].try_into().unwrap()) as usize];
+        end.read_exact(&mut body).unwrap();
+        let time = u64::from_le_bytes(head[5..].try_into().unwrap());
+        late.push(toren_connect::packet::now().as_micros() as u64 - time);
+        if head[4] == 0 {
+            println!("a new start after {:?} and {} pictures", start.elapsed(), kinds.len());
+            assert_eq!(&body[..4], [2000u16.to_le_bytes(), 1200u16.to_le_bytes()].concat());
+            body.drain(..4);
+            slow = 0;
+        } else {
+            kinds.push(body.len());
+            // after a while the phone cannot follow any more
+            if start.elapsed() > Duration::from_secs(5) && slow < 30 {
+                slow += 1;
+                std::thread::sleep(Duration::from_millis(120));
+            }
+            end.write_all(&time.to_le_bytes()).unwrap();
+        }
+        film.extend(body);
+    }
+    late.sort();
+    println!("{} pictures, half of them within {} us, bytes {}", kinds.len(), late[late.len() / 2], film.len());
+    let file = dir.path().join("film.h264");
+    std::fs::write(&file, &film).unwrap();
+    let out = std::process::Command::new("ffprobe").args(["-v", "error", "-count_frames", "-show_entries", "stream=width,height,nb_read_frames,has_b_frames", "-of", "csv=p=0"]).arg(&file).output().unwrap();
+    println!("read again: {}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    // forbidden while it runs: that ends it
+    pc.core.allow(&device, "screen", false).unwrap();
+    pc.rt.block_on(async { tokio::time::timeout(Duration::from_secs(5), shows).await }).expect("it goes on").unwrap();
+    let left = std::process::Command::new("hyprctl").args(["monitors"]).output().unwrap();
+    assert!(!String::from_utf8_lossy(&left.stdout).contains("toren-screen"), "the screen stayed");
 }

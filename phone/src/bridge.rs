@@ -73,6 +73,17 @@ mod android {
         give(&env, &v)
     }
 
+    /// The file descriptor of the pictures, as {"fd": 5}, or why there are none.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_io_github_toren_1linux_connect_Engine_screen(mut env: JNIEnv, _: JClass, id: JString, size: JString) -> jstring {
+        let (id, size) = (read(&mut env, &id), read(&mut env, &size));
+        let v = match (PHONE.get(), serde_json::from_str(&size)) {
+            (Some(p), Ok(size)) => p.screen(&id, &size).map_or_else(|e| failed(&format!("{e:#}")), |fd| json!({ "fd": fd.into_raw_fd() })),
+            _ => failed(&"not started"),
+        };
+        give(&env, &v)
+    }
+
     /// A file descriptor to copy a Bluetooth connection to and from, or -1.
     #[unsafe(no_mangle)]
     pub extern "system" fn Java_io_github_toren_1linux_connect_Engine_bluetooth(mut env: JNIEnv, _: JClass, address: JString) -> jint {

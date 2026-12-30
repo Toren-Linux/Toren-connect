@@ -25,8 +25,11 @@ Connects your phone to a Linux desktop. Made for [Toren Linux](https://github.co
 | Calls: who it is, mute, pause the music | yes | no |
 | Shared clipboard | yes | yes |
 | Slideshow remote | yes | yes |
+| Second screen of the computer, over Wi-Fi or a cable | yes, on Toren Linux | no |
 | Find the computer: it rings, also when muted, while it is awake | yes | no |
 | Find the phone | yes | yes, while the app is open |
+
+A phone or tablet can be one more screen of the computer: tap “Use as second screen” in the app and say yes on the computer. It needs Hyprland and `wf-recorder`. The picture gets simpler by itself when the connection is slow. For the shortest delay use a USB cable with USB tethering on, or 5 GHz Wi-Fi.
 
 A phone can never type, click or run commands on the computer. The slideshow remote can only press Page Down and Page Up, and is off until you turn it on.
 
@@ -43,6 +46,7 @@ A phone can never type, click or run commands on the computer. The slideshow rem
 - Devices that are not paired are turned away, except for a few minutes while you are adding one on the computer.
 - Incoming files are refused before writing if they would leave less than 1 GiB (or 5% of a smaller disk) free, and stopped and removed if free space drops that low while they arrive.
 - A phone can never type, click or run commands. The only keys are "next page" and "previous page", and they are off until you allow them.
+- A second screen only shows. It is off until you allow it on the computer, for each device, and one device can be it at a time. The pictures go over an encrypted connection between the two, never over Bluetooth, and are stored nowhere.
 - KDE's app is turned away, unless the service runs with `TOREN_CONNECT_CODES=1`. It pairs by comparing a short code, which is weaker.
 
 All of it is our own code under the [MIT license](LICENSE). It speaks the network protocol of [KDE Connect](https://kdeconnect.kde.org), so the service also works with KDE's apps. It contains no code from them, and is not made by KDE.

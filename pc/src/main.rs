@@ -3,7 +3,7 @@ use serde_json::{Value, json};
 use std::os::fd::AsRawFd;
 use std::io::{IsTerminal, Write};
 use std::time::{Duration, Instant};
-use toren_connect::{Config, bluetooth, control, core::Core, desktop, identity, invite, jobs, lan, make, share};
+use toren_connect::{Config, bluetooth, control, core::Core, desktop, identity, invite, jobs, lan, make, screen, share};
 
 const HELP: &str = "toren-connect: your phone and this computer, together
 
@@ -20,7 +20,7 @@ Usage:
   toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
   toren-connect ring [DEVICE]         make the phone ring, to find it
   toren-connect ping [DEVICE]         test the connection
-  toren-connect allow notifications|clipboard|media|calls|slides on|off [DEVICE]
+  toren-connect allow notifications|clipboard|media|calls|slides|screen on|off [DEVICE]
   toren-connect --version
 
 DEVICE is a name or an id, and can be left out when there is only one.
@@ -94,6 +94,8 @@ async fn daemon() -> Result<()> {
     if serving.is_finished() {
         return serving.await?;
     }
+    // left behind when the last one was killed
+    tokio::task::spawn_blocking(screen::remove);
     lan::start(&core).await?;
     if let Some(jobs) = core.take_jobs().filter(|_| core.cfg.notify) {
         tokio::spawn(desktop::run(core.clone(), jobs));
@@ -109,7 +111,12 @@ async fn daemon() -> Result<()> {
         }
     });
     eprintln!("ready as {}", core.me.name);
-    serving.await?
+    // ending here, and not on the spot, takes a second screen away
+    let mut end = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+    tokio::select! {
+        r = serving => r?,
+        _ = end.recv() => Ok(()),
+    }
 }
 
 async fn connect() -> Result<control::Client> {

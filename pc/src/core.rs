@@ -16,8 +16,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
-use tokio::sync::{Notify, Semaphore, mpsc, watch};
+use tokio::net::TcpStream;
+use tokio::sync::{Notify, Semaphore, mpsc, oneshot, watch};
 use tokio::time::timeout;
+use tokio_rustls::TlsStream;
 
 /// How far apart the clocks may be when pairing, as on the phone.
 const CLOCK_DIFFERENCE: i64 = 1800;
@@ -150,6 +152,8 @@ pub struct Core {
     making: Semaphore,
     /// On a phone: until when the newer app it asked for may come.
     awaits_app: Mutex<Option<Instant>>,
+    /// On a phone: who waits for the pictures of the computer.
+    awaits_screen: Mutex<Option<oneshot::Sender<Result<TlsStream<TcpStream>>>>>,
     jobs: mpsc::Sender<Job>,
     todo: Mutex<Option<mpsc::Receiver<Job>>>,
     clip: Mutex<Clip>,
@@ -179,6 +183,7 @@ impl Core {
             receiving: Arc::new(Semaphore::new(16)),
             making: Semaphore::new(1),
             awaits_app: Mutex::default(),
+            awaits_screen: Mutex::default(),
             jobs,
             todo: Mutex::new(Some(todo)),
             clip: Mutex::default(),
@@ -512,6 +517,20 @@ impl Core {
                 }
                 let (core, cert, route) = (self.clone(), cert.to_vec(), route.clone());
                 tokio::spawn(async move { core.job(Job::App(core.take_app(&cert, &route, &p).await.map_err(|e| format!("{e:#}")))) });
+            }
+            packet::SCREEN if self.me.phone && (!p.transfer.is_empty() || p.text("problem").is_some()) => {
+                drop(s);
+                let waits = self.awaits_screen.lock().unwrap_or_else(|e| e.into_inner()).take();
+                match (waits, p.text("problem")) {
+                    (Some(w), Some(why)) => drop(w.send(Err(anyhow!("{}", plain(why, 200))))),
+                    (Some(w), None) => {
+                        let (core, cert, route) = (self.clone(), cert.to_vec(), route.clone());
+                        tokio::spawn(async move { w.send(core.stream_from(&cert, &route, &p).await) });
+                    }
+                    // it said no after we stopped waiting, or stopped by itself
+                    (None, Some(_)) => self.job(Job::Message { id: peer.id.clone(), name: peer.name.clone(), kind: p.kind, body: p.body }),
+                    (None, None) => {}
+                }
             }
             packet::PING => {
                 drop(s);
@@ -1017,6 +1036,48 @@ impl Core {
         }
     }
 
+    /// Open a connection to a device that both sides use for as long as they
+    /// like. Only over a network: Bluetooth is too slow for what needs this.
+    pub async fn stream_to(&self, id: &str, mut p: Packet) -> Result<TlsStream<TcpStream>> {
+        let (ip, tx, cert) = {
+            let s = self.state();
+            let l = s.trusted_link(id).context("the device is not connected")?;
+            let Route::Wifi(ip) = l.route else { bail!("this needs the same Wi-Fi, or a cable") };
+            (ip, l.tx.clone(), s.here[id].cert.clone())
+        };
+        let (listener, port) = lan::listen(self.cfg.bind, crate::PAYLOAD_PORT).await?;
+        p.payload_size = Some(-1);
+        p.transfer.insert("port".into(), port.into());
+        tx.send(p.line()).await.map_err(|_| anyhow!("the device disconnected"))?;
+        let s = lan::hand_over(&self.me, listener, ip, &cert).await?;
+        // more in here would only be shown late
+        let _ = socket2::SockRef::from(s.get_ref().0).set_send_buffer_size(256 * 1024);
+        Ok(s)
+    }
+
+    async fn stream_from(&self, cert: &[u8], route: &Route, p: &Packet) -> Result<TlsStream<TcpStream>> {
+        let Route::Wifi(ip) = route else { bail!("this needs the same Wi-Fi, or a cable") };
+        let port = p.transfer.get("port").and_then(Value::as_u64).and_then(|p| u16::try_from(p).ok()).filter(|p| *p >= 1024).context("no port to fetch it from")?;
+        lan::fetch(&self.me, *ip, port, cert).await
+    }
+
+    /// On a phone: ask to be a screen of the computer. While the person there
+    /// is asked that is a problem too; "allowed" then says to ask again.
+    pub async fn ask_screen(&self, id: &str, size: Value) -> Result<TlsStream<TcpStream>> {
+        let (tx, rx) = oneshot::channel();
+        *self.awaits_screen.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx);
+        self.send(id, packet::SCREEN, size)?;
+        match timeout(Duration::from_secs(25), rx).await {
+            Ok(Ok(r)) => r,
+            Ok(Err(_)) => bail!("it was asked again"),
+            Err(_) => bail!("the computer does not answer. It may need an update"),
+        }
+    }
+
+    pub fn allows(&self, id: &str, what: &str) -> bool {
+        self.state().store.devices.get(id).is_some_and(|p| p.allows(what))
+    }
+
     /// A new QR code. An older one stops working.
     pub fn invite(&self) -> Result<Offer> {
         let (invite, offer) = invite::new(&self.me, &invite::addresses(), self.radio.lock().ok().and_then(|r| r.clone()).as_deref())?;
@@ -1117,6 +1178,10 @@ impl Core {
             d.volume.clear();
         }
         drop(s);
+        if what == "screen" && on && !self.me.phone {
+            // it may be waiting for this
+            let _ = self.send(id, packet::SCREEN, json!({ "allowed": true }));
+        }
         if what == "media" && on {
             self.ask_media(id);
         }

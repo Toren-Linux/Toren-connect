@@ -57,6 +57,7 @@ object Kind {
     const val RING = "kdeconnect.findmyphone.request"
     const val APP = "toren.app"
     const val FIND = "toren.find"
+    const val SCREEN = "toren.screen"
     const val SIGNAL = "kdeconnect.connectivity_report"
 }
 
@@ -178,6 +179,7 @@ object Link {
         when (kind) {
             Kind.APP -> if (body.has("newest")) Update.offered(app, id, body.getLong("newest")) else if (body.has("problem")) Update.ended(body.getString("problem"))
             Kind.FIND -> main.post { ringing = if (body.optBoolean("ringing")) id else null }
+            Kind.SCREEN -> main.post { if (body.optBoolean("allowed")) ScreenActivity.allowed(id) else if (body.has("problem")) ScreenActivity.problem(id, body.getString("problem")) }
             Kind.RING -> Ring.toggle(app)
             Kind.NOTE_REQUEST, Kind.NOTE_ACTION, Kind.NOTE_REPLY -> Notes.running?.asked(kind, body)
             Kind.MEDIA_REQUEST -> Music.asked(id, body)

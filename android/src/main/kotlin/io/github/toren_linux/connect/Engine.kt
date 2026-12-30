@@ -16,6 +16,9 @@ object Engine {
     /** Sends an open file and closes it. Returns when the computer has it. */
     @JvmStatic external fun sendFile(id: String, fd: Int, name: String, size: Long): String
 
+    /** Becomes a screen of the computer: {"fd": …} with the pictures, or an error. Takes a while. */
+    @JvmStatic external fun screen(id: String, size: String): String
+
     /** The engine's end of a Bluetooth connection, or -1. */
     @JvmStatic external fun bluetooth(address: String): Int
 }

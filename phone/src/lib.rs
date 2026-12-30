@@ -185,6 +185,20 @@ impl Phone {
         })
     }
 
+    /// Become a screen of the computer. What the end returned here gives and
+    /// takes is in pc/src/screen.rs. Closing it ends that.
+    pub fn screen(&self, id: &str, size: &Value) -> Result<OwnedFd> {
+        let mut far = self.rt.block_on(self.core.ask_screen(id, size.clone()))?;
+        let (ours, theirs) = std::os::unix::net::UnixStream::pair()?;
+        ours.set_nonblocking(true)?;
+        let _inside = self.rt.enter();
+        let mut ours = tokio::net::UnixStream::from_std(ours)?;
+        self.rt.spawn(async move {
+            let _ = tokio::io::copy_bidirectional_with_sizes(&mut far, &mut ours, 64 * 1024, 1024).await;
+        });
+        Ok(theirs.into())
+    }
+
     /// The app connected to a computer over Bluetooth. It copies bytes between
     /// that connection and the end returned here.
     pub fn bluetooth(&self, address: &str) -> Result<OwnedFd> {

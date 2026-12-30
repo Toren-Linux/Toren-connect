@@ -4,7 +4,7 @@
 
 use crate::core::Core;
 use crate::jobs::{Job, Note, plain, web_link};
-use crate::{media, packet, ring};
+use crate::{media, packet, ring, screen};
 use anyhow::{Context, Result, bail};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -24,6 +24,8 @@ enum Shown {
     File(PathBuf),
     Phone { id: String, key: String, buttons: Vec<String>, clearable: bool, reply: Option<String> },
     Call(String),
+    /// It wants to be a screen of this computer.
+    Screen(String),
     /// This computer rings. Taking it off the screen ends that.
     Ring(Arc<Notify>),
 }
@@ -89,6 +91,10 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
             find_me(core, bus, on_screen, id, &name, body.get("ring") == Some(&true.into())).await;
             return Ok(());
         }
+        Job::Message { id, name, kind, body } if kind == packet::SCREEN && core.allows(&id, "screen") => {
+            tokio::spawn(screen::show(core.clone(), id, name, body));
+            return Ok(());
+        }
         _ => {}
     }
     let Some(bus) = bus else { return Ok(()) };
@@ -142,6 +148,13 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
             } else if event == "missedCall" {
                 notify(bus, 0, "Toren Connect", "call-stop", &format!("Missed call on {name}"), &escape(&who), &[], 1, -1).await?;
             }
+        }
+        Job::Message { id, name, kind, .. } if kind == packet::SCREEN => {
+            let old = lock(on_screen).iter().find(|(_, w)| matches!(w, Shown::Screen(i) if *i == id)).map(|(n, _)| *n);
+            let text = "It becomes one more screen beside yours. It can only show it, not click or type.";
+            let n = notify(bus, old.unwrap_or(0), "Toren Connect", phone, &format!("Use {} as a second screen?", plain(&name, 60)), text, &[("yes", "Allow"), ("no", "No")], 2, 60_000).await?;
+            keep(on_screen, n, Shown::Screen(id.clone()));
+            let _ = core.send(&id, packet::SCREEN, serde_json::json!({ "asks": true, "problem": "Say yes on the computer. It asks there now." }));
         }
         Job::App(_) | Job::Copy(_) | Job::Open(_) | Job::Message { .. } => {}
     }
@@ -278,6 +291,11 @@ fn pressed(core: &Arc<Core>, what: Shown, key: &str) {
             let _ = core.send(&id, packet::CALL_MUTE, serde_json::json!({}));
         }
         Shown::Ring(stop) => stop.notify_one(),
+        Shown::Screen(id) => {
+            if key != "yes" || core.allow(&id, "screen", true).is_err() {
+                let _ = core.send(&id, packet::SCREEN, serde_json::json!({ "problem": "The computer said no" }));
+            }
+        }
         Shown::Pair { .. } => {}
     }
 }
@@ -363,7 +381,7 @@ fn open(link: &str) -> Result<()> {
 }
 
 /// The service may have started before the desktop did.
-fn with_display(c: &mut Command) -> &mut Command {
+pub(crate) fn with_display(c: &mut Command) -> &mut Command {
     if std::env::var_os("WAYLAND_DISPLAY").is_none() {
         let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_default();
         let found = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
