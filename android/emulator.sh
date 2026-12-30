@@ -112,6 +112,8 @@ trap 'kill $(jobs -p) $bus 2> /dev/null' EXIT
 # that port busy in the emulator; the app takes the next, and that is forwarded.
 # the slow emulator's own apps may hang; their question must not cover ours
 adb shell settings put global hide_error_dialogs 1
+# Android's hint about full screen would take the first press of Back
+adb shell settings put secure immersive_mode_confirmations confirmed
 make first.apk
 adb install -g first.apk
 adb shell toybox nc -l -p 1716 > /dev/null 2>&1 < /dev/null &
