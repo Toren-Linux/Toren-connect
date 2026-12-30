@@ -1050,8 +1050,11 @@ impl Core {
         p.transfer.insert("port".into(), port.into());
         tx.send(p.line()).await.map_err(|_| anyhow!("the device disconnected"))?;
         let s = lan::hand_over(&self.me, listener, ip, &cert).await?;
+        let tcp = socket2::SockRef::from(s.get_ref().0);
         // more in here would only be shown late
-        let _ = socket2::SockRef::from(s.get_ref().0).set_send_buffer_size(256 * 1024);
+        let _ = tcp.set_send_buffer_size(256 * 1024);
+        // Wi-Fi lets video (CS5) go before downloads
+        let _ = tcp.set_tos_v4(40 << 2);
         Ok(s)
     }
 

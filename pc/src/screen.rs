@@ -35,8 +35,13 @@ pub const NAME: &str = "toren-screen";
 const HOW: u8 = 0;
 const PICTURE: u8 = 1;
 
-/// Pictures a second and megabits a second, from good connections to bad ones.
-const LEVELS: [(u32, u32); 4] = [(60, 20), (60, 8), (30, 4), (30, 2)];
+/// Pictures a second and how coarse they are, from good connections to bad ones.
+/// The same quality all the time, not the same amount of data: a desktop hardly
+/// moves, and an encoder that has data to spare spends it on nothing.
+const LEVELS: [(u32, u32); 4] = [(60, 24), (60, 30), (30, 32), (30, 38)];
+/// Pictures a second while nothing moves. Asking for a picture makes Hyprland
+/// draw one, so only a slow screen gives this computer and the device a rest.
+const RESTING: u32 = 15;
 
 /// The device that is a screen now, and how to end that.
 static SHOWING: Mutex<Option<(String, Arc<Notify>)>> = Mutex::new(None);
@@ -115,15 +120,16 @@ async fn session(core: &Core, id: &str, name: &str, size: Size) -> Result<()> {
     let queue = Queue::default();
     let (seen, mut shown) = mpsc::unbounded_channel();
     let mut delays = Delays([0; 1000]);
+    let touched = Notify::new();
     let work = async {
         let mut pace = Pace::new(LEVELS.len());
         loop {
-            match pictures(&mut video, &queue, &mut shown, &mut pace, level, &mut delays).await? {
+            match pictures(&mut video, &queue, &mut shown, &mut pace, level, &mut delays, (&output, size, &touched)).await? {
                 Some(new) => level = new,
                 None => return Ok(()),
             }
-            let (rate, mbit) = LEVELS[level];
-            eprintln!("second screen: now {rate} pictures and {mbit} Mbit a second");
+            let (rate, coarse) = LEVELS[level];
+            eprintln!("second screen: now {rate} pictures a second, quality {coarse}");
             // what still waits belongs to the old recorder
             queue.clear();
             drop(video);
@@ -135,14 +141,15 @@ async fn session(core: &Core, id: &str, name: &str, size: Size) -> Result<()> {
         r = work => r,
         r = queue.send(to) => r,
         // the device closed it
-        _ = answers(from, seen, Fingers { core, id, name, hand: None, since: None, asked: false }) => Ok(()),
+        _ = answers(from, seen, Fingers { core, id, name, hand: None, since: None, asked: false, touched: &touched }) => Ok(()),
     };
     delays.tell();
     r
 }
 
 /// Pass on pictures until another level is better.
-async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedReceiver<u64>, pace: &mut Pace, level: usize, delays: &mut Delays) -> Result<Option<usize>> {
+async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedReceiver<u64>, pace: &mut Pace, level: usize, delays: &mut Delays, (output, size, touched): (&Output, Size, &Notify)) -> Result<Option<usize>> {
+    let mut still = Still::default();
     let mut waiting = VecDeque::new();
     let mut look = tokio::time::interval(Duration::from_millis(200));
     pace.start(Instant::now());
@@ -155,12 +162,22 @@ async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedR
                     waiting.push_back(now);
                 }
                 queue.put(message(kind, now, &bytes));
+                if kind == PICTURE
+                    && let Some(rests) = still.picture(Instant::now(), bytes.len())
+                {
+                    output.rate(size, if rests { RESTING } else { LEVELS[level].0 }).await?;
+                }
             }
             t = shown.recv() => {
                 let Some(t) = t else { return Ok(None) };
                 delays.add(clock().saturating_sub(t));
                 while waiting.front().is_some_and(|w| *w <= t) {
                     waiting.pop_front();
+                }
+            }
+            () = touched.notified() => {
+                if still.wake(Instant::now()) {
+                    output.rate(size, LEVELS[level].0).await?;
                 }
             }
             _ = look.tick() => {
@@ -170,6 +187,50 @@ async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedR
                 }
             }
         }
+    }
+}
+
+/// Whether anything moves, from the size of the pictures. In the same quality,
+/// one without a change always has about the same few bytes.
+#[derive(Default)]
+struct Still {
+    /// The smallest picture so far.
+    least: Option<usize>,
+    since: Option<Instant>,
+    rests: bool,
+    moves: u32,
+}
+
+impl Still {
+    const ENOUGH: Duration = Duration::from_millis(700);
+
+    /// Tells when to begin resting, and when to stop.
+    fn picture(&mut self, now: Instant, bytes: usize) -> Option<bool> {
+        let least = self.least.map_or(bytes, |l| l.min(bytes));
+        self.least = Some(least);
+        if bytes > least + least / 20 + 6 {
+            self.since = None;
+            self.moves += 1;
+            // one change alone is a clock, and is shown soon enough as it is
+            if self.rests && self.moves >= 2 {
+                self.rests = false;
+                return Some(false);
+            }
+            return None;
+        }
+        self.moves = 0;
+        let since = *self.since.get_or_insert(now);
+        if !self.rests && now - since >= Self::ENOUGH {
+            self.rests = true;
+            return Some(true);
+        }
+        None
+    }
+
+    /// True when it was resting.
+    fn wake(&mut self, now: Instant) -> bool {
+        self.since = Some(now);
+        std::mem::take(&mut self.rests)
     }
 }
 
@@ -306,6 +367,8 @@ struct Fingers<'a> {
     name: &'a str,
     hand: Option<Hand>,
     since: Option<Instant>,
+    /// Something will move.
+    touched: &'a Notify,
     /// The person here is asked once each time it becomes a screen.
     asked: bool,
 }
@@ -322,6 +385,7 @@ impl Fingers<'_> {
             }
             return;
         }
+        self.touched.notify_one();
         if !self.hand.as_ref().is_some_and(|h| h.touch(t)) && self.since.is_none_or(|s| s.elapsed() > Duration::from_secs(2)) {
             self.since = Some(Instant::now());
             // the first touch, or the desktop was started again
@@ -423,12 +487,12 @@ impl Drop for Name {
 }
 
 impl Video {
-    async fn start(size: Size, (_, mbit): (u32, u32)) -> Result<Video> {
+    async fn start(size: Size, (_, coarse): (u32, u32)) -> Result<Video> {
         let all = encoders();
         let mut last = None;
         let known = WORKS.load(Ordering::Relaxed).min(all.len() - 1);
         for (i, card) in all.iter().enumerate().skip(known) {
-            match Video::with(card.as_deref(), size, mbit).await {
+            match Video::with(card.as_deref(), size, coarse).await {
                 Ok(v) => {
                     WORKS.store(i, Ordering::Relaxed);
                     return Ok(v);
@@ -439,7 +503,7 @@ impl Video {
         Err(last.unwrap_or_else(|| anyhow::anyhow!("the recorder does not start")))
     }
 
-    async fn with(card: Option<&Path>, size: Size, mbit: u32) -> Result<Video> {
+    async fn with(card: Option<&Path>, size: Size, coarse: u32) -> Result<Video> {
         let folder = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
         let path = PathBuf::from(folder).join(format!("toren-screen-{}", crate::identity::hex(&crate::identity::random::<8>())));
         nix::unistd::mkfifo(&path, nix::sys::stat::Mode::from_bits_truncate(0o600))?;
@@ -447,10 +511,10 @@ impl Video {
         // also for writing, so that it does not wait for the recorder
         let pipe = pipe::OpenOptions::new().read_write(true).open_receiver(&path.0)?;
         let mut c = Command::new("wf-recorder");
-        c.args(["-o", NAME, "-y", "-m", "flv", "-b", "0", "-p", &format!("b={mbit}M"), "-p", "g=3600"]);
+        c.args(["-o", NAME, "-y", "-m", "flv", "-b", "0", "-p", "g=3600"]);
         match card {
-            Some(card) => c.args(["-c", "h264_vaapi", "-p", "async_depth=1", "-F", "scale_vaapi=format=nv12", "-d"]).arg(card),
-            None => c.args(["-c", "libx264", "-x", "yuv420p", "-p", "preset=ultrafast", "-p", "tune=zerolatency"]),
+            Some(card) => c.args(["-c", "h264_vaapi", "-p", "async_depth=1", "-p", "rc_mode=CQP", "-p", &format!("global_quality={coarse}"), "-F", "scale_vaapi=format=nv12", "-d"]).arg(card),
+            None => c.args(["-c", "libx264", "-x", "yuv420p", "-p", "preset=ultrafast", "-p", "tune=zerolatency", "-p", &format!("crf={coarse}")]),
         };
         c.arg("-f").arg(&path.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
         let recorder = with_display(&mut c).spawn().context("the program wf-recorder is not installed on the computer")?;
@@ -599,6 +663,24 @@ mod tests {
         p.start(t);
         assert_eq!(run(&mut p, 0, 60, 900, 3), None, "there is nothing less");
         assert_eq!(run(&mut p, 60, 1, 5000, 3), Some((3, 60)), "but what is very late is dropped");
+    }
+
+    #[test]
+    fn it_rests_while_nothing_moves() {
+        let mut s = Still::default();
+        let t = Instant::now();
+        let mut n = 0;
+        let mut go = |s: &mut Still, bytes: &[usize]| {
+            bytes.iter().filter_map(|b| { n += 1; s.picture(t + Duration::from_millis(n * 20), *b) }).collect::<Vec<_>>()
+        };
+        assert_eq!(go(&mut s, &[220_000, 9_000, 400]), [false; 0]);
+        assert_eq!(go(&mut s, &[211; 30]), [false; 0]);
+        assert_eq!(go(&mut s, &[208, 215, 211, 211, 211, 211]), [true], "after a moment, once");
+        assert_eq!(go(&mut s, &[211, 260, 211, 211, 900, 211]), [false; 0], "a clock does not wake it");
+        assert_eq!(go(&mut s, &[238, 240, 251]), [false], "a pointer does");
+        assert_eq!(go(&mut s, &[&[211; 30][..], &[250], &[211; 30]].concat()), [false; 0], "still for long enough only");
+        assert_eq!(go(&mut s, &[211; 9]), [true]);
+        assert!(s.wake(t + Duration::from_secs(9)) && !s.wake(t));
     }
 
     #[test]

@@ -273,6 +273,8 @@ private class Decoder(surface: android.view.Surface, w: Int, h: Int, how: ByteAr
         f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 4 shl 20)
         f.setInteger(MediaFormat.KEY_PRIORITY, 0)
         if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+        // the same for MediaTek's decoders; others do not look at it
+        f.setInteger("vdec-lowlatency", 1)
         try {
             codec.configure(f, surface, null, 0)
             codec.start()
