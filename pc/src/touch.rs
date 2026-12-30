@@ -1,13 +1,11 @@
 //! Fingers on a device that is a second screen here. They move a pointer that
 //! belongs to that one screen, so they reach nothing on the others.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use std::collections::BTreeSet;
-use std::os::unix::net::UnixStream;
-use std::path::Path;
 use std::sync::mpsc;
 use std::time::Instant;
-use wayland_client::globals::{GlobalListContents, registry_queue_init};
+use wayland_client::globals::{GlobalList, GlobalListContents, registry_queue_init};
 use wayland_client::protocol::{wl_output, wl_pointer, wl_registry, wl_seat};
 use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle, delegate_noop};
 use wayland_protocols_wlr::virtual_pointer::v1::client::{zwlr_virtual_pointer_manager_v1::ZwlrVirtualPointerManagerV1 as Manager, zwlr_virtual_pointer_v1::ZwlrVirtualPointerV1 as Pointer};
@@ -68,7 +66,23 @@ impl Hand {
 }
 
 #[derive(Default)]
-struct Names(Vec<(wl_output::WlOutput, String)>);
+pub(crate) struct Names(Vec<(wl_output::WlOutput, String)>);
+
+impl Names {
+    pub(crate) fn find(&mut self, globals: &GlobalList, queue: &mut EventQueue<Names>) -> Result<()> {
+        for g in globals.contents().clone_list() {
+            if g.interface == "wl_output" && g.version >= 4 {
+                globals.registry().bind::<wl_output::WlOutput, _, _>(g.name, 4, &queue.handle(), ());
+            }
+        }
+        queue.roundtrip(self)?;
+        Ok(())
+    }
+
+    pub(crate) fn get(&self, name: &str) -> Result<wl_output::WlOutput> {
+        self.0.iter().find(|(_, n)| n == name).map(|(o, _)| o.clone()).with_context(|| format!("the screen {name} is gone"))
+    }
+}
 
 impl Dispatch<wl_registry::WlRegistry, GlobalListContents> for Names {
     fn event(_: &mut Self, _: &wl_registry::WlRegistry, _: wl_registry::Event, _: &GlobalListContents, _: &Connection, _: &QueueHandle<Self>) {}
@@ -87,22 +101,14 @@ delegate_noop!(Names: ignore Manager);
 delegate_noop!(Names: ignore Pointer);
 
 fn pointer(name: &str) -> Result<(EventQueue<Names>, Names, Pointer)> {
-    let display = crate::desktop::display().context("there is no desktop")?;
-    let folder = std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default();
-    let c = Connection::from_socket(UnixStream::connect(Path::new(&folder).join(display))?)?;
+    let c = Connection::from_socket(crate::whole::there()?)?;
     let (globals, mut queue) = registry_queue_init::<Names>(&c)?;
     let h = queue.handle();
     let manager: Manager = globals.bind(&h, 2..=2, ()).context("this desktop takes no touches from elsewhere")?;
     let seat: wl_seat::WlSeat = globals.bind(&h, 1..=1, ())?;
-    for g in globals.contents().clone_list() {
-        if g.interface == "wl_output" && g.version >= 4 {
-            globals.registry().bind::<wl_output::WlOutput, _, _>(g.name, 4, &h, ());
-        }
-    }
     let mut names = Names::default();
-    queue.roundtrip(&mut names)?;
-    let Some((screen, _)) = names.0.iter().find(|(_, n)| n == name) else { bail!("the screen {name} is gone") };
-    let p = manager.create_virtual_pointer_with_output(Some(&seat), Some(screen), &h, ());
+    names.find(&globals, &mut queue)?;
+    let p = manager.create_virtual_pointer_with_output(Some(&seat), Some(&names.get(name)?), &h, ());
     Ok((queue, names, p))
 }
 

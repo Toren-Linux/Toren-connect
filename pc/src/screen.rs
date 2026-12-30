@@ -15,6 +15,7 @@ use crate::desktop::with_display;
 use crate::jobs::Job;
 use crate::packet::{self, Packet};
 use crate::touch::{Hand, Touch};
+use crate::whole::{self, Nudge};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
@@ -39,9 +40,9 @@ const PICTURE: u8 = 1;
 /// The same quality all the time, not the same amount of data: a desktop hardly
 /// moves, and an encoder that has data to spare spends it on nothing.
 const LEVELS: [(u32, u32); 4] = [(60, 24), (60, 30), (30, 32), (30, 38)];
-/// Pictures a second while nothing moves. Asking for a picture makes Hyprland
-/// draw one, so only a slow screen gives this computer and the device a rest.
-const RESTING: u32 = 15;
+/// A device's decoder may keep a picture until the next one comes. When nothing
+/// moves there is no next one, so after this long it gets one more.
+const KEPT: Duration = Duration::from_millis(100);
 
 /// The device that is a screen now, and how to end that.
 static SHOWING: Mutex<Option<(String, Arc<Notify>)>> = Mutex::new(None);
@@ -120,11 +121,11 @@ async fn session(core: &Core, id: &str, name: &str, size: Size) -> Result<()> {
     let queue = Queue::default();
     let (seen, mut shown) = mpsc::unbounded_channel();
     let mut delays = Delays([0; 1000]);
-    let touched = Notify::new();
+    let nudge = Nudge::on(NAME);
     let work = async {
         let mut pace = Pace::new(LEVELS.len());
         loop {
-            match pictures(&mut video, &queue, &mut shown, &mut pace, level, &mut delays, (&output, size, &touched)).await? {
+            match pictures(&mut video, &queue, &mut shown, &mut pace, level, &mut delays, &nudge).await? {
                 Some(new) => level = new,
                 None => return Ok(()),
             }
@@ -141,15 +142,16 @@ async fn session(core: &Core, id: &str, name: &str, size: Size) -> Result<()> {
         r = work => r,
         r = queue.send(to) => r,
         // the device closed it
-        _ = answers(from, seen, Fingers { core, id, name, hand: None, since: None, asked: false, touched: &touched }) => Ok(()),
+        _ = answers(from, seen, Fingers { core, id, name, hand: None, since: None, asked: false }) => Ok(()),
     };
     delays.tell();
     r
 }
 
 /// Pass on pictures until another level is better.
-async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedReceiver<u64>, pace: &mut Pace, level: usize, delays: &mut Delays, (output, size, touched): (&Output, Size, &Notify)) -> Result<Option<usize>> {
-    let mut still = Still::default();
+async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedReceiver<u64>, pace: &mut Pace, level: usize, delays: &mut Delays, nudge: &Nudge) -> Result<Option<usize>> {
+    let mut last = Instant::now();
+    let (mut alone, mut nudged) = (false, None);
     let mut waiting = VecDeque::new();
     let mut look = tokio::time::interval(Duration::from_millis(200));
     pace.start(Instant::now());
@@ -162,10 +164,10 @@ async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedR
                     waiting.push_back(now);
                 }
                 queue.put(message(kind, now, &bytes));
-                if kind == PICTURE
-                    && let Some(rests) = still.picture(Instant::now(), bytes.len())
-                {
-                    output.rate(size, if rests { RESTING } else { LEVELS[level].0 }).await?;
+                if kind == PICTURE {
+                    last = Instant::now();
+                    // the one more is not worth another
+                    alone = nudged.is_none_or(|n| last - n > KEPT);
                 }
             }
             t = shown.recv() => {
@@ -175,69 +177,21 @@ async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedR
                     waiting.pop_front();
                 }
             }
-            () = touched.notified() => {
-                if still.wake() {
-                    output.rate(size, LEVELS[level].0).await?;
+            () = tokio::time::sleep_until((last + KEPT).into()), if alone => {
+                alone = false;
+                if !waiting.is_empty() {
+                    nudge.go();
+                    nudged = Some(Instant::now());
                 }
             }
             _ = look.tick() => {
-                let late = waiting.front().map_or(0, |t| clock().saturating_sub(*t));
+                // one or two may be kept there without being late
+                let late = waiting.front().filter(|_| waiting.len() > 2).map_or(0, |t| clock().saturating_sub(*t));
                 if let Some(new) = pace.look(Instant::now(), Duration::from_micros(late), level) {
                     return Ok(Some(new));
                 }
             }
         }
-    }
-}
-
-/// Whether anything moves, from the size of the pictures. In the same quality,
-/// those without a change are all small and about the same.
-#[derive(Default)]
-struct Still {
-    /// Since when they are alike, and the smallest and the biggest of them.
-    alike: Option<(Instant, usize, usize)>,
-    rests: bool,
-    last: usize,
-    moves: u32,
-}
-
-impl Still {
-    const ENOUGH: Duration = Duration::from_millis(700);
-    /// More than this is never a picture without a change.
-    const SMALL: usize = 1200;
-
-    /// Tells when to begin resting, and when to stop.
-    fn picture(&mut self, now: Instant, bytes: usize) -> Option<bool> {
-        let last = std::mem::replace(&mut self.last, bytes);
-        if self.rests {
-            let most = self.alike.map_or(0, |(_, _, most)| most);
-            if bytes <= most + most / 16 + 4 {
-                self.moves = 0;
-                return None;
-            }
-            // a clock is one change, and then less and less to make it sharp
-            self.moves = if self.moves > 0 && bytes * 4 > last * 3 { self.moves + 1 } else { 1 };
-            if self.moves < 2 {
-                return None;
-            }
-            self.wake();
-            return Some(false);
-        }
-        let (since, least, most) = self.alike.map_or((now, bytes, bytes), |(s, l, m)| (s, l.min(bytes), m.max(bytes)));
-        if most > Self::SMALL || most > least + least / 8 + 8 {
-            self.alike = (bytes <= Self::SMALL).then_some((now, bytes, bytes));
-            return None;
-        }
-        self.alike = Some((since, least, most));
-        self.rests = now - since >= Self::ENOUGH;
-        self.rests.then_some(true)
-    }
-
-    /// True when it was resting.
-    fn wake(&mut self) -> bool {
-        self.alike = None;
-        self.moves = 0;
-        std::mem::take(&mut self.rests)
     }
 }
 
@@ -374,8 +328,6 @@ struct Fingers<'a> {
     name: &'a str,
     hand: Option<Hand>,
     since: Option<Instant>,
-    /// Something will move.
-    touched: &'a Notify,
     /// The person here is asked once each time it becomes a screen.
     asked: bool,
 }
@@ -392,7 +344,6 @@ impl Fingers<'_> {
             }
             return;
         }
-        self.touched.notify_one();
         if !self.hand.as_ref().is_some_and(|h| h.touch(t)) && self.since.is_none_or(|s| s.elapsed() > Duration::from_secs(2)) {
             self.since = Some(Instant::now());
             // the first touch, or the desktop was started again
@@ -477,7 +428,7 @@ static WORKS: AtomicUsize = AtomicUsize::new(0);
 
 /// The compressed pictures of the screen. The recorder ends with this.
 struct Video {
-    _recorder: Child,
+    recorder: Child,
     /// Reads on its own, so that waiting for a picture can be broken off.
     _reader: JoinSet<()>,
     pictures: mpsc::Receiver<Result<(u8, Vec<u8>)>>,
@@ -524,7 +475,13 @@ impl Video {
             None => c.args(["-c", "libx264", "-x", "yuv420p", "-p", "preset=ultrafast", "-p", "tune=zerolatency", "-p", &format!("crf={coarse}")]),
         };
         c.arg("-f").arg(&path.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
-        let recorder = with_display(&mut c).spawn().context("the program wf-recorder is not installed on the computer")?;
+        // without a desktop it says so itself
+        let door = path.0.with_extension("desktop");
+        with_display(&mut c);
+        if let Ok(at) = whole::desktop(door) {
+            c.env("WAYLAND_DISPLAY", at);
+        }
+        let recorder = c.spawn().context("the program wf-recorder is not installed on the computer")?;
         let (tx, pictures) = mpsc::channel(4);
         let mut reader = JoinSet::new();
         reader.spawn(async move {
@@ -532,7 +489,7 @@ impl Video {
                 let _ = tx.send(Err(e)).await;
             }
         });
-        let mut v = Video { _recorder: recorder, _reader: reader, pictures, first: None };
+        let mut v = Video { recorder, _reader: reader, pictures, first: None };
         v.first = Some(timeout(Duration::from_secs(4), v.next()).await.context("the recorder does not start")??);
         Ok(v)
     }
@@ -541,7 +498,11 @@ impl Video {
     async fn next(&mut self) -> Result<(u8, Vec<u8>)> {
         match self.first.take() {
             Some(f) => Ok(f),
-            None => self.pictures.recv().await.context("the recorder stopped")?,
+            None => tokio::select! {
+                biased;
+                p = self.pictures.recv() => p.context("the recorder stopped")?,
+                _ = self.recorder.wait() => bail!("the recorder stopped"),
+            },
         }
     }
 }
@@ -554,9 +515,8 @@ async fn read(mut pipe: impl AsyncRead + Unpin, size: Size, to: &mpsc::Sender<Re
     }
     loop {
         let mut head = [0; 11];
-        // The pipe does not end with the recorder. Pictures come all the time,
-        // also when nothing moves.
-        timeout(Duration::from_secs(10), pipe.read_exact(&mut head)).await.context("the recorder stopped")??;
+        // a picture comes when something changes, which may take long
+        pipe.read_exact(&mut head).await?;
         let n = u32::from_be_bytes([0, head[1], head[2], head[3]]) as usize;
         // each part is followed by its size
         let mut body = vec![0; n + 4];
@@ -670,26 +630,6 @@ mod tests {
         p.start(t);
         assert_eq!(run(&mut p, 0, 60, 900, 3), None, "there is nothing less");
         assert_eq!(run(&mut p, 60, 1, 5000, 3), Some((3, 60)), "but what is very late is dropped");
-    }
-
-    #[test]
-    fn it_rests_while_nothing_moves() {
-        let mut s = Still::default();
-        let t = Instant::now();
-        let mut n = 0;
-        let mut go = |s: &mut Still, bytes: &[usize]| {
-            bytes.iter().filter_map(|b| { n += 1; s.picture(t + Duration::from_millis(n * 20), *b) }).collect::<Vec<_>>()
-        };
-        // sizes from a real desktop; the first ones are smaller than any later
-        assert_eq!(go(&mut s, &[42, 1666, 541, 114, 90, 28_415, 8_071, 390, 237]), [false; 0]);
-        assert_eq!(go(&mut s, &[176, 181, 174].repeat(10)), [false; 0], "not at once");
-        assert_eq!(go(&mut s, &[176, 181, 174].repeat(10)), [true], "after a moment, once");
-        assert_eq!(go(&mut s, &[176, 5_132, 390, 237, 193, 183, 176, 584, 251, 176]), [false; 0], "a clock does not wake it");
-        assert_eq!(go(&mut s, &[238, 255]), [false], "a pointer does");
-        assert_eq!(go(&mut s, &[238, 255, 335, 262, 290].repeat(20)), [false; 0], "and it stays awake");
-        assert_eq!(go(&mut s, &[40_000; 60]), [false; 0], "a film too");
-        assert_eq!(go(&mut s, &[226, 213, 233].repeat(20)), [true]);
-        assert!(s.wake() && !s.wake());
     }
 
     #[test]

@@ -433,8 +433,14 @@ fn the_real_desktop_is_shown() {
     let (mut film, mut kinds, mut late) = (vec![], vec![], vec![]);
     let mut head = [0; 13];
     let mut slow = 0;
+    let mut kept: Option<Instant> = None;
+    let mut each = std::collections::BTreeMap::new();
     while start.elapsed() < Duration::from_secs(13) {
-        end.read_exact(&mut head).unwrap();
+        // nothing comes while nothing changes
+        if end.read_exact(&mut head).is_err() {
+            continue;
+        }
+        end.set_read_timeout(None).unwrap();
         let mut body = vec![0; u32::from_le_bytes(head[..4].try_into().unwrap()) as usize];
         end.read_exact(&mut body).unwrap();
         let time = u64::from_le_bytes(head[5..].try_into().unwrap());
@@ -451,11 +457,24 @@ fn the_real_desktop_is_shown() {
                 slow += 1;
                 std::thread::sleep(Duration::from_millis(120));
             }
-            end.write_all(&time.to_le_bytes()).unwrap();
+            // a decoder that keeps the first one until it gets another
+            if kinds.len() == 1 {
+                kept = Some(Instant::now());
+            } else {
+                if let Some(k) = kept.take() {
+                    println!("one more after {:?}", k.elapsed());
+                    assert!(k.elapsed() < Duration::from_secs(1), "the last picture was never shown");
+                }
+                end.write_all(&time.to_le_bytes()).unwrap();
+            }
         }
         film.extend(body);
+        *each.entry(start.elapsed().as_secs()).or_insert(0) += 1;
+        end.set_read_timeout(Some(Duration::from_millis(200))).unwrap();
     }
+    assert!(kept.is_none(), "the last picture was never shown");
     late.sort();
+    println!("pictures in each second: {each:?}");
     println!("{} pictures, half of them within {} us, bytes {}", kinds.len(), late[late.len() / 2], film.len());
     let file = dir.path().join("film.h264");
     std::fs::write(&file, &film).unwrap();

@@ -28,6 +28,8 @@ pub mod share;
 pub mod tls;
 #[cfg(feature = "desktop")]
 pub mod touch;
+#[cfg(feature = "desktop")]
+pub mod whole;
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
