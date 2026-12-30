@@ -42,6 +42,9 @@ class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
     private var ready = false
     private var show: Show? = null
 
+    /** The computer said yes while the question was still on its way. */
+    private var again = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         computer = intent.getStringExtra("id") ?: return finish()
@@ -120,6 +123,7 @@ class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
     /** The shape of the computer's picture may be a little different from this screen's. */
     fun shape(from: Show, w: Int, h: Int) = runOnUiThread {
         if (from !== show) return@runOnUiThread
+        again = false
         words.visibility = View.GONE
         val all = picture.parent as View
         val fit = minOf(all.width.toFloat() / w, all.height.toFloat() / h)
@@ -129,6 +133,10 @@ class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
     fun ended(from: Show, why: String) = runOnUiThread {
         if (from !== show) return@runOnUiThread
         end()
+        if (again) {
+            again = false
+            return@runOnUiThread begin()
+        }
         say("${why.replaceFirstChar { it.uppercase() }}\n\nTap to try again")
     }
 
@@ -144,7 +152,8 @@ class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
 
         /** The person at the computer said yes. On the main thread. */
         fun allowed(id: String) {
-            running?.takeIf { it.computer == id }?.begin()
+            val a = running?.takeIf { it.computer == id } ?: return
+            if (a.show == null) a.begin() else a.again = true
         }
 
         fun problem(id: String, why: String) {

@@ -150,11 +150,12 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
             }
         }
         Job::Message { id, name, kind, .. } if kind == packet::SCREEN => {
+            // first, so that it stops waiting also when nothing can be shown here
+            let _ = core.send(&id, packet::SCREEN, serde_json::json!({ "asks": true, "problem": "Say yes on the computer. It asks there now." }));
             let old = lock(on_screen).iter().find(|(_, w)| matches!(w, Shown::Screen(i) if *i == id)).map(|(n, _)| *n);
             let text = "It becomes one more screen beside yours. It can only show it, not click or type.";
             let n = notify(bus, old.unwrap_or(0), "Toren Connect", phone, &format!("Use {} as a second screen?", plain(&name, 60)), text, &[("yes", "Allow"), ("no", "No")], 2, 60_000).await?;
             keep(on_screen, n, Shown::Screen(id.clone()));
-            let _ = core.send(&id, packet::SCREEN, serde_json::json!({ "asks": true, "problem": "Say yes on the computer. It asks there now." }));
         }
         Job::App(_) | Job::Copy(_) | Job::Open(_) | Job::Message { .. } => {}
     }
