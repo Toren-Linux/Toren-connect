@@ -176,7 +176,7 @@ async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedR
                 }
             }
             () = touched.notified() => {
-                if still.wake(Instant::now()) {
+                if still.wake() {
                     output.rate(size, LEVELS[level].0).await?;
                 }
             }
@@ -191,45 +191,52 @@ async fn pictures(video: &mut Video, queue: &Queue, shown: &mut mpsc::UnboundedR
 }
 
 /// Whether anything moves, from the size of the pictures. In the same quality,
-/// one without a change always has about the same few bytes.
+/// those without a change are all small and about the same.
 #[derive(Default)]
 struct Still {
-    /// The smallest picture so far.
-    least: Option<usize>,
-    since: Option<Instant>,
+    /// Since when they are alike, and the smallest and the biggest of them.
+    alike: Option<(Instant, usize, usize)>,
     rests: bool,
+    last: usize,
     moves: u32,
 }
 
 impl Still {
     const ENOUGH: Duration = Duration::from_millis(700);
+    /// More than this is never a picture without a change.
+    const SMALL: usize = 1200;
 
     /// Tells when to begin resting, and when to stop.
     fn picture(&mut self, now: Instant, bytes: usize) -> Option<bool> {
-        let least = self.least.map_or(bytes, |l| l.min(bytes));
-        self.least = Some(least);
-        if bytes > least + least / 20 + 6 {
-            self.since = None;
-            self.moves += 1;
-            // one change alone is a clock, and is shown soon enough as it is
-            if self.rests && self.moves >= 2 {
-                self.rests = false;
-                return Some(false);
+        let last = std::mem::replace(&mut self.last, bytes);
+        if self.rests {
+            let most = self.alike.map_or(0, |(_, _, most)| most);
+            if bytes <= most + most / 16 + 4 {
+                self.moves = 0;
+                return None;
             }
+            // a clock is one change, and then less and less to make it sharp
+            self.moves = if self.moves > 0 && bytes * 4 > last * 3 { self.moves + 1 } else { 1 };
+            if self.moves < 2 {
+                return None;
+            }
+            self.wake();
+            return Some(false);
+        }
+        let (since, least, most) = self.alike.map_or((now, bytes, bytes), |(s, l, m)| (s, l.min(bytes), m.max(bytes)));
+        if most > Self::SMALL || most > least + least / 8 + 8 {
+            self.alike = (bytes <= Self::SMALL).then_some((now, bytes, bytes));
             return None;
         }
-        self.moves = 0;
-        let since = *self.since.get_or_insert(now);
-        if !self.rests && now - since >= Self::ENOUGH {
-            self.rests = true;
-            return Some(true);
-        }
-        None
+        self.alike = Some((since, least, most));
+        self.rests = now - since >= Self::ENOUGH;
+        self.rests.then_some(true)
     }
 
     /// True when it was resting.
-    fn wake(&mut self, now: Instant) -> bool {
-        self.since = Some(now);
+    fn wake(&mut self) -> bool {
+        self.alike = None;
+        self.moves = 0;
         std::mem::take(&mut self.rests)
     }
 }
@@ -673,14 +680,16 @@ mod tests {
         let mut go = |s: &mut Still, bytes: &[usize]| {
             bytes.iter().filter_map(|b| { n += 1; s.picture(t + Duration::from_millis(n * 20), *b) }).collect::<Vec<_>>()
         };
-        assert_eq!(go(&mut s, &[220_000, 9_000, 400]), [false; 0]);
-        assert_eq!(go(&mut s, &[211; 30]), [false; 0]);
-        assert_eq!(go(&mut s, &[208, 215, 211, 211, 211, 211]), [true], "after a moment, once");
-        assert_eq!(go(&mut s, &[211, 260, 211, 211, 900, 211]), [false; 0], "a clock does not wake it");
-        assert_eq!(go(&mut s, &[238, 240, 251]), [false], "a pointer does");
-        assert_eq!(go(&mut s, &[&[211; 30][..], &[250], &[211; 30]].concat()), [false; 0], "still for long enough only");
-        assert_eq!(go(&mut s, &[211; 9]), [true]);
-        assert!(s.wake(t + Duration::from_secs(9)) && !s.wake(t));
+        // sizes from a real desktop; the first ones are smaller than any later
+        assert_eq!(go(&mut s, &[42, 1666, 541, 114, 90, 28_415, 8_071, 390, 237]), [false; 0]);
+        assert_eq!(go(&mut s, &[176, 181, 174].repeat(10)), [false; 0], "not at once");
+        assert_eq!(go(&mut s, &[176, 181, 174].repeat(10)), [true], "after a moment, once");
+        assert_eq!(go(&mut s, &[176, 5_132, 390, 237, 193, 183, 176, 584, 251, 176]), [false; 0], "a clock does not wake it");
+        assert_eq!(go(&mut s, &[238, 255]), [false], "a pointer does");
+        assert_eq!(go(&mut s, &[238, 255, 335, 262, 290].repeat(20)), [false; 0], "and it stays awake");
+        assert_eq!(go(&mut s, &[40_000; 60]), [false; 0], "a film too");
+        assert_eq!(go(&mut s, &[226, 213, 233].repeat(20)), [true]);
+        assert!(s.wake() && !s.wake());
     }
 
     #[test]
