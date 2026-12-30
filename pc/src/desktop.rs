@@ -26,6 +26,8 @@ enum Shown {
     Call(String),
     /// It wants to be a screen of this computer.
     Screen(String),
+    /// It wants to click there.
+    Touch(String),
     /// This computer rings. Taking it off the screen ends that.
     Ring(Arc<Notify>),
 }
@@ -153,9 +155,14 @@ async fn work(core: &Arc<Core>, bus: Option<&zbus::Connection>, on_screen: &OnSc
             // first, so that it stops waiting also when nothing can be shown here
             let _ = core.send(&id, packet::SCREEN, serde_json::json!({ "asks": true, "problem": "Say yes on the computer. It asks there now." }));
             let old = lock(on_screen).iter().find(|(_, w)| matches!(w, Shown::Screen(i) if *i == id)).map(|(n, _)| *n);
-            let text = "It becomes one more screen beside yours. It can only show it, not click or type.";
+            let text = "It becomes one more screen beside yours. Touching it does nothing until you allow that too.";
             let n = notify(bus, old.unwrap_or(0), "Toren Connect", phone, &format!("Use {} as a second screen?", plain(&name, 60)), text, &[("yes", "Allow"), ("no", "No")], 2, 60_000).await?;
             keep(on_screen, n, Shown::Screen(id.clone()));
+        }
+        Job::Touch { id, name } => {
+            let text = "Whoever holds it can then click, scroll and drag on that screen, and so start programs. It cannot type.";
+            let n = notify(bus, 0, "Toren Connect", phone, &format!("Let {} be touched?", plain(&name, 60)), text, &[("yes", "Allow"), ("no", "No")], 2, 60_000).await?;
+            keep(on_screen, n, Shown::Touch(id));
         }
         Job::App(_) | Job::Copy(_) | Job::Open(_) | Job::Message { .. } => {}
     }
@@ -297,6 +304,11 @@ fn pressed(core: &Arc<Core>, what: Shown, key: &str) {
                 let _ = core.send(&id, packet::SCREEN, serde_json::json!({ "problem": "The computer said no" }));
             }
         }
+        Shown::Touch(id) => {
+            if key == "yes" {
+                let _ = core.allow(&id, "touch", true);
+            }
+        }
         Shown::Pair { .. } => {}
     }
 }
@@ -383,14 +395,19 @@ fn open(link: &str) -> Result<()> {
 
 /// The service may have started before the desktop did.
 pub(crate) fn with_display(c: &mut Command) -> &mut Command {
-    if std::env::var_os("WAYLAND_DISPLAY").is_none() {
-        let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_default();
-        let found = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
-        if let Some(d) = found.filter(|n| n.starts_with("wayland-") && !n.contains('.')).min() {
-            c.env("WAYLAND_DISPLAY", d);
-        }
+    if let Some(d) = display() {
+        c.env("WAYLAND_DISPLAY", d);
     }
     c
+}
+
+/// The desktop's socket. This service may have started before it.
+pub(crate) fn display() -> Option<std::ffi::OsString> {
+    std::env::var_os("WAYLAND_DISPLAY").or_else(|| {
+        let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_default();
+        let found = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned());
+        found.filter(|n| n.starts_with("wayland-") && !n.contains('.')).min().map(Into::into)
+    })
 }
 
 async fn copy(text: &str) -> Result<()> {

@@ -26,12 +26,13 @@ Connects your phone to a Linux desktop. Made for [Toren Linux](https://github.co
 | Shared clipboard | yes | yes |
 | Slideshow remote | yes | yes |
 | Second screen of the computer, over Wi-Fi or a cable | yes, on Toren Linux | no |
+| Touch that screen: click, scroll, drag | yes, when you allow it | no |
 | Find the computer: it rings, also when muted, while it is awake | yes | no |
 | Find the phone | yes | yes, while the app is open |
 
-A phone or tablet can be one more screen of the computer: tap “Use as second screen” in the app and say yes on the computer. It needs Hyprland and `wf-recorder`. The picture gets simpler by itself when the connection is slow. For the shortest delay use a USB cable with USB tethering on, or 5 GHz Wi-Fi.
+A phone or tablet can be one more screen of the computer: tap “Use as second screen” in the app and say yes on the computer. Tap to click, slide to scroll, hold for the right button, hold and move to drag; the computer asks before the first touch. It needs Hyprland and `wf-recorder`. The picture gets simpler by itself when the connection is slow. For the shortest delay use a USB cable with USB tethering on, or 5 GHz Wi-Fi.
 
-A phone can never type, click or run commands on the computer. The slideshow remote can only press Page Down and Page Up, and is off until you turn it on.
+A phone can never type or run commands on the computer. It can only click when you allow touch for a second screen, and only there. The slideshow remote can only press Page Down and Page Up, and is off until you turn it on.
 
 ## Safety
 
@@ -45,8 +46,8 @@ A phone can never type, click or run commands on the computer. The slideshow rem
 - The app goes to the phone over your own network, for as long as its code is on the screen. That one download is not encrypted, so somebody on the same network could swap it: use a network you trust.
 - Devices that are not paired are turned away, except for a few minutes while you are adding one on the computer.
 - Incoming files are refused before writing if they would leave less than 1 GiB (or 5% of a smaller disk) free, and stopped and removed if free space drops that low while they arrive.
-- A phone can never type, click or run commands. The only keys are "next page" and "previous page", and they are off until you allow them.
-- A second screen only shows. It is off until you allow it on the computer, for each device, and one device can be it at a time. The pictures go over an encrypted connection between the two, never over Bluetooth, and are stored nowhere.
+- A phone can never type or run commands, or click anywhere but on a second screen that you let it touch. The only keys are "next page" and "previous page", and they are off until you allow them.
+- A second screen only shows, until you also allow touch, which has a switch of its own. Whoever holds the device can then click on that screen, and so start programs, but not reach your other screens or type. A second screen is off until you allow it on the computer, for each device, and one device can be it at a time. The pictures go over an encrypted connection between the two, never over Bluetooth, and are stored nowhere.
 - KDE's app is turned away, unless the service runs with `TOREN_CONNECT_CODES=1`. It pairs by comparing a short code, which is weaker.
 
 All of it is our own code under the [MIT license](LICENSE). It speaks the network protocol of [KDE Connect](https://kdeconnect.kde.org), so the service also works with KDE's apps. It contains no code from them, and is not made by KDE.

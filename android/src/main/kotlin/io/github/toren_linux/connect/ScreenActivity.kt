@@ -31,14 +31,16 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 
-/** This device as one more screen of the computer. It shows, and sends nothing but when it did. */
+/** This device as one more screen of the computer. The computer ignores touches until they are allowed there. */
 class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
     private lateinit var picture: SurfaceView
     private lateinit var words: TextView
     private lateinit var wifi: WifiManager.WifiLock
     private lateinit var computer: String
+    private lateinit var fingers: Fingers
     private var ready = false
     private var show: Show? = null
 
@@ -53,6 +55,8 @@ class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         picture = SurfaceView(this)
+        fingers = Fingers(picture) { show?.tell(it) }
+        picture.setOnTouchListener(fingers)
         words = TextView(this).apply {
             setTextColor(0xffeceaf2.toInt())
             textSize = 18f
@@ -117,8 +121,11 @@ class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
         val m = DisplayMetrics()
         @Suppress("DEPRECATION")
         windowManager.defaultDisplay.getRealMetrics(m)
-        return json("width" to maxOf(m.widthPixels, m.heightPixels), "height" to minOf(m.widthPixels, m.heightPixels), "scale" to if (m.densityDpi >= 200) 2 else 1).toString()
+        return json("width" to maxOf(m.widthPixels, m.heightPixels), "height" to minOf(m.widthPixels, m.heightPixels), "scale" to scale()).toString()
     }
+
+    /** The computer draws everything this much bigger. */
+    private fun scale() = if (resources.displayMetrics.densityDpi >= 200) 2 else 1
 
     /** The shape of the computer's picture may be a little different from this screen's. */
     fun shape(from: Show, w: Int, h: Int) = runOnUiThread {
@@ -127,6 +134,7 @@ class ScreenActivity : ComponentActivity(), SurfaceHolder.Callback {
         words.visibility = View.GONE
         val all = picture.parent as View
         val fit = minOf(all.width.toFloat() / w, all.height.toFloat() / h)
+        fingers.points = 1 / fit / scale()
         picture.layoutParams = FrameLayout.LayoutParams((w * fit).toInt(), (h * fit).toInt(), Gravity.CENTER)
     }
 
@@ -170,6 +178,20 @@ class Show(private val to: ScreenActivity, private val computer: String, private
     private var closed = false
     private var pipe: ParcelFileDescriptor? = null
     private var decoder: Decoder? = null
+    private val teller = Executors.newSingleThreadExecutor()
+
+    /** A touch. In order, and never on the thread that draws. */
+    fun tell(touch: ByteArray) {
+        if (closed || teller.isShutdown) return
+        teller.execute {
+            val p = synchronized(this) { pipe } ?: return@execute
+            try {
+                FileOutputStream(p.fileDescriptor).write(touch)
+            } catch (e: IOException) {
+                Log.i("screen", "nobody hears", e)
+            }
+        }
+    }
 
     fun start() = thread(name = "pictures", priority = Thread.MAX_PRIORITY) {
         val why = try {
@@ -190,6 +212,7 @@ class Show(private val to: ScreenActivity, private val computer: String, private
         } finally {
             decoder?.close()
             synchronized(this) { pipe = null }
+            teller.shutdown()
         }
         if (!closed) to.ended(this, why)
     }

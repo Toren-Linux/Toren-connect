@@ -174,6 +174,18 @@ for _ in $(seq 20); do grep -q 'is a screen of' pc.log && break; sleep 1; done
 grep -q 'is a screen of' pc.log || fail "allowing it did not start it"
 sleep 8
 shot 17-screen
+# a finger on it asks once, and does nothing until it is allowed
+adb shell input tap 600 500
+adb shell input swipe 600 700 600 300 300
+told 'be touched?'
+[ "$(grep -c 'be touched?' desktop.log)" = 1 ] || fail "it asked more than once"
+grep -q '^touch:' pc.log && fail "a touch before anybody allowed it"
+pc allow touch on
+sleep 1
+adb shell input tap 600 500
+for _ in $(seq 10); do grep -q '^touch:' pc.log && break; sleep 1; done
+# there is no desktop here to touch: it got as far as looking for one
+grep -q '^touch: there is no desktop' pc.log || fail "the touch did not arrive"
 adb shell input keyevent KEYCODE_BACK
 for _ in $(seq 15); do grep -q 'pictures shown' pc.log && break; sleep 1; done
 grep 'second screen:' pc.log || true

@@ -15,7 +15,7 @@ It goes with the [Toren Connect app](../android), and also works with the KDE Co
 - show who calls, mute the ringer, and pause the music during the call
 - answer messages from the notification, if the desktop has a field for that
 - turn the pages of a slideshow from the phone, if you turn that on (Hyprland only)
-- be one more screen for a phone or tablet that you allow (Hyprland and `wf-recorder` only)
+- be one more screen for a phone or tablet that you allow, and be touched there if you allow that too (Hyprland and `wf-recorder` only)
 
     toren-connect daemon                run the service
     toren-connect list [--json]         the devices, and the phone's battery
@@ -26,7 +26,7 @@ It goes with the [Toren Connect app](../android), and also works with the KDE Co
     toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
     toren-connect ring [DEVICE]         make the phone ring, to find it
     toren-connect ping [DEVICE]         test the connection
-    toren-connect allow notifications|clipboard|media|calls|slides|screen on|off [DEVICE]
+    toren-connect allow notifications|clipboard|media|calls|slides|screen|touch on|off [DEVICE]
 
 Files from the phone go to your Downloads folder. The clipboard needs `wl-clipboard` and a Wayland desktop; the volume needs `pactl`. Android lets an app read the clipboard only when you ask for it, so from phone to computer you tap "Send clipboard" in the app.
 
@@ -43,7 +43,7 @@ Files from the phone go to your Downloads folder. The clipboard needs `wl-clipbo
 - A device that is not paired can only ask to pair. Both screens show the same code; compare it before you accept.
 - Over Wi-Fi everything is encrypted, and a paired device must prove it has the same key every time.
 - Our app proves its key over Bluetooth too. The KDE Connect app only shows one there. So that app is trusted only when it comes from the Bluetooth address it was paired from, over a bonded connection.
-- A paired phone can open web links and control music here. It cannot type, click or run commands. The only keys it can press are Page Down and Page Up, once you turn the slideshow remote on.
+- A paired phone can open web links and control music here. It cannot type or run commands, and clicks only on a second screen that you let it touch. The only keys it can press are Page Down and Page Up, once you turn the slideshow remote on.
 - Clipboard sharing is off until you turn it on, and text that a password manager marks as secret is not sent.
 - The service runs as you, never as root. Its key is in `~/.local/share/toren-connect`, readable only by you.
 

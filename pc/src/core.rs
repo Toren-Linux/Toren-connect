@@ -1103,7 +1103,7 @@ impl Core {
         }
     }
 
-    fn job(&self, job: Job) {
+    pub(crate) fn job(&self, job: Job) {
         // a full queue means the desktop hangs; a notification less is fine
         let _ = self.jobs.try_send(job);
     }

@@ -20,7 +20,7 @@ Usage:
   toren-connect text [--to DEVICE] TEXT   put text on the phone's clipboard
   toren-connect ring [DEVICE]         make the phone ring, to find it
   toren-connect ping [DEVICE]         test the connection
-  toren-connect allow notifications|clipboard|media|calls|slides|screen on|off [DEVICE]
+  toren-connect allow notifications|clipboard|media|calls|slides|screen|touch on|off [DEVICE]
   toren-connect --version
 
 DEVICE is a name or an id, and can be left out when there is only one.

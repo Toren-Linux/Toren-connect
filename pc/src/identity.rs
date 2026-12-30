@@ -19,7 +19,7 @@ const FROM_COMPUTER: &[&str] = &[packet::NOTE_REQUEST, packet::NOTE_ACTION, pack
 const FROM_BOTH: &[&str] = &[packet::BATTERY, packet::SHARE, packet::CLIPBOARD, packet::PING, packet::MEDIA, packet::MEDIA_REQUEST];
 
 /// What can be switched for each device, and how it starts.
-pub const SWITCHES: &[(&str, bool)] = &[("notifications", true), ("clipboard", false), ("media", true), ("calls", true), ("slides", false), ("screen", false)];
+pub const SWITCHES: &[(&str, bool)] = &[("notifications", true), ("clipboard", false), ("media", true), ("calls", true), ("slides", false), ("screen", false), ("touch", false)];
 
 #[derive(Clone)]
 pub struct Me {

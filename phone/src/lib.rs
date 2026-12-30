@@ -225,6 +225,6 @@ fn event(j: Job) -> Value {
         Job::Open(l) => json!({ "event": "open", "link": l }),
         Job::Message { id, name, kind, body } => json!({ "event": "message", "id": id, "name": name, "type": kind, "body": body }),
         // only computers get these
-        Job::Pair { .. } | Job::Phone(_) | Job::Drop { .. } => json!({ "event": "none" }),
+        Job::Pair { .. } | Job::Touch { .. } | Job::Phone(_) | Job::Drop { .. } => json!({ "event": "none" }),
     }
 }

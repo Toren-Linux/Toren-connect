@@ -9,6 +9,8 @@ use std::path::PathBuf;
 pub enum Job {
     /// A device asks to pair.
     Pair { id: String, name: String, code: String, seconds: u64 },
+    /// A finger on a device that is a second screen, which may not touch yet.
+    Touch { id: String, name: String },
     Say { title: String, text: String },
     /// A file arrived.
     File { from: String, path: PathBuf },

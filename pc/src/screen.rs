@@ -1,5 +1,5 @@
-//! A phone or tablet as one more screen of this computer. It only looks: nothing
-//! it sends back moves, clicks or types here.
+//! A phone or tablet as one more screen of this computer. It only looks, until
+//! the person here also lets it be touched; then see touch.rs. It never types.
 //!
 //! Hyprland gets a screen that is not there, `wf-recorder` compresses it, on the
 //! graphics card where it can, and the pictures go to the device over an encrypted
@@ -7,11 +7,14 @@
 //! late that comes we see what the connection can carry, and send less or more.
 //!
 //! To the device: the size (4 bytes), the kind (1), the time (8), and the bytes.
-//! Back: the time of each picture that it showed (8). All numbers little-endian.
+//! Back: the time of each picture that it showed (8), or a touch (8, with a last
+//! byte that is not zero). All numbers little-endian.
 
 use crate::core::Core;
 use crate::desktop::with_display;
+use crate::jobs::Job;
 use crate::packet::{self, Packet};
+use crate::touch::{Hand, Touch};
 use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value, json};
 use std::collections::VecDeque;
@@ -52,7 +55,7 @@ pub async fn show(core: Arc<Core>, id: String, name: String, body: Map<String, V
         *showing() = Some((id.clone(), stop.clone()));
         eprintln!("{name} is a screen of {}x{}", size.w, size.h);
         let r = tokio::select! {
-            r = session(&core, &id, size) => r,
+            r = session(&core, &id, &name, size) => r,
             () = stop.notified() => Ok(()),
             () = forbidden(&core, &id) => Ok(()),
         };
@@ -102,7 +105,7 @@ impl Size {
     }
 }
 
-async fn session(core: &Core, id: &str, size: Size) -> Result<()> {
+async fn session(core: &Core, id: &str, name: &str, size: Size) -> Result<()> {
     let mut level = 0;
     // before the device is told to come, so that it hears of a problem
     let output = Output::make(size, LEVELS[level].0).await?;
@@ -132,7 +135,7 @@ async fn session(core: &Core, id: &str, size: Size) -> Result<()> {
         r = work => r,
         r = queue.send(to) => r,
         // the device closed it
-        _ = answers(from, seen) => Ok(()),
+        _ = answers(from, seen, Fingers { core, id, name, hand: None, since: None, asked: false }) => Ok(()),
     };
     delays.tell();
     r
@@ -285,11 +288,47 @@ impl Queue {
     }
 }
 
-async fn answers(mut from: impl AsyncRead + Unpin, seen: mpsc::UnboundedSender<u64>) -> Result<()> {
+async fn answers(mut from: impl AsyncRead + Unpin, seen: mpsc::UnboundedSender<u64>, mut fingers: Fingers<'_>) -> Result<()> {
     let mut b = [0; 8];
     loop {
         from.read_exact(&mut b).await?;
-        seen.send(u64::from_le_bytes(b))?;
+        if b[7] == 0 {
+            seen.send(u64::from_le_bytes(b))?;
+        } else if let Some(t) = Touch::read(b) {
+            fingers.touch(t);
+        }
+    }
+}
+
+struct Fingers<'a> {
+    core: &'a Core,
+    id: &'a str,
+    name: &'a str,
+    hand: Option<Hand>,
+    since: Option<Instant>,
+    /// The person here is asked once each time it becomes a screen.
+    asked: bool,
+}
+
+impl Fingers<'_> {
+    fn touch(&mut self, t: Touch) {
+        // looked at each time: switching it off counts at once
+        if !self.core.allows(self.id, "touch") {
+            self.hand = None;
+            if !self.asked {
+                self.asked = true;
+                self.core.job(Job::Touch { id: self.id.into(), name: self.name.into() });
+                let _ = self.core.send(self.id, packet::SCREEN, json!({ "touch": "asks" }));
+            }
+            return;
+        }
+        if !self.hand.as_ref().is_some_and(|h| h.touch(t)) && self.since.is_none_or(|s| s.elapsed() > Duration::from_secs(2)) {
+            self.since = Some(Instant::now());
+            // the first touch, or the desktop was started again
+            let h = Hand::on(NAME);
+            h.touch(t);
+            self.hand = Some(h);
+        }
     }
 }
 
