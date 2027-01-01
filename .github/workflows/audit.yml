@@ -5,7 +5,7 @@ name: Known holes
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
     paths: ["**/Cargo.lock", .github/workflows/audit.yml]
   pull_request:
     paths: ["**/Cargo.lock"]
